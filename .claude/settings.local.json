@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git init *)",
+      "Bash(git config *)",
+      "Bash(git add *)",
+      "Bash(git commit -q -m 'Estado inicial de DAFNE v1.0 \\(sw v1.1.7\\) *)"
+    ]
+  }
+}

@@ -1,0 +1,3099 @@
+{
+  "version": "1.0",
+  "app": "DAFNE",
+  "exported_at": "2026-07-10T21:39:41.491Z",
+  "patient": {
+    "name": "Sebastián R. (caso de ejemplo)",
+    "age": "34",
+    "modality": "Individual, presencial",
+    "therapist": "Terapeuta demo — Centro EJE",
+    "reason": "Licencia médica por agotamiento hace 3 semanas (al momento de la sesión 1). \"Trabajo mucho pero nunca me parece suficiente, me siento solo pero tampoco quiero ver a nadie.\" Ingeniero, reciente ascenso, jornadas de 11-13 horas.",
+    "notes": "Sin tratamiento psicológico previo. Sin antecedentes psiquiátricos. Relación de pareja de 4 años, estable pero desplazada por el trabajo en los últimos 18 meses. Padre con aprobación condicionada al desempeño desde la infancia. Consumo de alcohol nocturno en aumento en el último año (2-4 copas la mayoría de noches). Sin ideación suicida ni autolesión al ingreso. Buena capacidad de insight desde la primera sesión."
+  },
+  "historia": {
+    "fechaApertura": "2026-01-12",
+    "expediente": "EJE-2026-001",
+    "terapeutaResp": "Terapeuta demo — Centro EJE",
+    "modalidadInterv": "Combinada",
+    "formatoSesion": "Presencial",
+    "tipoAtencion": "Individual",
+    "derivadoPor": "Médico",
+    "motivoDerivacion": "Licencia por agotamiento; médico ocupacional sugiere psicoterapia.",
+    "quienSolicita": "Paciente",
+    "consentFirmado": "Sí",
+    "encuadreExplicado": "Sí",
+    "limitesExplicados": "Sí",
+    "autorizaCoordinacion": "Solo con autorización previa",
+    "autorizaInterconsulta": "Según el caso",
+    "motivoPaciente": "\"Trabajo mucho pero nunca me parece suficiente. Me siento solo pero tampoco quiero ver a nadie.\"",
+    "problemaTerapeuta": "Patrón de sobre-trabajo con función de evitación experiencial, sostenido por fusión identidad-rendimiento; aislamiento social y consumo de alcohol nocturno como reguladores secundarios; agotamiento físico con licencia médica actual.",
+    "desdeCuando": "Agravamiento en los últimos 6 meses, tras un ascenso. Patrón de base de más de una década.",
+    "evolucionProblema": "Empeoró",
+    "detonantes": "Entregas y evaluaciones laborales; tiempo no estructurado (domingos); reuniones con jefatura.",
+    "aliviadores": "Trabajar (alivio inmediato de la ansiedad de insuficiencia); alcohol nocturno; evitar compromisos sociales.",
+    "intentosSolucion": "Trabajar más (\"ponerme al día de una vez\"), apps de meditación abandonadas a la semana, y el alcohol nocturno como autorregulación — las tres soluciones intentadas alimentan el problema.",
+    "expectativasProceso": "Espera \"aprender a desconectarse\" y dormir mejor; en la devolución se reencuadra hacia procesos: relación con la regla de rendimiento y reconstrucción de fuentes de valía no laborales.",
+    "areasAfectadas": [
+      "Emocional",
+      "Pareja",
+      "Social",
+      "Laboral",
+      "Sueño",
+      "Salud física"
+    ],
+    "interferencia": "Alto",
+    "manifestaciones": [
+      "Ansiedad",
+      "Pensamientos repetitivos",
+      "Dificultad para dormir",
+      "Cansancio",
+      "Desmotivación"
+    ],
+    "malestarDesc": "Agotamiento persistente, insomnio con despertar a las 3am rumiando pendientes, vacío en tiempo no estructurado, autocrítica nocturna intensa.",
+    "funcionamiento": "Parcialmente afectado",
+    "terapiaPrevia": "No",
+    "atencionActual": "No",
+    "hospitalizaciones": "No",
+    "intentosPreviosTx": "Sin tratamientos previos de salud mental.",
+    "enfermedades": "Sin enfermedades relevantes.",
+    "medicacion": "Ninguna.",
+    "alergias": "Ninguna conocida.",
+    "sueno": "Insomnio",
+    "alimentacion": "Alterada",
+    "actividadFisica": "No",
+    "alcohol": "Frecuente",
+    "tabaco": "No",
+    "otrasSustancias": "No",
+    "famSaludMental": "No sabe",
+    "famEventos": "Sin antecedentes conocidos de suicidio o violencia. Padre con patrón de exigencia y aprobación condicionada al desempeño.",
+    "redApoyo": [
+      "Pareja"
+    ],
+    "personasSignificativas": "Pareja (4 años de relación).",
+    "relacionFamiliar": "Distante",
+    "situacionLaboral": "Ingeniero senior; licencia médica por agotamiento hace 3 semanas.",
+    "eventosVitales": [
+      "Cambio laboral"
+    ],
+    "aspectosCulturales": "Mandato de género masculino (\"el proveedor no se queja\") presente; pendiente de exploración a fondo.",
+    "ideacion": "No",
+    "autolesiones": "No",
+    "intentosSuicidas": "No",
+    "danoOtros": "No",
+    "violencia": "No",
+    "violenciaIntrafam": "No",
+    "consumoRiesgo": "Sí",
+    "redDisponible": "Parcial",
+    "factoresProtectores": "Alta capacidad de insight, motivación intrínseca (pidió la licencia él mismo), relación de pareja estable, historia de disfrute genuino (guitarra).",
+    "riesgoNivel": "Bajo",
+    "accionesTomadas": [
+      "No requiere acción inmediata",
+      "Psicoeducación"
+    ],
+    "obsRiesgo": "Consumo de alcohol nocturno en aumento amerita seguimiento; sin criterios de riesgo agudo.",
+    "apariencia": "Adecuado",
+    "actitud": "Colaboradora",
+    "orientacion": "Conservada",
+    "atencionConc": "Conservada",
+    "lenguaje": "Claro",
+    "cursoPensamiento": "Rumiativo",
+    "contenidoPensamiento": [
+      "Preocupaciones",
+      "Ideas de minusvalía"
+    ],
+    "animoReferido": "Agotado, \"vacío los domingos\"",
+    "afectoObservado": "Restringido",
+    "juicio": "Conservados",
+    "conductaSesion": "Formal al inicio, progresivamente más abierto; emocionalidad contenida al hablar del padre.",
+    "obsClinicaInicial": "Paciente con alta verbalización e insight inusual, patrón de agotamiento por sobre-exigencia con fusión identidad-rendimiento como hipótesis central desde la primera escucha.",
+    "eemm_afecto_estado": "Desadaptativo",
+    "eemm_afecto_nota": "Evitación experiencial del vacío y la ansiedad mediante trabajo y alcohol.",
+    "eemm_cognicion_estado": "Desadaptativo",
+    "eemm_cognicion_nota": "Fusión con la regla \"valgo lo que rindo\"; rumiación nocturna.",
+    "eemm_atencion_estado": "Mixto",
+    "eemm_atencion_nota": "Atención capturada por pendientes; buena capacidad atencional en lo técnico y en la guitarra.",
+    "eemm_self_estado": "Desadaptativo",
+    "eemm_self_nota": "Self conceptualizado rígido: \"el que rinde\".",
+    "eemm_motivacion_estado": "Mixto",
+    "eemm_motivacion_nota": "Valores de conexión y maestría accesibles verbalmente pero desconectados de la acción.",
+    "eemm_conducta_estado": "Desadaptativo",
+    "eemm_conducta_nota": "Repertorio estrecho: trabajar, beber, aislarse.",
+    "eemm_biofisio_estado": "Desadaptativo",
+    "eemm_biofisio_nota": "Insomnio crónico; sin actividad física; alcohol frecuente.",
+    "eemm_sociocultural_estado": "Mixto",
+    "eemm_sociocultural_nota": "Cultura laboral que premia sobre-disponibilidad; historia paterna de aprobación condicionada; pareja como recurso.",
+    "hipotesisFuncional": "El sobre-trabajo funciona como evitación experiencial de la ansiedad de insuficiencia generada por la fusión identidad-rendimiento; el alivio inmediato refuerza el patrón mientras alimenta insomnio, aislamiento y vacío, que a su vez se regulan con más trabajo y alcohol — un ciclo autosostenido que se activa especialmente ante evaluación laboral y tiempo no estructurado.",
+    "recursosFlexibilidad": "Insight alto, valores identificables, pareja estable, experiencia previa de contacto con el presente (guitarra).",
+    "dxSistema": "No establecido en primera sesión",
+    "procesoObj1": "Fusión identidad-rendimiento (self / cognición)",
+    "procesoObj2": "Evitación experiencial vía trabajo y alcohol (afecto / conducta)",
+    "procesoObj3": "Aislamiento social y desconexión de valores de conexión (motivación / sociocultural)",
+    "procesoPriorizado": "Fusión identidad-rendimiento — nodo de mayor centralidad en la red preliminar.",
+    "motivacionNivel": "Alto",
+    "expectativasPaciente": "Parcialmente realistas",
+    "modalidadSugerida": "Individual",
+    "frecuencia": "Semanal",
+    "lineaInicial": [
+      "Evaluación funcional",
+      "Psicoeducación",
+      "Defusión cognitiva"
+    ],
+    "instrumentos": [
+      "WHO-5",
+      "MPFI-24",
+      "CFQ",
+      "VQ",
+      "RUMBO (PBAT)"
+    ],
+    "derivaciones": [
+      "No aplica"
+    ],
+    "acuerdos": "Responder la batería MAPA basal hoy en consulta; registro simple de horas de trabajo y horas de sueño durante la semana.",
+    "proximaFecha": "2026-01-19",
+    "cierreTerapeuta": "Terapeuta demo — Centro EJE",
+    "cierreFecha": "2026-01-12",
+    "duracionSesion": "55 minutos",
+    "firma": "Registro demo"
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "label": "Valgo lo\nque rindo",
+      "dim": "self",
+      "process": "retencion",
+      "type": "pensamiento",
+      "role": "mantenedor",
+      "xp": 0.5,
+      "yp": 0.14,
+      "central": true,
+      "measures": "",
+      "kernels": [
+        "Defusión del yo evaluador",
+        "Identidad de valores"
+      ],
+      "impact": 3,
+      "accessibility": 3,
+      "confidence": 5,
+      "risk": 2,
+      "desc": "Creencia nuclear: su valor como persona equivale a su desempeño. No es un pensamiento aislado — es la lente con la que evalúa cada día. Se activa apenas se levanta (\"¿qué voy a lograr hoy\") y se reactiva en la noche revisando lo que no alcanzó. [S30: sigue presente pero mucho más flexible — el paciente logra nombrarla en tiempo real y desactivarla parcialmente en la mayoría de los episodios.]",
+      "fn": "Es el nodo con más conexiones entrantes y salientes de la red: alimenta el trabajo compulsivo, se retroalimenta de la autocrítica y fue sembrado por la historia con el padre."
+    },
+    {
+      "id": 2,
+      "label": "Autocrítica\nimplacable",
+      "dim": "cognicion",
+      "process": "seleccion",
+      "type": "pensamiento",
+      "role": "amplificador",
+      "xp": 0.74,
+      "yp": 0.28,
+      "central": false,
+      "measures": "",
+      "kernels": [
+        "Diálogo socrático",
+        "Distancia cognitiva"
+      ],
+      "impact": 4,
+      "accessibility": 4,
+      "confidence": 4,
+      "risk": 2,
+      "desc": "Voz interna que revisa el día en la noche, en la cama, buscando lo que faltó. Nunca es suficiente: incluso los días de logro objetivo terminan con una lista de lo que \"debió\" hacer mejor.",
+      "fn": "Retroalimenta directamente la fusión identidad-rendimiento y contribuye al insomnio — es difícil dormir mientras un tribunal interno sigue en sesión."
+    },
+    {
+      "id": 3,
+      "label": "Trabajo\ncompulsivo",
+      "dim": "conducta",
+      "process": "seleccion",
+      "type": "conducta",
+      "role": "mantenedor",
+      "xp": 0.5,
+      "yp": 0.3,
+      "central": true,
+      "measures": "Horas laborales semanales",
+      "kernels": [
+        "Activación conductual",
+        "Resolución de problemas",
+        "Trabajo de valores (ACT)"
+      ],
+      "impact": 5,
+      "accessibility": 4,
+      "confidence": 5,
+      "risk": 2,
+      "desc": "Jornadas de 11-13 horas, fines de semana incluidos, incluso durante la licencia. No lo vive como elección sino como la única forma de acallar la ansiedad de no ser suficiente.",
+      "fn": "Es la conducta de evitación experiencial dominante: mientras trabaja no siente el vacío de la soledad ni el miedo al fracaso. También alimenta directamente el insomnio y el aislamiento."
+    },
+    {
+      "id": 5,
+      "label": "Alcohol\nnocturno",
+      "dim": "conducta",
+      "process": "seleccion",
+      "type": "conducta",
+      "role": "mantenedor",
+      "xp": 0.3,
+      "yp": 0.58,
+      "central": false,
+      "measures": "Copas / noche (autorregistro)",
+      "kernels": [
+        "Análisis funcional de conducta",
+        "Tolerancia al malestar",
+        "Coordinación médica"
+      ],
+      "impact": 2,
+      "accessibility": 3,
+      "confidence": 4,
+      "risk": 2,
+      "desc": "2-4 copas de whisky la mayoría de noches, \"para bajar la cabeza\". Empezó como algo ocasional hace dos años; ahora es parte fija de su rutina nocturna, solo, después de que su pareja se ha ido a dormir. [S30: muy reducido, casi ausente en las últimas 4 semanas.]",
+      "fn": "Alivia el malestar a corto plazo (por eso se mantiene) pero empeora el insomnio y profundiza el aislamiento — lo hace solo, nunca en compañía."
+    },
+    {
+      "id": 6,
+      "label": "Aislamiento\nsocial",
+      "dim": "conducta",
+      "process": "seleccion",
+      "type": "conducta",
+      "role": "mantenedor",
+      "xp": 0.5,
+      "yp": 0.58,
+      "central": false,
+      "measures": "",
+      "kernels": [
+        "Habilidades sociales",
+        "Exposición gradual",
+        "Entrevista motivacional"
+      ],
+      "impact": 2,
+      "accessibility": 3,
+      "confidence": 4,
+      "risk": 1,
+      "desc": "Rechaza invitaciones, dejó de ver a los pocos amigos cercanos que tenía, y en casa se retira a trabajar en vez de conversar con su pareja. \"No tengo energía para nadie más\" es la frase que más repite. [S30: dos vínculos sociales activos; el aislamiento dejó de ser central.]",
+      "fn": "Mantiene la soledad y priva al sistema de la única fuente de refuerzo social que podría competir con el trabajo como fuente de valía."
+    },
+    {
+      "id": 7,
+      "label": "Soledad /\nvacío",
+      "dim": "afecto",
+      "process": "variacion",
+      "type": "emocion",
+      "role": "mantenedor",
+      "xp": 0.5,
+      "yp": 0.72,
+      "central": false,
+      "measures": "SUDS (0-10)",
+      "kernels": [
+        "Aceptación experiencial",
+        "Autocompasión (CFT)",
+        "Exposición emocional"
+      ],
+      "impact": 3,
+      "accessibility": 3,
+      "confidence": 4,
+      "risk": 2,
+      "desc": "Sensación de vacío que aparece sobre todo los domingos por la tarde, cuando no hay trabajo pendiente inmediato y \"no sé qué hacer conmigo mismo\". La describe como más incómoda que el estrés laboral.",
+      "fn": "Es lo que el alcohol y (paradójicamente) más trabajo intentan tapar; sin abordarla directamente, cualquier reducción de horas laborales la destapa antes de que haya alternativa."
+    },
+    {
+      "id": 8,
+      "label": "Padre exigente\n(historia)",
+      "dim": "sociocultural",
+      "process": "contexto",
+      "type": "moderador",
+      "role": "predisponente",
+      "xp": 0.16,
+      "yp": 0.14,
+      "central": false,
+      "measures": "",
+      "kernels": [],
+      "impact": 3,
+      "accessibility": 2,
+      "confidence": 4,
+      "risk": 1,
+      "desc": "Padre que solo mostraba aprobación explícita ante resultados (notas, trofeos, ascensos), nunca ante el esfuerzo o la persona en sí. Sebastián recuerda con precisión las veces que llegó segundo y el silencio que siguió.",
+      "fn": "Sembró la ecuación identidad=rendimiento. No es un nodo que se intervenga directamente, pero explica el origen y modula la intensidad con la que el nodo 1 se activa."
+    },
+    {
+      "id": 9,
+      "label": "Miedo a\nfracasar",
+      "dim": "afecto",
+      "process": "variacion",
+      "type": "emocion",
+      "role": "disparador",
+      "xp": 0.74,
+      "yp": 0.14,
+      "central": false,
+      "measures": "",
+      "kernels": [
+        "Exposición emocional",
+        "Reapreciación cognitiva"
+      ],
+      "impact": 3,
+      "accessibility": 4,
+      "confidence": 4,
+      "risk": 2,
+      "desc": "Ansiedad anticipatoria antes de entregas y reuniones con su jefatura, corporal (tensión en el pecho, mandíbula apretada) y cognitiva (escenarios catastróficos de ser \"descubierto\" como insuficiente).",
+      "fn": "Dispara episodios agudos de trabajo compulsivo — cada entrega importante viene con 2-3 días de jornadas extendidas anticipatorias."
+    },
+    {
+      "id": 10,
+      "label": "Valores de\nconexión y maestría",
+      "dim": "motivacion",
+      "process": "contexto",
+      "type": "valor",
+      "role": "protector",
+      "xp": 0.5,
+      "yp": 0.86,
+      "central": true,
+      "measures": "",
+      "kernels": [
+        "Trabajo de valores (ACT)",
+        "Vinculación valores-acción",
+        "Activación por valores"
+      ],
+      "impact": 4,
+      "accessibility": 3,
+      "confidence": 3,
+      "risk": 1,
+      "desc": "Cuando se le pregunta qué quiere de su vida más allá del trabajo, describe con claridad querer una relación de pareja sólida, un par de amistades reales, y sentirse bueno en algo (la guitarra, que dejó hace 5 años) sin que sea productivo.",
+      "fn": "Es el recurso protector de mayor potencia: da dirección concreta al trabajo de perturbación de la red y compite, cuando se activa, con la fusión identidad-rendimiento."
+    }
+  ],
+  "edges": [
+    {
+      "s": 8,
+      "t": 1,
+      "w": 3,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 4,
+      "evidence": "Historia de aprobación condicionada al desempeño."
+    },
+    {
+      "s": 1,
+      "t": 3,
+      "w": 3,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 5,
+      "evidence": "La fusión identidad-rendimiento empuja directamente las jornadas extendidas."
+    },
+    {
+      "s": 1,
+      "t": 9,
+      "w": 2,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 4,
+      "evidence": "Si el valor personal depende del resultado, cada entrega es una amenaza existencial."
+    },
+    {
+      "s": 9,
+      "t": 3,
+      "w": 3,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 4,
+      "evidence": "Picos de trabajo antes de entregas importantes."
+    },
+    {
+      "s": 2,
+      "t": 1,
+      "w": 3,
+      "bidir": false,
+      "type": "refuerza",
+      "confidence": 4,
+      "evidence": "Cada episodio de autocrítica confirma la ecuación identidad=rendimiento."
+    },
+    {
+      "s": 3,
+      "t": 6,
+      "w": 2,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 4,
+      "evidence": "El tiempo que ocupa el trabajo desplaza el tiempo social."
+    },
+    {
+      "s": 6,
+      "t": 7,
+      "w": 3,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 4,
+      "evidence": "El aislamiento sostenido produce la sensación de vacío, sobre todo los domingos."
+    },
+    {
+      "s": 7,
+      "t": 5,
+      "w": 2,
+      "bidir": false,
+      "type": "aumenta",
+      "confidence": 3,
+      "evidence": "El alcohol nocturno aparece como intento de manejar el vacío."
+    },
+    {
+      "s": 5,
+      "t": 6,
+      "w": 1,
+      "bidir": false,
+      "type": "mantiene",
+      "confidence": 3,
+      "evidence": "Beber solo es en sí mismo una forma de aislamiento."
+    },
+    {
+      "s": 10,
+      "t": 6,
+      "w": 2,
+      "bidir": false,
+      "type": "inhibe",
+      "confidence": 2,
+      "evidence": "Cuando logra contactar sus valores de conexión, busca activamente a su pareja o retoma la guitarra en vez de aislarse."
+    },
+    {
+      "s": 10,
+      "t": 1,
+      "w": 1,
+      "bidir": false,
+      "type": "inhibe",
+      "confidence": 2,
+      "evidence": "Contactar valores más allá del rendimiento afloja momentáneamente la fusión."
+    }
+  ],
+  "mainCycle": [
+    1,
+    3,
+    9
+  ],
+  "eemm": {
+    "afecto_variacion": "Miedo a fracasar antes de entregas; vacío los domingos. Rango emocional restringido: casi todo pasa por ansiedad anticipatoria o vacío, poco espacio para otras emociones.",
+    "afecto_seleccion": "Selecciona sistemáticamente el trabajo o el alcohol como respuesta a cualquier malestar; nunca la conversación o el contacto con la pareja.",
+    "afecto_retencion": "El patrón de \"tapar con actividad o alcohol\" lleva sostenido al menos 2 años.",
+    "afecto_contexto": "El vacío se dispara específicamente en tiempo no estructurado (domingos, vacaciones cortas) — el contexto de \"no tener nada que rendir\" es el gatillo.",
+    "cognicion_variacion": "Poca variación: casi todo pensamiento se filtra por \"¿esto demuestra que valgo o que no valgo?\".",
+    "cognicion_seleccion": "Selecciona interpretaciones autocríticas incluso ante evidencia de logro objetivo (ascenso reciente vivido como \"todavía no es suficiente\").",
+    "cognicion_retencion": "La creencia \"valgo lo que rindo\" tiene más de 25 años de retención, desde la infancia.",
+    "cognicion_contexto": "Más rígida en contexto laboral y de evaluación (reuniones con jefatura); algo más flexible en sesión, donde empieza a poder cuestionarla en voz alta.",
+    "atencion_variacion": "Buena capacidad atencional en tareas técnicas; pobre capacidad de atender al propio malestar corporal hasta que es intenso (ej. no nota el cansancio hasta el colapso).",
+    "atencion_seleccion": "Atención capturada por pendientes de trabajo incluso en momentos de descanso o con su pareja presente.",
+    "atencion_retencion": "",
+    "atencion_contexto": "Mejora notablemente la atención al presente cuando toca guitarra (actividad que antes disfrutaba) — dato relevante para el plan.",
+    "self_variacion": "Narrativa de sí mismo casi monolítica: \"el que rinde\". Poca narrativa alternativa disponible todavía.",
+    "self_seleccion": "",
+    "self_retencion": "Identidad fusionada con el desempeño desde la adolescencia, reforzada en cada ciclo de evaluación laboral.",
+    "self_contexto": "Empieza a aparecer, en sesión, un yo-observador más flexible cuando se le pide describir a un amigo hipotético en su misma situación.",
+    "motivacion_variacion": "Motivación de evitación (no fallar) domina sobre motivación de aproximación (construir algo que le importe).",
+    "motivacion_seleccion": "",
+    "motivacion_retencion": "",
+    "motivacion_contexto": "Los valores de conexión y maestría (nodo 10) sí están disponibles y accesibles cuando se le pregunta directamente — el problema no es falta de valores sino falta de acción guiada por ellos.",
+    "conducta_variacion": "Repertorio conductual estrecho: trabajar, beber, aislarse. Muy poco margen de variación conductual disponible actualmente.",
+    "conducta_seleccion": "El trabajo se selecciona sistemáticamente por sobre el descanso o el contacto social, incluso cuando ambos están disponibles.",
+    "conducta_retencion": "Patrón de sobre-trabajo sostenido más de una década, agravado en los últimos 6 meses.",
+    "conducta_contexto": "",
+    "biofisio_variacion": "",
+    "biofisio_seleccion": "",
+    "biofisio_retencion": "Insomnio crónico de 6+ meses con impacto acumulativo en irritabilidad y capacidad de regulación.",
+    "biofisio_contexto": "Empeora en semanas de mayor carga laboral; algo mejor los fines de semana sin trabajo (poco frecuentes).",
+    "sociocultural_variacion": "",
+    "sociocultural_seleccion": "",
+    "sociocultural_retencion": "Cultura organizacional de su empresa que premia visiblemente la sobre-disponibilidad — refuerza externamente el patrón.",
+    "sociocultural_contexto": "Mandato cultural de género masculino (\"el proveedor no se queja, no pide ayuda\") presente y no explorado aún a fondo."
+  },
+  "caseProtocols": {},
+  "formulation": {
+    "modelTemplate": "act",
+    "model": "Formulación desde ACT dentro del marco PBT, con integración puntual de CFT (autocompasión frente a la autocrítica) y BA (activación social graduada). El eje del caso es la fusión cognitiva con una regla identidad-rendimiento (\"valgo lo que rindo\"), sostenida por evitación experiencial (trabajo, alcohol) del malestar afectivo que emerge cuando esa regla no se cumple o cuando hay tiempo no estructurado. El plan prioriza la dimensión self y la dimensión motivación como palancas: no se trata de que Sebastián trabaje menos por prescripción, sino de que la acción deje de estar gobernada por la regla rígida y empiece a estar guiada por sus propios valores de conexión y maestría.",
+    "development": "Sebastián creció con un padre cuya aprobación explícita dependía casi exclusivamente de resultados medibles: notas, torneos, más adelante logros profesionales. El afecto casi nunca se ofrecía como respuesta al esfuerzo o a la persona, sino al resultado. Esto sembró tempranamente la regla verbal \"valgo lo que rindo\", reforzada durante toda la adolescencia y consolidada en la vida adulta por una cultura laboral que premia visiblemente la sobre-disponibilidad. La pareja actual (4 años de relación) ha sido, según refiere, la fuente de conexión más estable que ha tenido, pero en los últimos 18 meses la relación ha quedado cada vez más desplazada por el trabajo. El ascenso reciente —objetivamente un logro— disparó paradójicamente mayor ansiedad de desempeño (\"ahora hay más que perder\"), lo que llevó al colapso que motivó la licencia médica.",
+    "maintenance": "La red se mantiene por un ciclo autorreforzante: la fusión con \"valgo lo que rindo\" (nodo 1) empuja trabajo compulsivo (nodo 3), que a su vez alimenta insomnio (nodo 4) y aislamiento social (nodo 6). El insomnio intensifica la autocrítica nocturna (nodo 2), que retroalimenta directamente la fusión inicial. El aislamiento produce una sensación de vacío (nodo 7) que Sebastián intenta manejar con alcohol nocturno (nodo 5), el cual empeora el sueño y profundiza el aislamiento, cerrando el ciclo. El miedo a fracasar (nodo 9) actúa como disparador agudo que intensifica episodios de sobrecarga laboral antes de entregas importantes. Es un ciclo que se autoalimenta sin necesidad de eventos externos: basta con que pase un domingo sin estructura para que se dispare.",
+    "strengths": "Alta capacidad de insight y buena alianza terapéutica desde la sesión 1 — nombra sus propios patrones con precisión inusual una vez que se le da el lenguaje para hacerlo. Valores de conexión y maestría (nodo 10) claramente identificables y accesibles verbalmente, aunque poco traducidos a conducta todavía. Relación de pareja estable que funciona como red de apoyo disponible, aunque subutilizada. Capacidad demostrada de disfrute genuino y presente (la guitarra) cuando logra acceder a ella, lo que indica que el repertorio de flexibilidad atencional no está ausente, solo desactivado por el patrón actual. Motivación intrínseca alta para el proceso terapéutico: pidió la licencia él mismo, sin que fuera impuesta.",
+    "goals": "Objetivo de proceso 1: aumentar la defusión respecto de la regla \"valgo lo que rindo\", medible por reducción de la fusión reportada (CFQ-7) y por la capacidad de nombrar la regla en tiempo real durante episodios de sobrecarga. Objetivo de proceso 2: incrementar acción guiada por valores de conexión (nodo 10) en contextos no laborales, medible por frecuencia semanal de contacto social iniciado por él y por VQ. Objetivo de proceso 3: reducir la función evitativa del alcohol nocturno, sustituyéndola progresivamente por tolerancia al malestar del vacío dominical. Objetivo de resultado: mejora de WHO-5 y reducción de horas laborales semanales autorreportadas a un rango sostenible, sin que ninguno de los dos sea el foco directo de intervención — se espera que se muevan como consecuencia de mover los procesos.",
+    "questions": "¿Qué tan presente está el mandato de género masculino (\"el proveedor no se queja\") en el patrón, más allá de la historia paterna? Vale la pena una sesión dedicada a explorarlo, quizás hacia el ciclo 5. ¿La pareja de Sebastián estaría dispuesta a una sesión conjunta breve para trabajar directamente el patrón de desconexión en casa? ¿El alcohol nocturno amerita una evaluación más formal de consumo (AUDIT) dado que ha aumentado en frecuencia e intensidad en el último año? Pendiente de decidir en el próximo MAPA si se justifica.",
+    "objectives": [
+      {
+        "id": "o1",
+        "nodeId": 1,
+        "text": "Aumentar la defusión respecto de la regla \"valgo lo que rindo\".",
+        "indicator": "CFQ-7 en descenso; el paciente nombra la regla en tiempo real durante sesión.",
+        "status": "en_progreso"
+      },
+      {
+        "id": "o2",
+        "nodeId": 10,
+        "text": "Incrementar acción guiada por valores de conexión en contextos no laborales.",
+        "indicator": "Frecuencia semanal de contacto social iniciado por él; VQ progreso en ascenso.",
+        "status": "en_progreso"
+      },
+      {
+        "id": "o3",
+        "nodeId": 5,
+        "text": "Reducir la función evitativa del alcohol nocturno.",
+        "indicator": "Autorregistro de copas/noche; tolerancia al malestar del domingo sin recurrir al alcohol.",
+        "status": "en_progreso"
+      },
+      {
+        "id": "o4",
+        "nodeId": 4,
+        "text": "Recuperar higiene de sueño básica (6+ horas, sin despertar rumiativo sostenido).",
+        "indicator": "Horas de sueño autorreportadas; frecuencia de despertar a las 3am.",
+        "status": "logrado"
+      },
+      {
+        "id": "o5",
+        "nodeId": 6,
+        "text": "Reactivar al menos un vínculo social regular fuera de la pareja.",
+        "indicator": "Frecuencia de encuentros sociales no laborales por mes.",
+        "status": "pendiente"
+      }
+    ]
+  },
+  "session_summary": "Sesión de hoy. Balance de 30 sesiones: reconoce el cambio con palabras propias — \"antes trabajaba para no sentir, ahora a veces trabajo y a veces no, y las dos opciones están bien\". Insomnio resuelto, alcohol muy reducido, dos vínculos sociales activos. Fusión con el rendimiento sigue presente pero mucho más flexible. Se agenda el próximo MAPA en la sesión 32.",
+  "supervision": {
+    "oportunidades": "La sesión 20 mostró una caída de alianza que se manejó bien (reparación explícita), pero conviene revisar con supervisión si el ritmo de exposición al tema del alcohol fue prematuro en esa fase del ciclo 3.",
+    "para_supervision": "El vínculo social sigue dependiendo casi por completo de un solo amigo recuperado en el ciclo 2 — vale la pena discutir en supervisión estrategias para diversificar la red de apoyo antes de considerar el cierre en ciclos futuros.",
+    "riesgos": "Consumo de alcohol reducido pero aún presente; sin evaluación formal (AUDIT) hasta ahora — pendiente decidir si se justifica antes del retorno laboral completo, momento de mayor riesgo de reactivación del patrón de sobre-trabajo."
+  },
+  "sessions": [
+    {
+      "id": 1,
+      "date": "2026-01-12",
+      "status": "realizada",
+      "notes": "Historia clínica completa. Licencia médica por agotamiento hace 3 semanas. Refiere \"trabajo mucho pero nunca me parece suficiente, me siento solo pero tampoco quiero ver a nadie\". Evaluación de riesgo: sin ideación suicida activa, sin autolesión, consumo de alcohol nocturno que amerita seguimiento. Se explica el encuadre de ciclos de 8 y el MAPA basal se envía hoy. Cierra con primer reencuadre: \"no es que no rindas, es que tu único termómetro de valor es el rendimiento\" — reacción de reconocimiento inmediato.",
+      "taskCompliance": 2,
+      "sessionRating": 4,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 55,
+        "importante": 50,
+        "relacion": 20,
+        "avance": 25,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 2,
+      "date": "2026-01-19",
+      "status": "realizada",
+      "notes": "Construcción del ARF, primera mitad. Nombra él mismo el nodo central: \"valgo lo que rindo\", con esas palabras exactas. Aparece la historia con el padre casi sin que se le pregunte directamente.",
+      "taskCompliance": 2,
+      "sessionRating": 4,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 62,
+        "importante": 58,
+        "relacion": 25,
+        "avance": 28,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 3,
+      "date": "2026-01-26",
+      "status": "realizada",
+      "notes": "Construcción del ARF, segunda mitad. Se completa la red de 10 nodos. Fuerte reacción emocional al ver el ciclo dibujado completo por primera vez: \"o sea que ni siquiera es que esté fallando, es que el sistema está diseñado para que nunca alcance\". Se entrega el cuaderno Vida en proceso.",
+      "taskCompliance": 2,
+      "sessionRating": 4,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 68,
+        "importante": 65,
+        "relacion": 30,
+        "avance": 32,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 4,
+      "date": "2026-02-02",
+      "status": "realizada",
+      "notes": "Mini-compuerta (15 min): revisa si esto se parece a lo que vino a buscar. Responde que sí, con matices — esperaba \"técnicas para dormir mejor\" y está entendiendo que el trabajo va más profundo. Primer RUMBO de hoy. Se introduce defusión cognitiva con la metáfora de las hojas en el río para la regla \"valgo lo que rindo\".",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 70,
+        "importante": 68,
+        "relacion": 35,
+        "avance": 38,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 5,
+      "date": "2026-02-09",
+      "status": "realizada",
+      "notes": "Trabajo de defusión. Logra nombrar la regla en tiempo real cuando surge en sesión al hablar de una reunión pendiente. Tarea: registro de activaciones de la regla durante la semana.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 72,
+        "importante": 70,
+        "relacion": 38,
+        "avance": 40,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 6,
+      "date": "2026-02-16",
+      "status": "realizada",
+      "notes": "Revisión del registro: identificó 11 activaciones en la semana, más de las que esperaba. Empieza a notar el patrón fuera de sesión, no solo en consulta. Trabajo sobre la función del alcohol nocturno (análisis funcional).",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 74,
+        "importante": 72,
+        "relacion": 42,
+        "avance": 44,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 7,
+      "date": "2026-02-23",
+      "status": "realizada",
+      "notes": "Primera conversación directa sobre el vacío dominical. Costó mucho, hubo silencios largos. Se valida la dificultad y se plantea, sin presión, empezar a explorar tolerancia al malestar en ese contexto específico.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 75,
+        "importante": 74,
+        "relacion": 45,
+        "avance": 48,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 8,
+      "date": "2026-03-02",
+      "status": "realizada",
+      "notes": "Sesión MAPA — primera compuerta del proceso. Revisión completa: ARF actual vs. basal, RUMBO acumulado, GPS del ciclo, MAPA presencial vs. basal. Insomnio con mejoría clara (empezó higiene de sueño en sesión 6). Decisión: ciclo nuevo con formulación ajustada — se prioriza defusión + valores por sobre higiene de sueño, que ya está en marcha por sí sola.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 78,
+        "importante": 76,
+        "relacion": 50,
+        "avance": 52,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 9,
+      "date": "2026-03-09",
+      "status": "realizada",
+      "notes": "Nuevo tramo. Se trabaja vinculación valores-acción: primera tarea concreta de contacto social (llamar a un amigo que dejó de ver hace más de un año).",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 76,
+        "importante": 75,
+        "relacion": 52,
+        "avance": 55,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 10,
+      "date": "2026-03-16",
+      "status": "realizada",
+      "notes": "No hizo la llamada. Se explora el bloqueo sin juicio: \"sentí que no tenía nada interesante que contar si no hablaba de trabajo\". Reformulación de la tarea a algo más pequeño.",
+      "taskCompliance": 0,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 70,
+        "importante": 68,
+        "relacion": 50,
+        "avance": 52,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 11,
+      "date": "2026-03-23",
+      "status": "realizada",
+      "notes": "Llamó al amigo. Fue \"raro pero bien\". Primera fisura visible en el aislamiento. Se trabaja autocompasión frente a la vergüenza de \"no haber llamado antes\".",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 74,
+        "importante": 73,
+        "relacion": 55,
+        "avance": 58,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 12,
+      "date": "2026-03-30",
+      "status": "realizada",
+      "notes": "RUMBO de hoy. Retomó la guitarra dos veces esta semana, sin avisar que lo haría. Momento de sesión especialmente presente y conectado.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 78,
+        "importante": 77,
+        "relacion": 58,
+        "avance": 62,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 13,
+      "date": "2026-04-06",
+      "status": "realizada",
+      "notes": "Sesión con pareja invitada (30 min conjuntos). Ella confirma el patrón de desconexión en casa y expresa alivio de que se esté nombrando abiertamente.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 80,
+        "importante": 79,
+        "relacion": 62,
+        "avance": 65,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 14,
+      "date": "2026-04-13",
+      "status": "realizada",
+      "notes": "Trabajo sobre el mandato \"el proveedor no se queja\". Empieza a conectar la exigencia laboral con algo más grande que la historia paterna únicamente.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 82,
+        "importante": 80,
+        "relacion": 64,
+        "avance": 66,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 15,
+      "date": "2026-04-20",
+      "status": "realizada",
+      "notes": "Semana difícil en el trabajo (entrega grande). Repunte de trabajo compulsivo y una noche con más alcohol de lo habitual. Se revisa sin juicio, foco en qué activó el patrón esta vez.",
+      "taskCompliance": 1,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [
+        "retroceso"
+      ],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 80,
+        "importante": 78,
+        "relacion": 63,
+        "avance": 65,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 16,
+      "date": "2026-04-27",
+      "status": "realizada",
+      "notes": "Sesión MAPA — segunda compuerta. ARF más simple que en la sesión 8: insomnio prácticamente resuelto, se retira como nodo activo de la red viva (queda en el historial de versiones). El vínculo con el amigo se sostuvo. Decisión: ciclo nuevo — foco en reducir la función evitativa del alcohol y consolidar el vínculo social.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 78,
+        "importante": 76,
+        "relacion": 62,
+        "avance": 64,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 17,
+      "date": "2026-05-04",
+      "status": "realizada",
+      "notes": "Análisis funcional del alcohol nocturno con datos de las últimas 8 semanas. Empieza a plantearse sustituir la copa por otra cosa el domingo (llamar al amigo, tocar guitarra) en vez de eliminarla de golpe.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 80,
+        "importante": 79,
+        "relacion": 65,
+        "avance": 68,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 18,
+      "date": "2026-05-11",
+      "status": "realizada",
+      "notes": "Primer domingo sin alcohol, sustituido por llamada al amigo. \"No fue lo mismo, pero tampoco fue tan terrible como pensé\".",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 82,
+        "importante": 81,
+        "relacion": 68,
+        "avance": 70,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 19,
+      "date": "2026-05-18",
+      "status": "realizada",
+      "notes": "RUMBO de hoy. Habla por primera vez de \"sentirme yo\" en vez de \"sentirme productivo\" como una distinción que le hace sentido.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 83,
+        "importante": 82,
+        "relacion": 70,
+        "avance": 72,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 20,
+      "date": "2026-05-25",
+      "status": "realizada",
+      "notes": "GPS con caída en alianza esta semana (revisar con supervisión). Sesión tensa: sintió que se estaba \"presionando demasiado rápido\" con el tema del alcohol. Se ajusta el ritmo, se valida la molestia, se repara la alianza abiertamente.",
+      "taskCompliance": 1,
+      "sessionRating": 3,
+      "measures": [],
+      "flags": [
+        "ruptura"
+      ],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 58,
+        "importante": 52,
+        "relacion": 55,
+        "avance": 54,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 21,
+      "date": "2026-06-01",
+      "status": "realizada",
+      "notes": "Reparación de alianza sostenida. Vuelve la conexión. Retoma reducción del alcohol a su propio ritmo, con más autonomía sobre la decisión esta vez.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [
+        "mejoria"
+      ],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 65,
+        "importante": 60,
+        "relacion": 58,
+        "avance": 57,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 22,
+      "date": "2026-06-08",
+      "status": "realizada",
+      "notes": "Aislamiento social claramente menor: encuentros regulares con el amigo, una salida con la pareja que no fue \"productiva\" y disfrutó sin culpa.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [
+        "mejoria"
+      ],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 80,
+        "importante": 79,
+        "relacion": 66,
+        "avance": 68,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 23,
+      "date": "2026-06-15",
+      "status": "realizada",
+      "notes": "Trabajo de consolidación de valores: revisión de matriz de valores completa, identidad más allá del rendimiento empezando a tener contenido concreto (músico aficionado, buen amigo, pareja presente).",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 84,
+        "importante": 83,
+        "relacion": 72,
+        "avance": 74,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 24,
+      "date": "2026-06-22",
+      "status": "realizada",
+      "notes": "Sesión MAPA — tercera compuerta. Progreso sostenido en proceso y en resultado. El alcohol nocturno se mantiene en la red pero con impacto y riesgo reducidos. Decisión: un ciclo más — no se explora cierre todavía porque el vínculo social sigue siendo frágil (depende de un solo amigo) y la fusión con el rendimiento, aunque mucho más manejable, sigue activándose en semanas de alta demanda laboral.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 86,
+        "importante": 85,
+        "relacion": 76,
+        "avance": 78,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 25,
+      "date": "2026-06-29",
+      "status": "realizada",
+      "notes": "Retorno gradual al trabajo (proceso paralelo con RRHH). Se anticipan los riesgos de reactivación del patrón antiguo y se prepara un plan de contingencia escrito con él.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 85,
+        "importante": 84,
+        "relacion": 78,
+        "avance": 80,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 26,
+      "date": "2026-07-06",
+      "status": "realizada",
+      "notes": "Primera semana de retorno laboral. Activación fuerte de \"valgo lo que rindo\" el primer día, pero logró nombrarla en el momento y ajustar sin colapsar en jornada extendida.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 82,
+        "importante": 82,
+        "relacion": 76,
+        "avance": 79,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 27,
+      "date": "2026-07-13",
+      "status": "realizada",
+      "notes": "RUMBO de hoy. Cuatro semanas de retorno laboral, sin repunte del alcohol. Ansiedad anticipatoria (nodo 9) presente pero manejable.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 87,
+        "importante": 86,
+        "relacion": 80,
+        "avance": 82,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 28,
+      "date": "2026-07-20",
+      "status": "realizada",
+      "notes": "Explora activamente un segundo vínculo social, no solo el amigo original — invitó a un colega a tocar guitarra un fin de semana.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 88,
+        "importante": 87,
+        "relacion": 82,
+        "avance": 85,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 29,
+      "date": "2026-07-27",
+      "status": "realizada",
+      "notes": "Revisión de valores a mitad de ciclo. Sesión centrada en preparar el terreno para la próxima compuerta: qué necesitaría ver para empezar a hablar de cierre.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 88,
+        "importante": 88,
+        "relacion": 84,
+        "avance": 86,
+        "llevo": "",
+        "semana": ""
+      }
+    },
+    {
+      "id": 30,
+      "date": "2026-08-03",
+      "status": "realizada",
+      "notes": "Sesión de hoy. Balance de 30 sesiones: reconoce el cambio con palabras propias — \"antes trabajaba para no sentir, ahora a veces trabajo y a veces no, y las dos opciones están bien\". Insomnio resuelto, alcohol muy reducido, dos vínculos sociales activos. Fusión con el rendimiento sigue presente pero mucho más flexible. Se agenda el próximo MAPA en la sesión 32.",
+      "taskCompliance": 2,
+      "sessionRating": 5,
+      "measures": [],
+      "flags": [],
+      "aiSummary": null,
+      "gps": {
+        "escuchado": 90,
+        "importante": 89,
+        "relacion": 86,
+        "avance": 88,
+        "llevo": "",
+        "semana": ""
+      }
+    }
+  ],
+  "measureLinks": [
+    {
+      "measureName": "Horas laborales semanales",
+      "nodeId": 3
+    },
+    {
+      "measureName": "Horas de sueño / noche",
+      "nodeId": 4
+    },
+    {
+      "measureName": "Copas / noche (autorregistro)",
+      "nodeId": 5
+    },
+    {
+      "measureName": "SUDS (0-10)",
+      "nodeId": 7
+    }
+  ],
+  "sessionNotes": [
+    "Historia clínica completa. Licencia médica por agotamiento hace 3 semanas. Refiere \"trabajo mucho pero nunca me parece suficiente, me siento solo pero tampoco quiero ver a nadie\". Evaluación de riesgo: sin ideación suicida activa, sin autolesión, consumo de alcohol nocturno que amerita seguimiento. Se explica el encuadre de ciclos de 8 y el MAPA basal se envía hoy. Cierra con primer reencuadre: \"no es que no rindas, es que tu único termómetro de valor es el rendimiento\" — reacción de reconocimiento inmediato.",
+    "Construcción del ARF, primera mitad. Nombra él mismo el nodo central: \"valgo lo que rindo\", con esas palabras exactas. Aparece la historia con el padre casi sin que se le pregunte directamente.",
+    "Construcción del ARF, segunda mitad. Se completa la red de 10 nodos. Fuerte reacción emocional al ver el ciclo dibujado completo por primera vez: \"o sea que ni siquiera es que esté fallando, es que el sistema está diseñado para que nunca alcance\". Se entrega el cuaderno Vida en proceso.",
+    "Mini-compuerta (15 min): revisa si esto se parece a lo que vino a buscar. Responde que sí, con matices — esperaba \"técnicas para dormir mejor\" y está entendiendo que el trabajo va más profundo. Primer RUMBO de hoy. Se introduce defusión cognitiva con la metáfora de las hojas en el río para la regla \"valgo lo que rindo\".",
+    "Trabajo de defusión. Logra nombrar la regla en tiempo real cuando surge en sesión al hablar de una reunión pendiente. Tarea: registro de activaciones de la regla durante la semana.",
+    "Revisión del registro: identificó 11 activaciones en la semana, más de las que esperaba. Empieza a notar el patrón fuera de sesión, no solo en consulta. Trabajo sobre la función del alcohol nocturno (análisis funcional).",
+    "Primera conversación directa sobre el vacío dominical. Costó mucho, hubo silencios largos. Se valida la dificultad y se plantea, sin presión, empezar a explorar tolerancia al malestar en ese contexto específico.",
+    "Sesión MAPA — primera compuerta del proceso. Revisión completa: ARF actual vs. basal, RUMBO acumulado, GPS del ciclo, MAPA presencial vs. basal. Insomnio con mejoría clara (empezó higiene de sueño en sesión 6). Decisión: ciclo nuevo con formulación ajustada — se prioriza defusión + valores por sobre higiene de sueño, que ya está en marcha por sí sola.",
+    "Nuevo tramo. Se trabaja vinculación valores-acción: primera tarea concreta de contacto social (llamar a un amigo que dejó de ver hace más de un año).",
+    "No hizo la llamada. Se explora el bloqueo sin juicio: \"sentí que no tenía nada interesante que contar si no hablaba de trabajo\". Reformulación de la tarea a algo más pequeño.",
+    "Llamó al amigo. Fue \"raro pero bien\". Primera fisura visible en el aislamiento. Se trabaja autocompasión frente a la vergüenza de \"no haber llamado antes\".",
+    "RUMBO de hoy. Retomó la guitarra dos veces esta semana, sin avisar que lo haría. Momento de sesión especialmente presente y conectado.",
+    "Sesión con pareja invitada (30 min conjuntos). Ella confirma el patrón de desconexión en casa y expresa alivio de que se esté nombrando abiertamente.",
+    "Trabajo sobre el mandato \"el proveedor no se queja\". Empieza a conectar la exigencia laboral con algo más grande que la historia paterna únicamente.",
+    "Semana difícil en el trabajo (entrega grande). Repunte de trabajo compulsivo y una noche con más alcohol de lo habitual. Se revisa sin juicio, foco en qué activó el patrón esta vez.",
+    "Sesión MAPA — segunda compuerta. ARF más simple que en la sesión 8: insomnio prácticamente resuelto, se retira como nodo activo de la red viva (queda en el historial de versiones). El vínculo con el amigo se sostuvo. Decisión: ciclo nuevo — foco en reducir la función evitativa del alcohol y consolidar el vínculo social.",
+    "Análisis funcional del alcohol nocturno con datos de las últimas 8 semanas. Empieza a plantearse sustituir la copa por otra cosa el domingo (llamar al amigo, tocar guitarra) en vez de eliminarla de golpe.",
+    "Primer domingo sin alcohol, sustituido por llamada al amigo. \"No fue lo mismo, pero tampoco fue tan terrible como pensé\".",
+    "RUMBO de hoy. Habla por primera vez de \"sentirme yo\" en vez de \"sentirme productivo\" como una distinción que le hace sentido.",
+    "GPS con caída en alianza esta semana (revisar con supervisión). Sesión tensa: sintió que se estaba \"presionando demasiado rápido\" con el tema del alcohol. Se ajusta el ritmo, se valida la molestia, se repara la alianza abiertamente.",
+    "Reparación de alianza sostenida. Vuelve la conexión. Retoma reducción del alcohol a su propio ritmo, con más autonomía sobre la decisión esta vez.",
+    "Aislamiento social claramente menor: encuentros regulares con el amigo, una salida con la pareja que no fue \"productiva\" y disfrutó sin culpa.",
+    "Trabajo de consolidación de valores: revisión de matriz de valores completa, identidad más allá del rendimiento empezando a tener contenido concreto (músico aficionado, buen amigo, pareja presente).",
+    "Sesión MAPA — tercera compuerta. Progreso sostenido en proceso y en resultado. El alcohol nocturno se mantiene en la red pero con impacto y riesgo reducidos. Decisión: un ciclo más — no se explora cierre todavía porque el vínculo social sigue siendo frágil (depende de un solo amigo) y la fusión con el rendimiento, aunque mucho más manejable, sigue activándose en semanas de alta demanda laboral.",
+    "Retorno gradual al trabajo (proceso paralelo con RRHH). Se anticipan los riesgos de reactivación del patrón antiguo y se prepara un plan de contingencia escrito con él.",
+    "Primera semana de retorno laboral. Activación fuerte de \"valgo lo que rindo\" el primer día, pero logró nombrarla en el momento y ajustar sin colapsar en jornada extendida.",
+    "RUMBO de hoy. Cuatro semanas de retorno laboral, sin repunte del alcohol. Ansiedad anticipatoria (nodo 9) presente pero manejable.",
+    "Explora activamente un segundo vínculo social, no solo el amigo original — invitó a un colega a tocar guitarra un fin de semana.",
+    "Revisión de valores a mitad de ciclo. Sesión centrada en preparar el terreno para la próxima compuerta: qué necesitaría ver para empezar a hablar de cierre.",
+    "Sesión de hoy. Balance de 30 sesiones: reconoce el cambio con palabras propias — \"antes trabajaba para no sentir, ahora a veces trabajo y a veces no, y las dos opciones están bien\". Insomnio resuelto, alcohol muy reducido, dos vínculos sociales activos. Fusión con el rendimiento sigue presente pero mucho más flexible. Se agenda el próximo MAPA en la sesión 32."
+  ],
+  "pbat": [
+    {
+      "id": 1,
+      "date": "2026-02-02",
+      "session": 4,
+      "items": {
+        "pbat1": 35,
+        "pbat3": 30,
+        "pbat6": 45,
+        "pbat8": 25,
+        "pbat10": 40,
+        "pbat11": 30,
+        "pbat13": 30,
+        "pbat15": 20,
+        "pbat16": 30,
+        "pbat2": 70,
+        "pbat4": 75,
+        "pbat5": 55,
+        "pbat7": 80,
+        "pbat9": 65,
+        "pbat12": 75,
+        "pbat14": 70,
+        "pbat17": 75,
+        "pbat18": 70
+      }
+    },
+    {
+      "id": 2,
+      "date": "2026-03-02",
+      "session": 8,
+      "items": {
+        "pbat1": 42,
+        "pbat3": 38,
+        "pbat6": 50,
+        "pbat8": 32,
+        "pbat10": 45,
+        "pbat11": 38,
+        "pbat13": 55,
+        "pbat15": 28,
+        "pbat16": 38,
+        "pbat2": 62,
+        "pbat4": 65,
+        "pbat5": 50,
+        "pbat7": 70,
+        "pbat9": 58,
+        "pbat12": 65,
+        "pbat14": 45,
+        "pbat17": 68,
+        "pbat18": 62
+      }
+    },
+    {
+      "id": 3,
+      "date": "2026-03-30",
+      "session": 12,
+      "items": {
+        "pbat1": 50,
+        "pbat3": 45,
+        "pbat6": 55,
+        "pbat8": 40,
+        "pbat10": 50,
+        "pbat11": 45,
+        "pbat13": 70,
+        "pbat15": 40,
+        "pbat16": 46,
+        "pbat2": 55,
+        "pbat4": 58,
+        "pbat5": 45,
+        "pbat7": 60,
+        "pbat9": 52,
+        "pbat12": 55,
+        "pbat14": 25,
+        "pbat17": 58,
+        "pbat18": 55
+      }
+    },
+    {
+      "id": 4,
+      "date": "2026-04-27",
+      "session": 16,
+      "items": {
+        "pbat1": 58,
+        "pbat3": 52,
+        "pbat6": 58,
+        "pbat8": 48,
+        "pbat10": 55,
+        "pbat11": 52,
+        "pbat13": 78,
+        "pbat15": 50,
+        "pbat16": 55,
+        "pbat2": 45,
+        "pbat4": 50,
+        "pbat5": 40,
+        "pbat7": 50,
+        "pbat9": 45,
+        "pbat12": 48,
+        "pbat14": 18,
+        "pbat17": 48,
+        "pbat18": 46
+      }
+    },
+    {
+      "id": 5,
+      "date": "2026-05-25",
+      "session": 20,
+      "items": {
+        "pbat1": 48,
+        "pbat3": 44,
+        "pbat6": 52,
+        "pbat8": 40,
+        "pbat10": 48,
+        "pbat11": 45,
+        "pbat13": 70,
+        "pbat15": 45,
+        "pbat16": 46,
+        "pbat2": 52,
+        "pbat4": 55,
+        "pbat5": 42,
+        "pbat7": 55,
+        "pbat9": 50,
+        "pbat12": 52,
+        "pbat14": 22,
+        "pbat17": 55,
+        "pbat18": 52
+      }
+    },
+    {
+      "id": 6,
+      "date": "2026-06-22",
+      "session": 24,
+      "items": {
+        "pbat1": 66,
+        "pbat3": 60,
+        "pbat6": 62,
+        "pbat8": 56,
+        "pbat10": 62,
+        "pbat11": 60,
+        "pbat13": 80,
+        "pbat15": 62,
+        "pbat16": 64,
+        "pbat2": 34,
+        "pbat4": 38,
+        "pbat5": 32,
+        "pbat7": 38,
+        "pbat9": 35,
+        "pbat12": 36,
+        "pbat14": 15,
+        "pbat17": 34,
+        "pbat18": 35
+      }
+    },
+    {
+      "id": 7,
+      "date": "2026-07-20",
+      "session": 28,
+      "items": {
+        "pbat1": 74,
+        "pbat3": 68,
+        "pbat6": 68,
+        "pbat8": 64,
+        "pbat10": 70,
+        "pbat11": 68,
+        "pbat13": 82,
+        "pbat15": 70,
+        "pbat16": 72,
+        "pbat2": 26,
+        "pbat4": 30,
+        "pbat5": 26,
+        "pbat7": 30,
+        "pbat9": 28,
+        "pbat12": 28,
+        "pbat14": 14,
+        "pbat17": 26,
+        "pbat18": 26
+      }
+    }
+  ],
+  "mapa": [
+    {
+      "id": 1,
+      "date": "2026-01-14",
+      "session": 1,
+      "tipo": "basal",
+      "registro": "MAPA-BASAL",
+      "source": "en consulta",
+      "scores": {
+        "flexGlobal": 2.3,
+        "inflexGlobal": 4.6,
+        "hexaflex": {
+          "aceptacion": 2,
+          "evitacion": 5,
+          "presente": 2.5,
+          "desconexion": 4.5,
+          "yoContexto": 2,
+          "yoContenido": 5,
+          "defusion": 1.5,
+          "fusion": 5.5,
+          "claridadValores": 3,
+          "derivaValores": 4,
+          "accion": 2.5,
+          "inaccion": 4
+        },
+        "cfq": 5.7,
+        "vqProgreso": 2.2,
+        "vqObstruccion": 4.6,
+        "who5": 28
+      }
+    },
+    {
+      "id": 2,
+      "date": "2026-03-03",
+      "session": 8,
+      "tipo": "seguimiento",
+      "registro": "MAPA-2",
+      "source": "en consulta",
+      "scores": {
+        "flexGlobal": 3.1,
+        "inflexGlobal": 3.9,
+        "hexaflex": {
+          "aceptacion": 2.8,
+          "evitacion": 4.2,
+          "presente": 3.2,
+          "desconexion": 3.8,
+          "yoContexto": 2.8,
+          "yoContenido": 4.2,
+          "defusion": 2.5,
+          "fusion": 4.5,
+          "claridadValores": 3.6,
+          "derivaValores": 3.4,
+          "accion": 3.2,
+          "inaccion": 3.5
+        },
+        "cfq": 4.9,
+        "vqProgreso": 2.9,
+        "vqObstruccion": 4,
+        "who5": 40
+      }
+    },
+    {
+      "id": 3,
+      "date": "2026-04-28",
+      "session": 16,
+      "tipo": "seguimiento",
+      "registro": "MAPA-3",
+      "source": "en consulta",
+      "scores": {
+        "flexGlobal": 3.9,
+        "inflexGlobal": 3.1,
+        "hexaflex": {
+          "aceptacion": 3.6,
+          "evitacion": 3.4,
+          "presente": 3.9,
+          "desconexion": 3,
+          "yoContexto": 3.7,
+          "yoContenido": 3.3,
+          "defusion": 3.5,
+          "fusion": 3.5,
+          "claridadValores": 4.4,
+          "derivaValores": 2.6,
+          "accion": 4,
+          "inaccion": 2.8
+        },
+        "cfq": 4,
+        "vqProgreso": 3.7,
+        "vqObstruccion": 3.2,
+        "who5": 56
+      }
+    },
+    {
+      "id": 4,
+      "date": "2026-06-23",
+      "session": 24,
+      "tipo": "seguimiento",
+      "registro": "MAPA-4",
+      "source": "en consulta",
+      "scores": {
+        "flexGlobal": 4.6,
+        "inflexGlobal": 2.4,
+        "hexaflex": {
+          "aceptacion": 4.4,
+          "evitacion": 2.6,
+          "presente": 4.5,
+          "desconexion": 2.2,
+          "yoContexto": 4.5,
+          "yoContenido": 2.4,
+          "defusion": 4.4,
+          "fusion": 2.5,
+          "claridadValores": 5,
+          "derivaValores": 1.8,
+          "accion": 4.8,
+          "inaccion": 2
+        },
+        "cfq": 3.1,
+        "vqProgreso": 4.6,
+        "vqObstruccion": 2.1,
+        "who5": 72
+      }
+    }
+  ],
+  "compuertas": [
+    {
+      "id": 1,
+      "date": "2026-03-02",
+      "session": 8,
+      "evidencia": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "preguntas": [
+        1
+      ],
+      "fila": 2,
+      "divergencia": false,
+      "decision": "ciclo",
+      "queCambia": "El insomnio ya está resolviéndose con higiene de sueño iniciada en sesión 6, así que deja de ser foco directo. El ciclo 2 prioriza defusión de \"valgo lo que rindo\" y vinculación valores-acción (contacto social), que es donde la red muestra mayor apalancamiento pendiente.",
+      "proximoMapa": 16,
+      "pacienteExplica": true
+    },
+    {
+      "id": 2,
+      "date": "2026-04-27",
+      "session": 16,
+      "evidencia": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "preguntas": [
+        1
+      ],
+      "fila": 1,
+      "divergencia": false,
+      "decision": "ciclo",
+      "queCambia": "Insomnio resuelto de forma sostenida: se retira como nodo activo de la red viva. El vínculo social inicial se sostuvo (llamadas regulares al amigo). El ciclo 3 se enfoca en reducir la función evitativa del alcohol nocturno y consolidar valores fuera del trabajo.",
+      "proximoMapa": 24,
+      "pacienteExplica": true
+    },
+    {
+      "id": 3,
+      "date": "2026-06-22",
+      "session": 24,
+      "evidencia": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "preguntas": [
+        0,
+        1
+      ],
+      "fila": 1,
+      "divergencia": false,
+      "decision": "ciclo",
+      "queCambia": "Progreso sostenido en proceso y resultado, pero no se explora cierre todavía: el vínculo social sigue dependiendo de una sola persona (riesgo de fragilidad) y la fusión con el rendimiento, aunque mucho más manejable, se reactiva en semanas de alta demanda — el retorno laboral gradual empieza en el ciclo 4 y es el momento de máximo riesgo de recaída del patrón. El ciclo 4 acompaña el retorno al trabajo y consolida un segundo vínculo social.",
+      "proximoMapa": 32,
+      "pacienteExplica": true
+    }
+  ],
+  "arfVersions": [
+    {
+      "id": 1,
+      "label": "Basal (MAPA 2026-01-14)",
+      "date": "2026-01-14",
+      "nodes": [
+        {
+          "id": 1,
+          "label": "Valgo lo\nque rindo",
+          "dim": "self",
+          "process": "retencion",
+          "type": "pensamiento",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.14,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Defusión del yo evaluador",
+            "Identidad de valores"
+          ],
+          "impact": 5,
+          "accessibility": 3,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Creencia nuclear: su valor como persona equivale a su desempeño. No es un pensamiento aislado — es la lente con la que evalúa cada día. Se activa apenas se levanta (\"¿qué voy a lograr hoy\") y se reactiva en la noche revisando lo que no alcanzó.",
+          "fn": "Es el nodo con más conexiones entrantes y salientes de la red: alimenta el trabajo compulsivo, se retroalimenta de la autocrítica y fue sembrado por la historia con el padre."
+        },
+        {
+          "id": 2,
+          "label": "Autocrítica\nimplacable",
+          "dim": "cognicion",
+          "process": "seleccion",
+          "type": "pensamiento",
+          "role": "amplificador",
+          "xp": 0.74,
+          "yp": 0.28,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Diálogo socrático",
+            "Distancia cognitiva"
+          ],
+          "impact": 4,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Voz interna que revisa el día en la noche, en la cama, buscando lo que faltó. Nunca es suficiente: incluso los días de logro objetivo terminan con una lista de lo que \"debió\" hacer mejor.",
+          "fn": "Retroalimenta directamente la fusión identidad-rendimiento y contribuye al insomnio — es difícil dormir mientras un tribunal interno sigue en sesión."
+        },
+        {
+          "id": 3,
+          "label": "Trabajo\ncompulsivo",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.3,
+          "central": true,
+          "measures": "Horas laborales semanales",
+          "kernels": [
+            "Activación conductual",
+            "Resolución de problemas",
+            "Trabajo de valores (ACT)"
+          ],
+          "impact": 5,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Jornadas de 11-13 horas, fines de semana incluidos, incluso durante la licencia. No lo vive como elección sino como la única forma de acallar la ansiedad de no ser suficiente.",
+          "fn": "Es la conducta de evitación experiencial dominante: mientras trabaja no siente el vacío de la soledad ni el miedo al fracaso. También alimenta directamente el insomnio y el aislamiento."
+        },
+        {
+          "id": 4,
+          "label": "Insomnio",
+          "dim": "biofisio",
+          "process": "contexto",
+          "type": "sensacion",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.44,
+          "central": false,
+          "measures": "Horas de sueño / noche",
+          "kernels": [
+            "Higiene del sueño",
+            "Respiración diafragmática",
+            "Coordinación médica"
+          ],
+          "impact": 3,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Duerme 4-5 horas, con despertar a las 3am rumiando pendientes de trabajo. Se agravó en los últimos 6 meses, coincidiendo con el ascenso que motivó la licencia.",
+          "fn": "Empeora la irritabilidad y la autocrítica del día siguiente, y se usa como \"evidencia\" de que algo anda mal con él — retroalimenta la fusión identidad-rendimiento."
+        },
+        {
+          "id": 5,
+          "label": "Alcohol\nnocturno",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.58,
+          "central": false,
+          "measures": "Copas / noche (autorregistro)",
+          "kernels": [
+            "Análisis funcional de conducta",
+            "Tolerancia al malestar",
+            "Coordinación médica"
+          ],
+          "impact": 3,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 3,
+          "desc": "2-4 copas de whisky la mayoría de noches, \"para bajar la cabeza\". Empezó como algo ocasional hace dos años; ahora es parte fija de su rutina nocturna, solo, después de que su pareja se ha ido a dormir.",
+          "fn": "Alivia el malestar a corto plazo (por eso se mantiene) pero empeora el insomnio y profundiza el aislamiento — lo hace solo, nunca en compañía."
+        },
+        {
+          "id": 6,
+          "label": "Aislamiento\nsocial",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.58,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Habilidades sociales",
+            "Exposición gradual",
+            "Entrevista motivacional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Rechaza invitaciones, dejó de ver a los pocos amigos cercanos que tenía, y en casa se retira a trabajar en vez de conversar con su pareja. \"No tengo energía para nadie más\" es la frase que más repite.",
+          "fn": "Mantiene la soledad y priva al sistema de la única fuente de refuerzo social que podría competir con el trabajo como fuente de valía."
+        },
+        {
+          "id": 7,
+          "label": "Soledad /\nvacío",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.72,
+          "central": false,
+          "measures": "SUDS (0-10)",
+          "kernels": [
+            "Aceptación experiencial",
+            "Autocompasión (CFT)",
+            "Exposición emocional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Sensación de vacío que aparece sobre todo los domingos por la tarde, cuando no hay trabajo pendiente inmediato y \"no sé qué hacer conmigo mismo\". La describe como más incómoda que el estrés laboral.",
+          "fn": "Es lo que el alcohol y (paradójicamente) más trabajo intentan tapar; sin abordarla directamente, cualquier reducción de horas laborales la destapa antes de que haya alternativa."
+        },
+        {
+          "id": 8,
+          "label": "Padre exigente\n(historia)",
+          "dim": "sociocultural",
+          "process": "contexto",
+          "type": "moderador",
+          "role": "predisponente",
+          "xp": 0.16,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [],
+          "impact": 3,
+          "accessibility": 2,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Padre que solo mostraba aprobación explícita ante resultados (notas, trofeos, ascensos), nunca ante el esfuerzo o la persona en sí. Sebastián recuerda con precisión las veces que llegó segundo y el silencio que siguió.",
+          "fn": "Sembró la ecuación identidad=rendimiento. No es un nodo que se intervenga directamente, pero explica el origen y modula la intensidad con la que el nodo 1 se activa."
+        },
+        {
+          "id": 9,
+          "label": "Miedo a\nfracasar",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "disparador",
+          "xp": 0.74,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Exposición emocional",
+            "Reapreciación cognitiva"
+          ],
+          "impact": 3,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Ansiedad anticipatoria antes de entregas y reuniones con su jefatura, corporal (tensión en el pecho, mandíbula apretada) y cognitiva (escenarios catastróficos de ser \"descubierto\" como insuficiente).",
+          "fn": "Dispara episodios agudos de trabajo compulsivo — cada entrega importante viene con 2-3 días de jornadas extendidas anticipatorias."
+        },
+        {
+          "id": 10,
+          "label": "Valores de\nconexión y maestría",
+          "dim": "motivacion",
+          "process": "contexto",
+          "type": "valor",
+          "role": "protector",
+          "xp": 0.5,
+          "yp": 0.86,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Trabajo de valores (ACT)",
+            "Vinculación valores-acción",
+            "Activación por valores"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 3,
+          "risk": 1,
+          "desc": "Cuando se le pregunta qué quiere de su vida más allá del trabajo, describe con claridad querer una relación de pareja sólida, un par de amistades reales, y sentirse bueno en algo (la guitarra, que dejó hace 5 años) sin que sea productivo.",
+          "fn": "Es el recurso protector de mayor potencia: da dirección concreta al trabajo de perturbación de la red y compite, cuando se activa, con la fusión identidad-rendimiento."
+        }
+      ],
+      "edges": [
+        {
+          "s": 8,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Historia de aprobación condicionada al desempeño."
+        },
+        {
+          "s": 1,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 5,
+          "evidence": "La fusión identidad-rendimiento empuja directamente las jornadas extendidas."
+        },
+        {
+          "s": 1,
+          "t": 9,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Si el valor personal depende del resultado, cada entrega es una amenaza existencial."
+        },
+        {
+          "s": 9,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Picos de trabajo antes de entregas importantes."
+        },
+        {
+          "s": 3,
+          "t": 4,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Trabajar hasta tarde retrasa la hora de acostarse y activa el sistema."
+        },
+        {
+          "s": 4,
+          "t": 2,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El despertar de las 3am es cuando más intensa es la autocrítica."
+        },
+        {
+          "s": 2,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "refuerza",
+          "confidence": 4,
+          "evidence": "Cada episodio de autocrítica confirma la ecuación identidad=rendimiento."
+        },
+        {
+          "s": 3,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El tiempo que ocupa el trabajo desplaza el tiempo social."
+        },
+        {
+          "s": 6,
+          "t": 7,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El aislamiento sostenido produce la sensación de vacío, sobre todo los domingos."
+        },
+        {
+          "s": 7,
+          "t": 5,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol nocturno aparece como intento de manejar el vacío."
+        },
+        {
+          "s": 5,
+          "t": 4,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol fragmenta el sueño incluso cuando ayuda a conciliarlo inicialmente."
+        },
+        {
+          "s": 5,
+          "t": 6,
+          "w": 1,
+          "bidir": false,
+          "type": "mantiene",
+          "confidence": 3,
+          "evidence": "Beber solo es en sí mismo una forma de aislamiento."
+        },
+        {
+          "s": 10,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Cuando logra contactar sus valores de conexión, busca activamente a su pareja o retoma la guitarra en vez de aislarse."
+        },
+        {
+          "s": 10,
+          "t": 1,
+          "w": 1,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Contactar valores más allá del rendimiento afloja momentáneamente la fusión."
+        }
+      ],
+      "mainCycle": [
+        1,
+        3,
+        6,
+        7,
+        5,
+        4,
+        2
+      ],
+      "formulation": {
+        "modelTemplate": "act",
+        "model": "Formulación desde ACT dentro del marco PBT, con integración puntual de CFT (autocompasión frente a la autocrítica) y BA (activación social graduada). El eje del caso es la fusión cognitiva con una regla identidad-rendimiento (\"valgo lo que rindo\"), sostenida por evitación experiencial (trabajo, alcohol) del malestar afectivo que emerge cuando esa regla no se cumple o cuando hay tiempo no estructurado. El plan prioriza la dimensión self y la dimensión motivación como palancas: no se trata de que Sebastián trabaje menos por prescripción, sino de que la acción deje de estar gobernada por la regla rígida y empiece a estar guiada por sus propios valores de conexión y maestría.",
+        "development": "Sebastián creció con un padre cuya aprobación explícita dependía casi exclusivamente de resultados medibles: notas, torneos, más adelante logros profesionales. El afecto casi nunca se ofrecía como respuesta al esfuerzo o a la persona, sino al resultado. Esto sembró tempranamente la regla verbal \"valgo lo que rindo\", reforzada durante toda la adolescencia y consolidada en la vida adulta por una cultura laboral que premia visiblemente la sobre-disponibilidad. La pareja actual (4 años de relación) ha sido, según refiere, la fuente de conexión más estable que ha tenido, pero en los últimos 18 meses la relación ha quedado cada vez más desplazada por el trabajo. El ascenso reciente —objetivamente un logro— disparó paradójicamente mayor ansiedad de desempeño (\"ahora hay más que perder\"), lo que llevó al colapso que motivó la licencia médica.",
+        "maintenance": "Versión inicial: ciclo completo activo, sin ningún nodo trabajado todavía. La red se mantiene por un ciclo autorreforzante: la fusión con \"valgo lo que rindo\" (nodo 1) empuja trabajo compulsivo (nodo 3), que a su vez alimenta insomnio (nodo 4) y aislamiento social (nodo 6). El insomnio intensifica la autocrítica nocturna (nodo 2), que retroalimenta directamente la fusión inicial. El aislamiento produce una sensación de vacío (nodo 7) que Sebastián intenta manejar con alcohol nocturno (nodo 5), el cual empeora el sueño y profundiza el aislamiento, cerrando el ciclo. El miedo a fracasar (nodo 9) actúa como disparador agudo que intensifica episodios de sobrecarga laboral antes de entregas importantes. Es un ciclo que se autoalimenta sin necesidad de eventos externos: basta con que pase un domingo sin estructura para que se dispare.",
+        "strengths": "Alta capacidad de insight y buena alianza terapéutica desde la sesión 1 — nombra sus propios patrones con precisión inusual una vez que se le da el lenguaje para hacerlo. Valores de conexión y maestría (nodo 10) claramente identificables y accesibles verbalmente, aunque poco traducidos a conducta todavía. Relación de pareja estable que funciona como red de apoyo disponible, aunque subutilizada. Capacidad demostrada de disfrute genuino y presente (la guitarra) cuando logra acceder a ella, lo que indica que el repertorio de flexibilidad atencional no está ausente, solo desactivado por el patrón actual. Motivación intrínseca alta para el proceso terapéutico: pidió la licencia él mismo, sin que fuera impuesta.",
+        "goals": "Objetivo de proceso 1: aumentar la defusión respecto de la regla \"valgo lo que rindo\", medible por reducción de la fusión reportada (CFQ-7) y por la capacidad de nombrar la regla en tiempo real durante episodios de sobrecarga. Objetivo de proceso 2: incrementar acción guiada por valores de conexión (nodo 10) en contextos no laborales, medible por frecuencia semanal de contacto social iniciado por él y por VQ. Objetivo de proceso 3: reducir la función evitativa del alcohol nocturno, sustituyéndola progresivamente por tolerancia al malestar del vacío dominical. Objetivo de resultado: mejora de WHO-5 y reducción de horas laborales semanales autorreportadas a un rango sostenible, sin que ninguno de los dos sea el foco directo de intervención — se espera que se muevan como consecuencia de mover los procesos.",
+        "questions": "¿Qué tan presente está el mandato de género masculino (\"el proveedor no se queja\") en el patrón, más allá de la historia paterna? Vale la pena una sesión dedicada a explorarlo, quizás hacia el ciclo 5. ¿La pareja de Sebastián estaría dispuesta a una sesión conjunta breve para trabajar directamente el patrón de desconexión en casa? ¿El alcohol nocturno amerita una evaluación más formal de consumo (AUDIT) dado que ha aumentado en frecuencia e intensidad en el último año? Pendiente de decidir en el próximo MAPA si se justifica.",
+        "objectives": [
+          {
+            "id": "o1",
+            "nodeId": 1,
+            "text": "Aumentar la defusión respecto de la regla \"valgo lo que rindo\".",
+            "indicator": "CFQ-7 en descenso; el paciente nombra la regla en tiempo real durante sesión.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o2",
+            "nodeId": 10,
+            "text": "Incrementar acción guiada por valores de conexión en contextos no laborales.",
+            "indicator": "Frecuencia semanal de contacto social iniciado por él; VQ progreso en ascenso.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o3",
+            "nodeId": 5,
+            "text": "Reducir la función evitativa del alcohol nocturno.",
+            "indicator": "Autorregistro de copas/noche; tolerancia al malestar del domingo sin recurrir al alcohol.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o4",
+            "nodeId": 4,
+            "text": "Recuperar higiene de sueño básica (6+ horas, sin despertar rumiativo sostenido).",
+            "indicator": "Horas de sueño autorreportadas; frecuencia de despertar a las 3am.",
+            "status": "logrado"
+          },
+          {
+            "id": "o5",
+            "nodeId": 6,
+            "text": "Reactivar al menos un vínculo social regular fuera de la pareja.",
+            "indicator": "Frecuencia de encuentros sociales no laborales por mes.",
+            "status": "pendiente"
+          }
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "label": "Compuerta S8 (2026-03-02) — Ciclo nuevo, formulación ajustada",
+      "date": "2026-03-02",
+      "nodes": [
+        {
+          "id": 1,
+          "label": "Valgo lo\nque rindo",
+          "dim": "self",
+          "process": "retencion",
+          "type": "pensamiento",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.14,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Defusión del yo evaluador",
+            "Identidad de valores"
+          ],
+          "impact": 5,
+          "accessibility": 3,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Creencia nuclear: su valor como persona equivale a su desempeño. No es un pensamiento aislado — es la lente con la que evalúa cada día. Se activa apenas se levanta (\"¿qué voy a lograr hoy\") y se reactiva en la noche revisando lo que no alcanzó.",
+          "fn": "Es el nodo con más conexiones entrantes y salientes de la red: alimenta el trabajo compulsivo, se retroalimenta de la autocrítica y fue sembrado por la historia con el padre."
+        },
+        {
+          "id": 2,
+          "label": "Autocrítica\nimplacable",
+          "dim": "cognicion",
+          "process": "seleccion",
+          "type": "pensamiento",
+          "role": "amplificador",
+          "xp": 0.74,
+          "yp": 0.28,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Diálogo socrático",
+            "Distancia cognitiva"
+          ],
+          "impact": 4,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Voz interna que revisa el día en la noche, en la cama, buscando lo que faltó. Nunca es suficiente: incluso los días de logro objetivo terminan con una lista de lo que \"debió\" hacer mejor.",
+          "fn": "Retroalimenta directamente la fusión identidad-rendimiento y contribuye al insomnio — es difícil dormir mientras un tribunal interno sigue en sesión."
+        },
+        {
+          "id": 3,
+          "label": "Trabajo\ncompulsivo",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.3,
+          "central": true,
+          "measures": "Horas laborales semanales",
+          "kernels": [
+            "Activación conductual",
+            "Resolución de problemas",
+            "Trabajo de valores (ACT)"
+          ],
+          "impact": 5,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Jornadas de 11-13 horas, fines de semana incluidos, incluso durante la licencia. No lo vive como elección sino como la única forma de acallar la ansiedad de no ser suficiente.",
+          "fn": "Es la conducta de evitación experiencial dominante: mientras trabaja no siente el vacío de la soledad ni el miedo al fracaso. También alimenta directamente el insomnio y el aislamiento."
+        },
+        {
+          "id": 4,
+          "label": "Insomnio",
+          "dim": "biofisio",
+          "process": "contexto",
+          "type": "sensacion",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.44,
+          "central": false,
+          "measures": "Horas de sueño / noche",
+          "kernels": [
+            "Higiene del sueño",
+            "Respiración diafragmática",
+            "Coordinación médica"
+          ],
+          "impact": 2,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 1,
+          "desc": "Duerme 4-5 horas, con despertar a las 3am rumiando pendientes de trabajo. Se agravó en los últimos 6 meses, coincidiendo con el ascenso que motivó la licencia. [Actualización S8: mejoría clara desde el inicio de higiene de sueño en sesión 6.]",
+          "fn": "Empeora la irritabilidad y la autocrítica del día siguiente, y se usa como \"evidencia\" de que algo anda mal con él — retroalimenta la fusión identidad-rendimiento."
+        },
+        {
+          "id": 5,
+          "label": "Alcohol\nnocturno",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.58,
+          "central": false,
+          "measures": "Copas / noche (autorregistro)",
+          "kernels": [
+            "Análisis funcional de conducta",
+            "Tolerancia al malestar",
+            "Coordinación médica"
+          ],
+          "impact": 3,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 3,
+          "desc": "2-4 copas de whisky la mayoría de noches, \"para bajar la cabeza\". Empezó como algo ocasional hace dos años; ahora es parte fija de su rutina nocturna, solo, después de que su pareja se ha ido a dormir.",
+          "fn": "Alivia el malestar a corto plazo (por eso se mantiene) pero empeora el insomnio y profundiza el aislamiento — lo hace solo, nunca en compañía."
+        },
+        {
+          "id": 6,
+          "label": "Aislamiento\nsocial",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.58,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Habilidades sociales",
+            "Exposición gradual",
+            "Entrevista motivacional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Rechaza invitaciones, dejó de ver a los pocos amigos cercanos que tenía, y en casa se retira a trabajar en vez de conversar con su pareja. \"No tengo energía para nadie más\" es la frase que más repite.",
+          "fn": "Mantiene la soledad y priva al sistema de la única fuente de refuerzo social que podría competir con el trabajo como fuente de valía."
+        },
+        {
+          "id": 7,
+          "label": "Soledad /\nvacío",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.72,
+          "central": false,
+          "measures": "SUDS (0-10)",
+          "kernels": [
+            "Aceptación experiencial",
+            "Autocompasión (CFT)",
+            "Exposición emocional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Sensación de vacío que aparece sobre todo los domingos por la tarde, cuando no hay trabajo pendiente inmediato y \"no sé qué hacer conmigo mismo\". La describe como más incómoda que el estrés laboral.",
+          "fn": "Es lo que el alcohol y (paradójicamente) más trabajo intentan tapar; sin abordarla directamente, cualquier reducción de horas laborales la destapa antes de que haya alternativa."
+        },
+        {
+          "id": 8,
+          "label": "Padre exigente\n(historia)",
+          "dim": "sociocultural",
+          "process": "contexto",
+          "type": "moderador",
+          "role": "predisponente",
+          "xp": 0.16,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [],
+          "impact": 3,
+          "accessibility": 2,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Padre que solo mostraba aprobación explícita ante resultados (notas, trofeos, ascensos), nunca ante el esfuerzo o la persona en sí. Sebastián recuerda con precisión las veces que llegó segundo y el silencio que siguió.",
+          "fn": "Sembró la ecuación identidad=rendimiento. No es un nodo que se intervenga directamente, pero explica el origen y modula la intensidad con la que el nodo 1 se activa."
+        },
+        {
+          "id": 9,
+          "label": "Miedo a\nfracasar",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "disparador",
+          "xp": 0.74,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Exposición emocional",
+            "Reapreciación cognitiva"
+          ],
+          "impact": 3,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Ansiedad anticipatoria antes de entregas y reuniones con su jefatura, corporal (tensión en el pecho, mandíbula apretada) y cognitiva (escenarios catastróficos de ser \"descubierto\" como insuficiente).",
+          "fn": "Dispara episodios agudos de trabajo compulsivo — cada entrega importante viene con 2-3 días de jornadas extendidas anticipatorias."
+        },
+        {
+          "id": 10,
+          "label": "Valores de\nconexión y maestría",
+          "dim": "motivacion",
+          "process": "contexto",
+          "type": "valor",
+          "role": "protector",
+          "xp": 0.5,
+          "yp": 0.86,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Trabajo de valores (ACT)",
+            "Vinculación valores-acción",
+            "Activación por valores"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 3,
+          "risk": 1,
+          "desc": "Cuando se le pregunta qué quiere de su vida más allá del trabajo, describe con claridad querer una relación de pareja sólida, un par de amistades reales, y sentirse bueno en algo (la guitarra, que dejó hace 5 años) sin que sea productivo.",
+          "fn": "Es el recurso protector de mayor potencia: da dirección concreta al trabajo de perturbación de la red y compite, cuando se activa, con la fusión identidad-rendimiento."
+        }
+      ],
+      "edges": [
+        {
+          "s": 8,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Historia de aprobación condicionada al desempeño."
+        },
+        {
+          "s": 1,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 5,
+          "evidence": "La fusión identidad-rendimiento empuja directamente las jornadas extendidas."
+        },
+        {
+          "s": 1,
+          "t": 9,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Si el valor personal depende del resultado, cada entrega es una amenaza existencial."
+        },
+        {
+          "s": 9,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Picos de trabajo antes de entregas importantes."
+        },
+        {
+          "s": 3,
+          "t": 4,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Trabajar hasta tarde retrasa la hora de acostarse y activa el sistema."
+        },
+        {
+          "s": 4,
+          "t": 2,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El despertar de las 3am es cuando más intensa es la autocrítica."
+        },
+        {
+          "s": 2,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "refuerza",
+          "confidence": 4,
+          "evidence": "Cada episodio de autocrítica confirma la ecuación identidad=rendimiento."
+        },
+        {
+          "s": 3,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El tiempo que ocupa el trabajo desplaza el tiempo social."
+        },
+        {
+          "s": 6,
+          "t": 7,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El aislamiento sostenido produce la sensación de vacío, sobre todo los domingos."
+        },
+        {
+          "s": 7,
+          "t": 5,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol nocturno aparece como intento de manejar el vacío."
+        },
+        {
+          "s": 5,
+          "t": 4,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol fragmenta el sueño incluso cuando ayuda a conciliarlo inicialmente."
+        },
+        {
+          "s": 5,
+          "t": 6,
+          "w": 1,
+          "bidir": false,
+          "type": "mantiene",
+          "confidence": 3,
+          "evidence": "Beber solo es en sí mismo una forma de aislamiento."
+        },
+        {
+          "s": 10,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Cuando logra contactar sus valores de conexión, busca activamente a su pareja o retoma la guitarra en vez de aislarse."
+        },
+        {
+          "s": 10,
+          "t": 1,
+          "w": 1,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Contactar valores más allá del rendimiento afloja momentáneamente la fusión."
+        }
+      ],
+      "mainCycle": [
+        1,
+        3,
+        6,
+        7,
+        5,
+        4,
+        2
+      ],
+      "formulation": {
+        "modelTemplate": "act",
+        "model": "Formulación desde ACT dentro del marco PBT, con integración puntual de CFT (autocompasión frente a la autocrítica) y BA (activación social graduada). El eje del caso es la fusión cognitiva con una regla identidad-rendimiento (\"valgo lo que rindo\"), sostenida por evitación experiencial (trabajo, alcohol) del malestar afectivo que emerge cuando esa regla no se cumple o cuando hay tiempo no estructurado. El plan prioriza la dimensión self y la dimensión motivación como palancas: no se trata de que Sebastián trabaje menos por prescripción, sino de que la acción deje de estar gobernada por la regla rígida y empiece a estar guiada por sus propios valores de conexión y maestría.",
+        "development": "Sebastián creció con un padre cuya aprobación explícita dependía casi exclusivamente de resultados medibles: notas, torneos, más adelante logros profesionales. El afecto casi nunca se ofrecía como respuesta al esfuerzo o a la persona, sino al resultado. Esto sembró tempranamente la regla verbal \"valgo lo que rindo\", reforzada durante toda la adolescencia y consolidada en la vida adulta por una cultura laboral que premia visiblemente la sobre-disponibilidad. La pareja actual (4 años de relación) ha sido, según refiere, la fuente de conexión más estable que ha tenido, pero en los últimos 18 meses la relación ha quedado cada vez más desplazada por el trabajo. El ascenso reciente —objetivamente un logro— disparó paradójicamente mayor ansiedad de desempeño (\"ahora hay más que perder\"), lo que llevó al colapso que motivó la licencia médica.",
+        "maintenance": "La red se mantiene por un ciclo autorreforzante: la fusión con \"valgo lo que rindo\" (nodo 1) empuja trabajo compulsivo (nodo 3), que a su vez alimenta insomnio (nodo 4) y aislamiento social (nodo 6). El insomnio intensifica la autocrítica nocturna (nodo 2), que retroalimenta directamente la fusión inicial. El aislamiento produce una sensación de vacío (nodo 7) que Sebastián intenta manejar con alcohol nocturno (nodo 5), el cual empeora el sueño y profundiza el aislamiento, cerrando el ciclo. El miedo a fracasar (nodo 9) actúa como disparador agudo que intensifica episodios de sobrecarga laboral antes de entregas importantes. Es un ciclo que se autoalimenta sin necesidad de eventos externos: basta con que pase un domingo sin estructura para que se dispare.",
+        "strengths": "Alta capacidad de insight y buena alianza terapéutica desde la sesión 1 — nombra sus propios patrones con precisión inusual una vez que se le da el lenguaje para hacerlo. Valores de conexión y maestría (nodo 10) claramente identificables y accesibles verbalmente, aunque poco traducidos a conducta todavía. Relación de pareja estable que funciona como red de apoyo disponible, aunque subutilizada. Capacidad demostrada de disfrute genuino y presente (la guitarra) cuando logra acceder a ella, lo que indica que el repertorio de flexibilidad atencional no está ausente, solo desactivado por el patrón actual. Motivación intrínseca alta para el proceso terapéutico: pidió la licencia él mismo, sin que fuera impuesta.",
+        "goals": "Objetivo de proceso 1: aumentar la defusión respecto de la regla \"valgo lo que rindo\", medible por reducción de la fusión reportada (CFQ-7) y por la capacidad de nombrar la regla en tiempo real durante episodios de sobrecarga. Objetivo de proceso 2: incrementar acción guiada por valores de conexión (nodo 10) en contextos no laborales, medible por frecuencia semanal de contacto social iniciado por él y por VQ. Objetivo de proceso 3: reducir la función evitativa del alcohol nocturno, sustituyéndola progresivamente por tolerancia al malestar del vacío dominical. Objetivo de resultado: mejora de WHO-5 y reducción de horas laborales semanales autorreportadas a un rango sostenible, sin que ninguno de los dos sea el foco directo de intervención — se espera que se muevan como consecuencia de mover los procesos.",
+        "questions": "¿Qué tan presente está el mandato de género masculino (\"el proveedor no se queja\") en el patrón, más allá de la historia paterna? Vale la pena una sesión dedicada a explorarlo, quizás hacia el ciclo 5. ¿La pareja de Sebastián estaría dispuesta a una sesión conjunta breve para trabajar directamente el patrón de desconexión en casa? ¿El alcohol nocturno amerita una evaluación más formal de consumo (AUDIT) dado que ha aumentado en frecuencia e intensidad en el último año? Pendiente de decidir en el próximo MAPA si se justifica.",
+        "objectives": [
+          {
+            "id": "o1",
+            "nodeId": 1,
+            "text": "Aumentar la defusión respecto de la regla \"valgo lo que rindo\".",
+            "indicator": "CFQ-7 en descenso; el paciente nombra la regla en tiempo real durante sesión.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o2",
+            "nodeId": 10,
+            "text": "Incrementar acción guiada por valores de conexión en contextos no laborales.",
+            "indicator": "Frecuencia semanal de contacto social iniciado por él; VQ progreso en ascenso.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o3",
+            "nodeId": 5,
+            "text": "Reducir la función evitativa del alcohol nocturno.",
+            "indicator": "Autorregistro de copas/noche; tolerancia al malestar del domingo sin recurrir al alcohol.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o4",
+            "nodeId": 4,
+            "text": "Recuperar higiene de sueño básica (6+ horas, sin despertar rumiativo sostenido).",
+            "indicator": "Horas de sueño autorreportadas; frecuencia de despertar a las 3am.",
+            "status": "logrado"
+          },
+          {
+            "id": "o5",
+            "nodeId": 6,
+            "text": "Reactivar al menos un vínculo social regular fuera de la pareja.",
+            "indicator": "Frecuencia de encuentros sociales no laborales por mes.",
+            "status": "pendiente"
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "label": "Compuerta S16 (2026-04-27) — Insomnio resuelto, sale de la red viva",
+      "date": "2026-04-27",
+      "nodes": [
+        {
+          "id": 1,
+          "label": "Valgo lo\nque rindo",
+          "dim": "self",
+          "process": "retencion",
+          "type": "pensamiento",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.14,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Defusión del yo evaluador",
+            "Identidad de valores"
+          ],
+          "impact": 5,
+          "accessibility": 3,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Creencia nuclear: su valor como persona equivale a su desempeño. No es un pensamiento aislado — es la lente con la que evalúa cada día. Se activa apenas se levanta (\"¿qué voy a lograr hoy\") y se reactiva en la noche revisando lo que no alcanzó.",
+          "fn": "Es el nodo con más conexiones entrantes y salientes de la red: alimenta el trabajo compulsivo, se retroalimenta de la autocrítica y fue sembrado por la historia con el padre."
+        },
+        {
+          "id": 2,
+          "label": "Autocrítica\nimplacable",
+          "dim": "cognicion",
+          "process": "seleccion",
+          "type": "pensamiento",
+          "role": "amplificador",
+          "xp": 0.74,
+          "yp": 0.28,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Diálogo socrático",
+            "Distancia cognitiva"
+          ],
+          "impact": 4,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Voz interna que revisa el día en la noche, en la cama, buscando lo que faltó. Nunca es suficiente: incluso los días de logro objetivo terminan con una lista de lo que \"debió\" hacer mejor.",
+          "fn": "Retroalimenta directamente la fusión identidad-rendimiento y contribuye al insomnio — es difícil dormir mientras un tribunal interno sigue en sesión."
+        },
+        {
+          "id": 3,
+          "label": "Trabajo\ncompulsivo",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.3,
+          "central": true,
+          "measures": "Horas laborales semanales",
+          "kernels": [
+            "Activación conductual",
+            "Resolución de problemas",
+            "Trabajo de valores (ACT)"
+          ],
+          "impact": 5,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Jornadas de 11-13 horas, fines de semana incluidos, incluso durante la licencia. No lo vive como elección sino como la única forma de acallar la ansiedad de no ser suficiente.",
+          "fn": "Es la conducta de evitación experiencial dominante: mientras trabaja no siente el vacío de la soledad ni el miedo al fracaso. También alimenta directamente el insomnio y el aislamiento."
+        },
+        {
+          "id": 5,
+          "label": "Alcohol\nnocturno",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.58,
+          "central": false,
+          "measures": "Copas / noche (autorregistro)",
+          "kernels": [
+            "Análisis funcional de conducta",
+            "Tolerancia al malestar",
+            "Coordinación médica"
+          ],
+          "impact": 3,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 3,
+          "desc": "2-4 copas de whisky la mayoría de noches, \"para bajar la cabeza\". Empezó como algo ocasional hace dos años; ahora es parte fija de su rutina nocturna, solo, después de que su pareja se ha ido a dormir.",
+          "fn": "Alivia el malestar a corto plazo (por eso se mantiene) pero empeora el insomnio y profundiza el aislamiento — lo hace solo, nunca en compañía."
+        },
+        {
+          "id": 6,
+          "label": "Aislamiento\nsocial",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.58,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Habilidades sociales",
+            "Exposición gradual",
+            "Entrevista motivacional"
+          ],
+          "impact": 3,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Rechaza invitaciones, dejó de ver a los pocos amigos cercanos que tenía, y en casa se retira a trabajar en vez de conversar con su pareja. \"No tengo energía para nadie más\" es la frase que más repite.",
+          "fn": "Mantiene la soledad y priva al sistema de la única fuente de refuerzo social que podría competir con el trabajo como fuente de valía."
+        },
+        {
+          "id": 7,
+          "label": "Soledad /\nvacío",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.72,
+          "central": false,
+          "measures": "SUDS (0-10)",
+          "kernels": [
+            "Aceptación experiencial",
+            "Autocompasión (CFT)",
+            "Exposición emocional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Sensación de vacío que aparece sobre todo los domingos por la tarde, cuando no hay trabajo pendiente inmediato y \"no sé qué hacer conmigo mismo\". La describe como más incómoda que el estrés laboral.",
+          "fn": "Es lo que el alcohol y (paradójicamente) más trabajo intentan tapar; sin abordarla directamente, cualquier reducción de horas laborales la destapa antes de que haya alternativa."
+        },
+        {
+          "id": 8,
+          "label": "Padre exigente\n(historia)",
+          "dim": "sociocultural",
+          "process": "contexto",
+          "type": "moderador",
+          "role": "predisponente",
+          "xp": 0.16,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [],
+          "impact": 3,
+          "accessibility": 2,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Padre que solo mostraba aprobación explícita ante resultados (notas, trofeos, ascensos), nunca ante el esfuerzo o la persona en sí. Sebastián recuerda con precisión las veces que llegó segundo y el silencio que siguió.",
+          "fn": "Sembró la ecuación identidad=rendimiento. No es un nodo que se intervenga directamente, pero explica el origen y modula la intensidad con la que el nodo 1 se activa."
+        },
+        {
+          "id": 9,
+          "label": "Miedo a\nfracasar",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "disparador",
+          "xp": 0.74,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Exposición emocional",
+            "Reapreciación cognitiva"
+          ],
+          "impact": 3,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Ansiedad anticipatoria antes de entregas y reuniones con su jefatura, corporal (tensión en el pecho, mandíbula apretada) y cognitiva (escenarios catastróficos de ser \"descubierto\" como insuficiente).",
+          "fn": "Dispara episodios agudos de trabajo compulsivo — cada entrega importante viene con 2-3 días de jornadas extendidas anticipatorias."
+        },
+        {
+          "id": 10,
+          "label": "Valores de\nconexión y maestría",
+          "dim": "motivacion",
+          "process": "contexto",
+          "type": "valor",
+          "role": "protector",
+          "xp": 0.5,
+          "yp": 0.86,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Trabajo de valores (ACT)",
+            "Vinculación valores-acción",
+            "Activación por valores"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 3,
+          "risk": 1,
+          "desc": "Cuando se le pregunta qué quiere de su vida más allá del trabajo, describe con claridad querer una relación de pareja sólida, un par de amistades reales, y sentirse bueno en algo (la guitarra, que dejó hace 5 años) sin que sea productivo.",
+          "fn": "Es el recurso protector de mayor potencia: da dirección concreta al trabajo de perturbación de la red y compite, cuando se activa, con la fusión identidad-rendimiento."
+        }
+      ],
+      "edges": [
+        {
+          "s": 8,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Historia de aprobación condicionada al desempeño."
+        },
+        {
+          "s": 1,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 5,
+          "evidence": "La fusión identidad-rendimiento empuja directamente las jornadas extendidas."
+        },
+        {
+          "s": 1,
+          "t": 9,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Si el valor personal depende del resultado, cada entrega es una amenaza existencial."
+        },
+        {
+          "s": 9,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Picos de trabajo antes de entregas importantes."
+        },
+        {
+          "s": 2,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "refuerza",
+          "confidence": 4,
+          "evidence": "Cada episodio de autocrítica confirma la ecuación identidad=rendimiento."
+        },
+        {
+          "s": 3,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El tiempo que ocupa el trabajo desplaza el tiempo social."
+        },
+        {
+          "s": 6,
+          "t": 7,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El aislamiento sostenido produce la sensación de vacío, sobre todo los domingos."
+        },
+        {
+          "s": 7,
+          "t": 5,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol nocturno aparece como intento de manejar el vacío."
+        },
+        {
+          "s": 5,
+          "t": 6,
+          "w": 1,
+          "bidir": false,
+          "type": "mantiene",
+          "confidence": 3,
+          "evidence": "Beber solo es en sí mismo una forma de aislamiento."
+        },
+        {
+          "s": 10,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Cuando logra contactar sus valores de conexión, busca activamente a su pareja o retoma la guitarra en vez de aislarse."
+        },
+        {
+          "s": 10,
+          "t": 1,
+          "w": 1,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Contactar valores más allá del rendimiento afloja momentáneamente la fusión."
+        }
+      ],
+      "mainCycle": [
+        1,
+        3,
+        6,
+        7,
+        5
+      ],
+      "formulation": {
+        "modelTemplate": "act",
+        "model": "Formulación desde ACT dentro del marco PBT, con integración puntual de CFT (autocompasión frente a la autocrítica) y BA (activación social graduada). El eje del caso es la fusión cognitiva con una regla identidad-rendimiento (\"valgo lo que rindo\"), sostenida por evitación experiencial (trabajo, alcohol) del malestar afectivo que emerge cuando esa regla no se cumple o cuando hay tiempo no estructurado. El plan prioriza la dimensión self y la dimensión motivación como palancas: no se trata de que Sebastián trabaje menos por prescripción, sino de que la acción deje de estar gobernada por la regla rígida y empiece a estar guiada por sus propios valores de conexión y maestría.",
+        "development": "Sebastián creció con un padre cuya aprobación explícita dependía casi exclusivamente de resultados medibles: notas, torneos, más adelante logros profesionales. El afecto casi nunca se ofrecía como respuesta al esfuerzo o a la persona, sino al resultado. Esto sembró tempranamente la regla verbal \"valgo lo que rindo\", reforzada durante toda la adolescencia y consolidada en la vida adulta por una cultura laboral que premia visiblemente la sobre-disponibilidad. La pareja actual (4 años de relación) ha sido, según refiere, la fuente de conexión más estable que ha tenido, pero en los últimos 18 meses la relación ha quedado cada vez más desplazada por el trabajo. El ascenso reciente —objetivamente un logro— disparó paradójicamente mayor ansiedad de desempeño (\"ahora hay más que perder\"), lo que llevó al colapso que motivó la licencia médica.",
+        "maintenance": "La red se mantiene por un ciclo autorreforzante: la fusión con \"valgo lo que rindo\" (nodo 1) empuja trabajo compulsivo (nodo 3), que a su vez alimenta insomnio (nodo 4) y aislamiento social (nodo 6). El insomnio intensifica la autocrítica nocturna (nodo 2), que retroalimenta directamente la fusión inicial. El aislamiento produce una sensación de vacío (nodo 7) que Sebastián intenta manejar con alcohol nocturno (nodo 5), el cual empeora el sueño y profundiza el aislamiento, cerrando el ciclo. El miedo a fracasar (nodo 9) actúa como disparador agudo que intensifica episodios de sobrecarga laboral antes de entregas importantes. Es un ciclo que se autoalimenta sin necesidad de eventos externos: basta con que pase un domingo sin estructura para que se dispare.",
+        "strengths": "Alta capacidad de insight y buena alianza terapéutica desde la sesión 1 — nombra sus propios patrones con precisión inusual una vez que se le da el lenguaje para hacerlo. Valores de conexión y maestría (nodo 10) claramente identificables y accesibles verbalmente, aunque poco traducidos a conducta todavía. Relación de pareja estable que funciona como red de apoyo disponible, aunque subutilizada. Capacidad demostrada de disfrute genuino y presente (la guitarra) cuando logra acceder a ella, lo que indica que el repertorio de flexibilidad atencional no está ausente, solo desactivado por el patrón actual. Motivación intrínseca alta para el proceso terapéutico: pidió la licencia él mismo, sin que fuera impuesta.",
+        "goals": "Objetivo de proceso 1: aumentar la defusión respecto de la regla \"valgo lo que rindo\", medible por reducción de la fusión reportada (CFQ-7) y por la capacidad de nombrar la regla en tiempo real durante episodios de sobrecarga. Objetivo de proceso 2: incrementar acción guiada por valores de conexión (nodo 10) en contextos no laborales, medible por frecuencia semanal de contacto social iniciado por él y por VQ. Objetivo de proceso 3: reducir la función evitativa del alcohol nocturno, sustituyéndola progresivamente por tolerancia al malestar del vacío dominical. Objetivo de resultado: mejora de WHO-5 y reducción de horas laborales semanales autorreportadas a un rango sostenible, sin que ninguno de los dos sea el foco directo de intervención — se espera que se muevan como consecuencia de mover los procesos.",
+        "questions": "¿Qué tan presente está el mandato de género masculino (\"el proveedor no se queja\") en el patrón, más allá de la historia paterna? Vale la pena una sesión dedicada a explorarlo, quizás hacia el ciclo 5. ¿La pareja de Sebastián estaría dispuesta a una sesión conjunta breve para trabajar directamente el patrón de desconexión en casa? ¿El alcohol nocturno amerita una evaluación más formal de consumo (AUDIT) dado que ha aumentado en frecuencia e intensidad en el último año? Pendiente de decidir en el próximo MAPA si se justifica.",
+        "objectives": [
+          {
+            "id": "o1",
+            "nodeId": 1,
+            "text": "Aumentar la defusión respecto de la regla \"valgo lo que rindo\".",
+            "indicator": "CFQ-7 en descenso; el paciente nombra la regla en tiempo real durante sesión.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o2",
+            "nodeId": 10,
+            "text": "Incrementar acción guiada por valores de conexión en contextos no laborales.",
+            "indicator": "Frecuencia semanal de contacto social iniciado por él; VQ progreso en ascenso.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o3",
+            "nodeId": 5,
+            "text": "Reducir la función evitativa del alcohol nocturno.",
+            "indicator": "Autorregistro de copas/noche; tolerancia al malestar del domingo sin recurrir al alcohol.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o4",
+            "nodeId": 4,
+            "text": "Recuperar higiene de sueño básica (6+ horas, sin despertar rumiativo sostenido).",
+            "indicator": "Horas de sueño autorreportadas; frecuencia de despertar a las 3am.",
+            "status": "logrado"
+          },
+          {
+            "id": "o5",
+            "nodeId": 6,
+            "text": "Reactivar al menos un vínculo social regular fuera de la pareja.",
+            "indicator": "Frecuencia de encuentros sociales no laborales por mes.",
+            "status": "pendiente"
+          }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "label": "Compuerta S24 (2026-06-22) — Alcohol y aislamiento en descenso",
+      "date": "2026-06-22",
+      "nodes": [
+        {
+          "id": 1,
+          "label": "Valgo lo\nque rindo",
+          "dim": "self",
+          "process": "retencion",
+          "type": "pensamiento",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.14,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Defusión del yo evaluador",
+            "Identidad de valores"
+          ],
+          "impact": 5,
+          "accessibility": 3,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Creencia nuclear: su valor como persona equivale a su desempeño. No es un pensamiento aislado — es la lente con la que evalúa cada día. Se activa apenas se levanta (\"¿qué voy a lograr hoy\") y se reactiva en la noche revisando lo que no alcanzó.",
+          "fn": "Es el nodo con más conexiones entrantes y salientes de la red: alimenta el trabajo compulsivo, se retroalimenta de la autocrítica y fue sembrado por la historia con el padre."
+        },
+        {
+          "id": 2,
+          "label": "Autocrítica\nimplacable",
+          "dim": "cognicion",
+          "process": "seleccion",
+          "type": "pensamiento",
+          "role": "amplificador",
+          "xp": 0.74,
+          "yp": 0.28,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Diálogo socrático",
+            "Distancia cognitiva"
+          ],
+          "impact": 4,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Voz interna que revisa el día en la noche, en la cama, buscando lo que faltó. Nunca es suficiente: incluso los días de logro objetivo terminan con una lista de lo que \"debió\" hacer mejor.",
+          "fn": "Retroalimenta directamente la fusión identidad-rendimiento y contribuye al insomnio — es difícil dormir mientras un tribunal interno sigue en sesión."
+        },
+        {
+          "id": 3,
+          "label": "Trabajo\ncompulsivo",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.3,
+          "central": true,
+          "measures": "Horas laborales semanales",
+          "kernels": [
+            "Activación conductual",
+            "Resolución de problemas",
+            "Trabajo de valores (ACT)"
+          ],
+          "impact": 5,
+          "accessibility": 4,
+          "confidence": 5,
+          "risk": 2,
+          "desc": "Jornadas de 11-13 horas, fines de semana incluidos, incluso durante la licencia. No lo vive como elección sino como la única forma de acallar la ansiedad de no ser suficiente.",
+          "fn": "Es la conducta de evitación experiencial dominante: mientras trabaja no siente el vacío de la soledad ni el miedo al fracaso. También alimenta directamente el insomnio y el aislamiento."
+        },
+        {
+          "id": 5,
+          "label": "Alcohol\nnocturno",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.3,
+          "yp": 0.58,
+          "central": false,
+          "measures": "Copas / noche (autorregistro)",
+          "kernels": [
+            "Análisis funcional de conducta",
+            "Tolerancia al malestar",
+            "Coordinación médica"
+          ],
+          "impact": 2,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "2-4 copas de whisky la mayoría de noches, \"para bajar la cabeza\". Empezó como algo ocasional hace dos años; ahora es parte fija de su rutina nocturna, solo, después de que su pareja se ha ido a dormir.",
+          "fn": "Alivia el malestar a corto plazo (por eso se mantiene) pero empeora el insomnio y profundiza el aislamiento — lo hace solo, nunca en compañía."
+        },
+        {
+          "id": 6,
+          "label": "Aislamiento\nsocial",
+          "dim": "conducta",
+          "process": "seleccion",
+          "type": "conducta",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.58,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Habilidades sociales",
+            "Exposición gradual",
+            "Entrevista motivacional"
+          ],
+          "impact": 2,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Rechaza invitaciones, dejó de ver a los pocos amigos cercanos que tenía, y en casa se retira a trabajar en vez de conversar con su pareja. \"No tengo energía para nadie más\" es la frase que más repite.",
+          "fn": "Mantiene la soledad y priva al sistema de la única fuente de refuerzo social que podría competir con el trabajo como fuente de valía."
+        },
+        {
+          "id": 7,
+          "label": "Soledad /\nvacío",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "mantenedor",
+          "xp": 0.5,
+          "yp": 0.72,
+          "central": false,
+          "measures": "SUDS (0-10)",
+          "kernels": [
+            "Aceptación experiencial",
+            "Autocompasión (CFT)",
+            "Exposición emocional"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Sensación de vacío que aparece sobre todo los domingos por la tarde, cuando no hay trabajo pendiente inmediato y \"no sé qué hacer conmigo mismo\". La describe como más incómoda que el estrés laboral.",
+          "fn": "Es lo que el alcohol y (paradójicamente) más trabajo intentan tapar; sin abordarla directamente, cualquier reducción de horas laborales la destapa antes de que haya alternativa."
+        },
+        {
+          "id": 8,
+          "label": "Padre exigente\n(historia)",
+          "dim": "sociocultural",
+          "process": "contexto",
+          "type": "moderador",
+          "role": "predisponente",
+          "xp": 0.16,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [],
+          "impact": 3,
+          "accessibility": 2,
+          "confidence": 4,
+          "risk": 1,
+          "desc": "Padre que solo mostraba aprobación explícita ante resultados (notas, trofeos, ascensos), nunca ante el esfuerzo o la persona en sí. Sebastián recuerda con precisión las veces que llegó segundo y el silencio que siguió.",
+          "fn": "Sembró la ecuación identidad=rendimiento. No es un nodo que se intervenga directamente, pero explica el origen y modula la intensidad con la que el nodo 1 se activa."
+        },
+        {
+          "id": 9,
+          "label": "Miedo a\nfracasar",
+          "dim": "afecto",
+          "process": "variacion",
+          "type": "emocion",
+          "role": "disparador",
+          "xp": 0.74,
+          "yp": 0.14,
+          "central": false,
+          "measures": "",
+          "kernels": [
+            "Exposición emocional",
+            "Reapreciación cognitiva"
+          ],
+          "impact": 3,
+          "accessibility": 4,
+          "confidence": 4,
+          "risk": 2,
+          "desc": "Ansiedad anticipatoria antes de entregas y reuniones con su jefatura, corporal (tensión en el pecho, mandíbula apretada) y cognitiva (escenarios catastróficos de ser \"descubierto\" como insuficiente).",
+          "fn": "Dispara episodios agudos de trabajo compulsivo — cada entrega importante viene con 2-3 días de jornadas extendidas anticipatorias."
+        },
+        {
+          "id": 10,
+          "label": "Valores de\nconexión y maestría",
+          "dim": "motivacion",
+          "process": "contexto",
+          "type": "valor",
+          "role": "protector",
+          "xp": 0.5,
+          "yp": 0.86,
+          "central": true,
+          "measures": "",
+          "kernels": [
+            "Trabajo de valores (ACT)",
+            "Vinculación valores-acción",
+            "Activación por valores"
+          ],
+          "impact": 4,
+          "accessibility": 3,
+          "confidence": 3,
+          "risk": 1,
+          "desc": "Cuando se le pregunta qué quiere de su vida más allá del trabajo, describe con claridad querer una relación de pareja sólida, un par de amistades reales, y sentirse bueno en algo (la guitarra, que dejó hace 5 años) sin que sea productivo.",
+          "fn": "Es el recurso protector de mayor potencia: da dirección concreta al trabajo de perturbación de la red y compite, cuando se activa, con la fusión identidad-rendimiento."
+        }
+      ],
+      "edges": [
+        {
+          "s": 8,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Historia de aprobación condicionada al desempeño."
+        },
+        {
+          "s": 1,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 5,
+          "evidence": "La fusión identidad-rendimiento empuja directamente las jornadas extendidas."
+        },
+        {
+          "s": 1,
+          "t": 9,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Si el valor personal depende del resultado, cada entrega es una amenaza existencial."
+        },
+        {
+          "s": 9,
+          "t": 3,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "Picos de trabajo antes de entregas importantes."
+        },
+        {
+          "s": 2,
+          "t": 1,
+          "w": 3,
+          "bidir": false,
+          "type": "refuerza",
+          "confidence": 4,
+          "evidence": "Cada episodio de autocrítica confirma la ecuación identidad=rendimiento."
+        },
+        {
+          "s": 3,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El tiempo que ocupa el trabajo desplaza el tiempo social."
+        },
+        {
+          "s": 6,
+          "t": 7,
+          "w": 3,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 4,
+          "evidence": "El aislamiento sostenido produce la sensación de vacío, sobre todo los domingos."
+        },
+        {
+          "s": 7,
+          "t": 5,
+          "w": 2,
+          "bidir": false,
+          "type": "aumenta",
+          "confidence": 3,
+          "evidence": "El alcohol nocturno aparece como intento de manejar el vacío."
+        },
+        {
+          "s": 5,
+          "t": 6,
+          "w": 1,
+          "bidir": false,
+          "type": "mantiene",
+          "confidence": 3,
+          "evidence": "Beber solo es en sí mismo una forma de aislamiento."
+        },
+        {
+          "s": 10,
+          "t": 6,
+          "w": 2,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Cuando logra contactar sus valores de conexión, busca activamente a su pareja o retoma la guitarra en vez de aislarse."
+        },
+        {
+          "s": 10,
+          "t": 1,
+          "w": 1,
+          "bidir": false,
+          "type": "inhibe",
+          "confidence": 2,
+          "evidence": "Contactar valores más allá del rendimiento afloja momentáneamente la fusión."
+        }
+      ],
+      "mainCycle": [
+        1,
+        3,
+        9
+      ],
+      "formulation": {
+        "modelTemplate": "act",
+        "model": "Formulación desde ACT dentro del marco PBT, con integración puntual de CFT (autocompasión frente a la autocrítica) y BA (activación social graduada). El eje del caso es la fusión cognitiva con una regla identidad-rendimiento (\"valgo lo que rindo\"), sostenida por evitación experiencial (trabajo, alcohol) del malestar afectivo que emerge cuando esa regla no se cumple o cuando hay tiempo no estructurado. El plan prioriza la dimensión self y la dimensión motivación como palancas: no se trata de que Sebastián trabaje menos por prescripción, sino de que la acción deje de estar gobernada por la regla rígida y empiece a estar guiada por sus propios valores de conexión y maestría.",
+        "development": "Sebastián creció con un padre cuya aprobación explícita dependía casi exclusivamente de resultados medibles: notas, torneos, más adelante logros profesionales. El afecto casi nunca se ofrecía como respuesta al esfuerzo o a la persona, sino al resultado. Esto sembró tempranamente la regla verbal \"valgo lo que rindo\", reforzada durante toda la adolescencia y consolidada en la vida adulta por una cultura laboral que premia visiblemente la sobre-disponibilidad. La pareja actual (4 años de relación) ha sido, según refiere, la fuente de conexión más estable que ha tenido, pero en los últimos 18 meses la relación ha quedado cada vez más desplazada por el trabajo. El ascenso reciente —objetivamente un logro— disparó paradójicamente mayor ansiedad de desempeño (\"ahora hay más que perder\"), lo que llevó al colapso que motivó la licencia médica.",
+        "maintenance": "La red se mantiene por un ciclo autorreforzante: la fusión con \"valgo lo que rindo\" (nodo 1) empuja trabajo compulsivo (nodo 3), que a su vez alimenta insomnio (nodo 4) y aislamiento social (nodo 6). El insomnio intensifica la autocrítica nocturna (nodo 2), que retroalimenta directamente la fusión inicial. El aislamiento produce una sensación de vacío (nodo 7) que Sebastián intenta manejar con alcohol nocturno (nodo 5), el cual empeora el sueño y profundiza el aislamiento, cerrando el ciclo. El miedo a fracasar (nodo 9) actúa como disparador agudo que intensifica episodios de sobrecarga laboral antes de entregas importantes. Es un ciclo que se autoalimenta sin necesidad de eventos externos: basta con que pase un domingo sin estructura para que se dispare.",
+        "strengths": "Alta capacidad de insight y buena alianza terapéutica desde la sesión 1 — nombra sus propios patrones con precisión inusual una vez que se le da el lenguaje para hacerlo. Valores de conexión y maestría (nodo 10) claramente identificables y accesibles verbalmente, aunque poco traducidos a conducta todavía. Relación de pareja estable que funciona como red de apoyo disponible, aunque subutilizada. Capacidad demostrada de disfrute genuino y presente (la guitarra) cuando logra acceder a ella, lo que indica que el repertorio de flexibilidad atencional no está ausente, solo desactivado por el patrón actual. Motivación intrínseca alta para el proceso terapéutico: pidió la licencia él mismo, sin que fuera impuesta.",
+        "goals": "Objetivo de proceso 1: aumentar la defusión respecto de la regla \"valgo lo que rindo\", medible por reducción de la fusión reportada (CFQ-7) y por la capacidad de nombrar la regla en tiempo real durante episodios de sobrecarga. Objetivo de proceso 2: incrementar acción guiada por valores de conexión (nodo 10) en contextos no laborales, medible por frecuencia semanal de contacto social iniciado por él y por VQ. Objetivo de proceso 3: reducir la función evitativa del alcohol nocturno, sustituyéndola progresivamente por tolerancia al malestar del vacío dominical. Objetivo de resultado: mejora de WHO-5 y reducción de horas laborales semanales autorreportadas a un rango sostenible, sin que ninguno de los dos sea el foco directo de intervención — se espera que se muevan como consecuencia de mover los procesos.",
+        "questions": "¿Qué tan presente está el mandato de género masculino (\"el proveedor no se queja\") en el patrón, más allá de la historia paterna? Vale la pena una sesión dedicada a explorarlo, quizás hacia el ciclo 5. ¿La pareja de Sebastián estaría dispuesta a una sesión conjunta breve para trabajar directamente el patrón de desconexión en casa? ¿El alcohol nocturno amerita una evaluación más formal de consumo (AUDIT) dado que ha aumentado en frecuencia e intensidad en el último año? Pendiente de decidir en el próximo MAPA si se justifica.",
+        "objectives": [
+          {
+            "id": "o1",
+            "nodeId": 1,
+            "text": "Aumentar la defusión respecto de la regla \"valgo lo que rindo\".",
+            "indicator": "CFQ-7 en descenso; el paciente nombra la regla en tiempo real durante sesión.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o2",
+            "nodeId": 10,
+            "text": "Incrementar acción guiada por valores de conexión en contextos no laborales.",
+            "indicator": "Frecuencia semanal de contacto social iniciado por él; VQ progreso en ascenso.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o3",
+            "nodeId": 5,
+            "text": "Reducir la función evitativa del alcohol nocturno.",
+            "indicator": "Autorregistro de copas/noche; tolerancia al malestar del domingo sin recurrir al alcohol.",
+            "status": "en_progreso"
+          },
+          {
+            "id": "o4",
+            "nodeId": 4,
+            "text": "Recuperar higiene de sueño básica (6+ horas, sin despertar rumiativo sostenido).",
+            "indicator": "Horas de sueño autorreportadas; frecuencia de despertar a las 3am.",
+            "status": "logrado"
+          },
+          {
+            "id": "o5",
+            "nodeId": 6,
+            "text": "Reactivar al menos un vínculo social regular fuera de la pareja.",
+            "indicator": "Frecuencia de encuentros sociales no laborales por mes.",
+            "status": "pendiente"
+          }
+        ]
+      }
+    }
+  ]
+}

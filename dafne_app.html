@@ -1,0 +1,2475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>CACTUS · DAFNE — Formulación de casos PBT</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #f0ece4; color: #222;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    background: #2D5A3D; color: white;
+    padding: 8px 16px;
+    display: flex; align-items: center; gap: 14px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+  #brand { display: flex; align-items: center; gap: 10px; }
+  #logo-circle {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #C4A882; color: #2D5A3D;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 13px; flex-shrink: 0;
+  }
+  #brand-text h1 { font-size: 15px; font-weight: 700; line-height: 1.1; letter-spacing: 0.04em; }
+  #brand-text small { font-size: 10px; opacity: 0.75; letter-spacing: 0.04em; }
+
+  #tabs { display: flex; gap: 2px; margin-left: 20px; }
+  .tab {
+    background: rgba(255,255,255,0.08); color: #d8e6dc;
+    border: none; padding: 7px 14px;
+    border-radius: 4px 4px 0 0;
+    font-size: 12px; cursor: pointer;
+    transition: background 0.15s; font-family: inherit;
+  }
+  .tab:hover { background: rgba(255,255,255,0.18); }
+  .tab.active { background: #f0ece4; color: #2D5A3D; font-weight: 600; }
+
+  #header-right {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 10px;
+    font-size: 11px; opacity: 0.85;
+  }
+  #patient-quick { font-size: 11px; padding: 4px 10px; background: rgba(255,255,255,0.12); border-radius: 12px; }
+  #patient-quick.dirty::after { content: " ●"; color: #C4A882; }
+
+  .hdr-btn {
+    background: rgba(255,255,255,0.14); color: white;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 4px 10px; border-radius: 4px;
+    font-size: 11px; cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .hdr-btn:hover { background: rgba(255,255,255,0.25); }
+  .hdr-btn.ghost { background: transparent; border-color: rgba(255,255,255,0.3); }
+  .hdr-btn.ghost:hover { background: rgba(255,255,255,0.12); }
+
+  /* ── VIEWS ── */
+  #main { flex: 1; overflow: hidden; position: relative; }
+  .view { position: absolute; inset: 0; display: none; overflow: hidden; }
+  .view.active { display: flex; }
+
+  /* ── PACIENTE ── */
+  #view-patient { flex-direction: column; align-items: center; overflow-y: auto; padding: 30px 20px; background: #f0ece4; }
+  .panel {
+    background: #fff; border-radius: 6px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    width: 100%; max-width: 720px; margin-bottom: 16px;
+  }
+  .panel h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #2D5A3D; margin-bottom: 14px; font-weight: 600;
+  }
+  .form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+  .form-row > div { flex: 1; }
+  label {
+    display: block; font-size: 10px;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    color: #2D5A3D; margin-bottom: 4px; font-weight: 600;
+  }
+  input[type="text"], input[type="number"], textarea, select {
+    width: 100%; padding: 7px 10px;
+    border: 1px solid #ddd; border-radius: 4px;
+    font-size: 12px; font-family: inherit;
+    background: #faf8f4; color: #222;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: #2D5A3D; background: #fff; }
+
+  .btn {
+    background: #2D5A3D; color: white; border: none;
+    padding: 8px 14px; border-radius: 4px;
+    font-size: 12px; cursor: pointer; font-family: inherit;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: #224830; }
+  .btn.secondary { background: #C4A882; color: #2D5A3D; }
+  .btn.secondary:hover { background: #b69970; }
+  .btn.ghost { background: transparent; color: #2D5A3D; border: 1px solid #2D5A3D; }
+  .btn.ghost:hover { background: #2D5A3D; color: white; }
+  .btn.danger { background: #b94a3d; color: white; }
+  .btn.danger:hover { background: #983525; }
+  .btn.small { padding: 4px 10px; font-size: 11px; }
+
+  .actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .empty-state { text-align: center; padding: 40px 20px; color: #888; font-style: italic; font-size: 13px; }
+
+  /* ── DAFNE ── */
+  #view-dafne { background: #f0ece4; }
+  #dafne-left, #dafne-right {
+    background: #fff; display: flex; flex-direction: column;
+    overflow: hidden; flex-shrink: 0;
+  }
+  #dafne-left { width: 260px; border-right: 1px solid #ddd; }
+  #dafne-right { width: 320px; border-left: 1px solid #ddd; }
+  #dafne-canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #faf8f4; }
+  #dafne-canvas-wrap canvas { display: block; cursor: grab; }
+  #dafne-canvas-wrap canvas.dragging-node { cursor: grabbing; }
+  #dafne-canvas-wrap canvas.connecting { cursor: crosshair; }
+
+  /* Floating connect indicator */
+  #connect-overlay {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    background: #C4A882; color: #2D5A3D;
+    padding: 8px 14px; border-radius: 20px;
+    font-size: 12px; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    display: none; align-items: center; gap: 12px;
+    z-index: 10;
+  }
+  #connect-overlay.visible { display: flex; }
+  #connect-overlay button {
+    background: #2D5A3D; color: white; border: none;
+    padding: 3px 10px; border-radius: 10px; font-size: 11px;
+    cursor: pointer; font-family: inherit;
+  }
+  #connect-overlay button:hover { background: #224830; }
+
+  .panel-section { padding: 12px 14px; border-bottom: 1px solid #eee; }
+  .panel-section h3 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: #2D5A3D; font-weight: 600; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-section h3 .count {
+    background: #C4A882; color: #2D5A3D;
+    border-radius: 10px; padding: 1px 8px;
+    font-size: 10px; font-weight: 700;
+  }
+  .scroll-section { flex: 1; overflow-y: auto; }
+
+  .node-item, .edge-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; margin-bottom: 3px;
+    background: #faf8f4; border-radius: 4px;
+    cursor: pointer; font-size: 11px;
+    transition: background 0.15s; border: 1px solid transparent;
+  }
+  .node-item:hover, .edge-item:hover { background: #eee5d5; }
+  .node-item.selected { background: #e8f0ea; border-color: #2D5A3D; }
+  .node-item .dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .node-item .lbl { flex: 1; color: #333; line-height: 1.2; }
+  .node-item .proc-tag {
+    font-size: 9px; font-weight: 700;
+    background: #2D5A3D; color: white;
+    border-radius: 3px; padding: 1px 4px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .node-item .star { color: #C4A882; font-size: 11px; }
+  .edge-item { font-family: "Courier New", monospace; font-size: 10px; }
+  .edge-item .ed-source, .edge-item .ed-target { flex: 1; }
+  .edge-item .ed-target { text-align: right; }
+  .edge-item .ed-arrow { color: #888; }
+  .edge-item.bidir .ed-arrow { color: #C4A882; }
+  .edge-item.weak { opacity: 0.6; }
+
+  #node-detail-empty {
+    padding: 40px 20px; text-align: center;
+    color: #aaa; font-style: italic;
+    font-size: 12px; line-height: 1.5;
+  }
+
+  .kernel-pick {
+    display: flex; align-items: flex-start; gap: 6px;
+    padding: 5px 6px; border-radius: 3px; cursor: pointer;
+    transition: background 0.1s; font-size: 11px; line-height: 1.3;
+  }
+  .kernel-pick:hover { background: #f5f5f5; }
+  .kernel-pick input { margin-top: 2px; }
+  .kernel-pick.selected { background: #e8f0ea; }
+  .kernel-pick .kname { font-weight: 500; color: #2D5A3D; }
+  .kernel-pick .kdesc { font-size: 10px; color: #777; display: block; margin-top: 1px; }
+
+  /* Process radio group */
+  .process-group {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 4px; margin-top: 2px;
+  }
+  .process-pick {
+    display: flex; align-items: center; gap: 5px;
+    padding: 4px 6px; border-radius: 3px;
+    cursor: pointer; font-size: 11px;
+    background: #faf8f4; border: 1px solid #eee;
+    transition: all 0.15s;
+  }
+  .process-pick:hover { background: #eee5d5; }
+  .process-pick.selected { background: #e8f0ea; border-color: #2D5A3D; color: #2D5A3D; font-weight: 600; }
+  .process-pick input { margin: 0; }
+
+  /* ── EEMM TABLE ── */
+  #view-eemm { flex-direction: column; padding: 16px; overflow: auto; background: #f0ece4; }
+  #eemm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  #eemm-header h2 { font-size: 14px; color: #2D5A3D; font-weight: 600; }
+  #eemm-table-wrap { background: #fff; border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); overflow: auto; flex: 1; }
+  table.eemm { border-collapse: collapse; width: 100%; min-width: 1100px; }
+  table.eemm th, table.eemm td { border: 1px solid #e0d8c8; vertical-align: top; padding: 0; }
+  table.eemm th {
+    background: #2D5A3D; color: white;
+    padding: 8px 10px; font-size: 11px;
+    font-weight: 600; text-align: left;
+    position: sticky; top: 0; z-index: 2;
+  }
+  table.eemm th.row-header {
+    background: #faf8f4; color: #2D5A3D;
+    width: 140px; position: sticky; left: 0; z-index: 1;
+    border-right: 2px solid #2D5A3D;
+  }
+  table.eemm th.col-header.lvl { background: #4a7c59; }
+  table.eemm th.lvl small {
+    display: block; font-size: 9px; font-weight: 400;
+    opacity: 0.8; margin-top: 2px;
+  }
+  .eemm-cell {
+    min-width: 200px; height: 130px;
+    padding: 6px; position: relative;
+    vertical-align: top;
+  }
+  .eemm-cell-nodes {
+    display: flex; flex-wrap: wrap; gap: 3px;
+    margin-bottom: 4px; min-height: 18px;
+  }
+  .eemm-node-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #faf8f4; border: 1px solid;
+    border-radius: 3px; padding: 2px 6px;
+    font-size: 10px; cursor: pointer;
+    line-height: 1.2; max-width: 100%;
+  }
+  .eemm-node-chip:hover { background: #fff; }
+  .eemm-node-chip .star { color: #C4A882; font-size: 10px; }
+  .eemm-cell textarea {
+    width: 100%; min-height: 50px;
+    border: 1px dashed #e8e0d0; border-radius: 3px;
+    background: transparent;
+    font-size: 11px; line-height: 1.4; padding: 4px;
+    resize: vertical;
+  }
+  .eemm-cell textarea:focus { outline: 1px solid #C4A882; background: #faf8f4; }
+  .dim-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; }
+  .dim-chip .dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* ── KERNELS LIBRARY ── */
+  #view-kernels { flex-direction: column; padding: 16px; overflow: hidden; background: #f0ece4; }
+  #kernels-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .kfilter {
+    background: #fff; border: 1px solid #ddd;
+    padding: 5px 12px; border-radius: 16px;
+    font-size: 11px; cursor: pointer; color: #555;
+    transition: all 0.15s; font-family: inherit;
+  }
+  .kfilter:hover { background: #eee5d5; }
+  .kfilter.active { background: #2D5A3D; color: white; border-color: #2D5A3D; }
+  #kernels-grid { flex: 1; overflow-y: auto; background: #fff; border-radius: 6px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .kgroup { margin-bottom: 22px; }
+  .kgroup-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid; }
+  .kgroup-header h3 { font-size: 13px; font-weight: 600; }
+  .kgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .kcard {
+    background: #faf8f4; border: 1px solid #e8e0d0;
+    border-radius: 4px; padding: 8px 10px;
+    font-size: 11px; line-height: 1.4;
+  }
+  .kcard .kn { font-weight: 600; color: #2D5A3D; margin-bottom: 2px; }
+  .kcard .kd { color: #666; font-size: 10px; }
+
+  /* ── BUCLES ── */
+  #view-cycles { flex-direction: column; padding: 16px; overflow: hidden; background: #f0ece4; }
+  #cycles-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  #cycles-list { flex: 1; overflow-y: auto; background: #fff; border-radius: 6px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  .cycle-card {
+    background: #faf8f4; border: 1px solid #e8e0d0;
+    border-radius: 4px; padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cycle-card.main { background: #e8f0ea; border-color: #2D5A3D; }
+  .cycle-path { flex: 1; font-size: 11px; line-height: 1.5; color: #333; }
+  .cycle-path .arrow { color: #888; margin: 0 4px; }
+  .cycle-path .node-chip {
+    display: inline-block; padding: 2px 7px;
+    background: #fff; border-radius: 3px;
+    border: 1px solid #ddd; font-size: 10px;
+    color: #2D5A3D;
+  }
+  .cycle-meta { font-size: 10px; color: #888; margin-bottom: 4px; }
+
+  /* ── IO ── */
+  #view-io { flex-direction: column; padding: 30px 20px; overflow-y: auto; align-items: center; background: #f0ece4; }
+
+  /* ── PLAN DE TRATAMIENTO ── */
+  #view-plan { flex-direction: column; overflow: hidden; background: #f0ece4; }
+  #plan-toolbar {
+    padding: 10px 16px; background: #fff;
+    border-bottom: 1px solid #ddd;
+    display: flex; gap: 8px; align-items: center;
+    flex-shrink: 0;
+  }
+  #plan-toolbar .toolbar-info {
+    margin-left: auto; font-size: 11px; color: #666;
+  }
+  #plan-content {
+    flex: 1; overflow-y: auto;
+    padding: 20px;
+    display: flex; justify-content: center;
+  }
+  #plan-paper {
+    background: #fff; max-width: 900px; width: 100%;
+    padding: 36px 44px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    border-radius: 4px;
+    color: #222;
+    font-size: 12px; line-height: 1.55;
+  }
+  #plan-paper .plan-header {
+    border-bottom: 2px solid #2D5A3D;
+    padding-bottom: 14px;
+    margin-bottom: 22px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  #plan-paper .plan-header-left h1 {
+    font-size: 20px; color: #2D5A3D; font-weight: 700;
+    letter-spacing: 0.03em; margin-bottom: 2px;
+  }
+  #plan-paper .plan-header-left .subtitle {
+    font-size: 11px; color: #888; letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #plan-paper .plan-header-right {
+    text-align: right; font-size: 10px;
+    color: #666; line-height: 1.6;
+  }
+  #plan-paper .plan-header-right strong { color: #2D5A3D; }
+
+  #plan-paper section {
+    margin-bottom: 28px;
+    page-break-inside: avoid;
+  }
+  #plan-paper h2.section-title {
+    font-size: 13px; color: #2D5A3D;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    font-weight: 700; margin-bottom: 12px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #d4cab4;
+  }
+  #plan-paper h3.subsection-title {
+    font-size: 13px; color: #2D5A3D;
+    font-weight: 600; margin-bottom: 6px;
+    margin-top: 14px;
+  }
+  #plan-paper h4.node-title {
+    font-size: 14px; color: #fff; font-weight: 600;
+    background: #2D5A3D;
+    padding: 6px 12px; border-radius: 3px 3px 0 0;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #plan-paper h4.node-title .badge {
+    background: rgba(255,255,255,0.2);
+    padding: 1px 8px; border-radius: 10px;
+    font-size: 10px; font-weight: 600;
+  }
+  #plan-paper h4.node-title .dim-pill {
+    background: #C4A882; color: #2D5A3D;
+    padding: 1px 8px; border-radius: 10px;
+    font-size: 10px; font-weight: 600;
+  }
+
+  #plan-paper .patient-card {
+    background: #faf8f4; border-left: 3px solid #2D5A3D;
+    padding: 12px 16px; border-radius: 3px;
+  }
+  #plan-paper .patient-card dl {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 4px 12px;
+    font-size: 11px;
+  }
+  #plan-paper .patient-card dt {
+    font-weight: 600; color: #2D5A3D;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    font-size: 10px;
+  }
+  #plan-paper .patient-card dd { color: #333; }
+  #plan-paper .patient-card .notes-block {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px dashed #d4cab4;
+    font-size: 11px;
+  }
+
+  #plan-paper .cycle-block {
+    background: #faf8f4; border: 1px solid #d4cab4;
+    border-radius: 4px; padding: 14px 16px;
+  }
+  #plan-paper .cycle-diagram-wrap {
+    margin: 10px 0 14px;
+    overflow-x: auto;
+    border: 1px dashed #d4cab4;
+    background: #fff;
+    border-radius: 3px;
+    padding: 12px;
+  }
+  #plan-paper .cycle-diagram-wrap svg { display: block; margin: 0 auto; }
+  #plan-paper .cycle-steps {
+    font-size: 11px; line-height: 1.7;
+  }
+  #plan-paper .cycle-steps .step {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 2px;
+  }
+  #plan-paper .cycle-steps .step-num {
+    background: #C4A882; color: #2D5A3D;
+    border-radius: 50%; width: 20px; height: 20px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 10px; flex-shrink: 0;
+  }
+  #plan-paper .cycle-steps .step-arrow { color: #888; }
+
+  #plan-paper .node-block {
+    margin-bottom: 18px;
+    border: 1px solid #d4cab4;
+    border-radius: 4px;
+    overflow: hidden;
+    page-break-inside: avoid;
+  }
+  #plan-paper .node-body { padding: 14px 16px; background: #faf8f4; }
+  #plan-paper .node-desc {
+    font-size: 11px; line-height: 1.6; margin-bottom: 10px;
+  }
+  #plan-paper .node-function {
+    font-size: 11px; padding: 8px 10px;
+    background: #fff4e0; border-left: 3px solid #C4A882;
+    border-radius: 2px; margin-bottom: 10px;
+    font-style: italic;
+  }
+  #plan-paper .vsrc-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-top: 10px;
+  }
+  #plan-paper .vsrc-cell {
+    background: #fff; border: 1px solid #e8e0d0;
+    border-radius: 3px; padding: 8px 10px;
+    font-size: 11px; line-height: 1.5;
+  }
+  #plan-paper .vsrc-cell.has-node {
+    border-left: 3px solid #2D5A3D;
+  }
+  #plan-paper .vsrc-cell .vsrc-label {
+    font-weight: 700; color: #2D5A3D;
+    text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: 9px; margin-bottom: 4px;
+    display: flex; justify-content: space-between;
+  }
+  #plan-paper .vsrc-cell .vsrc-tag {
+    background: #2D5A3D; color: #fff;
+    padding: 1px 6px; border-radius: 8px;
+    font-size: 9px; font-weight: 700;
+  }
+  #plan-paper .vsrc-cell .vsrc-text { color: #333; }
+  #plan-paper .vsrc-cell .vsrc-empty { color: #aaa; font-style: italic; font-size: 10px; }
+
+  #plan-paper .kernels-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #d4cab4;
+  }
+  #plan-paper .kernel-item {
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    border: 1px solid #e8e0d0;
+    border-radius: 3px;
+  }
+  #plan-paper .kernel-item .kn {
+    font-weight: 700; color: #2D5A3D;
+    font-size: 12px; margin-bottom: 3px;
+  }
+  #plan-paper .kernel-item .kd {
+    font-size: 10px; color: #666;
+    margin-bottom: 6px; font-style: italic;
+  }
+  #plan-paper .kernel-item .kproto {
+    font-size: 11px; line-height: 1.55;
+    white-space: pre-wrap;
+    background: #faf8f4; padding: 8px 10px;
+    border-radius: 2px; border-left: 2px solid #C4A882;
+    margin-top: 4px;
+  }
+  #plan-paper .kernel-item textarea {
+    width: 100%; font-family: inherit;
+    font-size: 11px; padding: 6px 8px;
+    border: 1px solid #e8e0d0; border-radius: 2px;
+    background: #fff; min-height: 80px;
+    line-height: 1.5; color: #333;
+    resize: vertical;
+  }
+  #plan-paper .kernel-item textarea:focus {
+    outline: 1px solid #C4A882; background: #faf8f4;
+  }
+  #plan-paper .kernel-item .kproto-actions {
+    display: flex; gap: 6px; margin-top: 6px;
+  }
+  #plan-paper .kernel-item .ksmall {
+    font-size: 9px; padding: 2px 8px;
+    background: transparent; border: 1px solid #2D5A3D;
+    color: #2D5A3D; border-radius: 3px; cursor: pointer;
+    font-family: inherit;
+  }
+  #plan-paper .kernel-item .ksmall:hover { background: #2D5A3D; color: #fff; }
+
+  #plan-paper .plan-footer {
+    margin-top: 30px; padding-top: 14px;
+    border-top: 1px solid #d4cab4;
+    font-size: 9px; color: #999;
+    text-align: center; line-height: 1.5;
+  }
+
+  #plan-paper .empty-warning {
+    background: #fff4e0; border: 1px solid #C4A882;
+    padding: 14px 18px; border-radius: 4px;
+    font-size: 11px; color: #6a4f1f;
+  }
+
+  /* ── PRINT STYLES ── */
+  @media print {
+    body { background: #fff !important; overflow: visible !important; }
+    #header, #tabs, #plan-toolbar, .modal-overlay, #toast {
+      display: none !important;
+    }
+    #main, .view { overflow: visible !important; position: static !important; }
+    #view-plan { background: #fff !important; }
+    #plan-content { padding: 0; overflow: visible; display: block; }
+    #plan-paper {
+      max-width: 100%; box-shadow: none;
+      padding: 0 8px; border-radius: 0;
+      font-size: 11px;
+    }
+    #plan-paper h4.node-title { background: #2D5A3D !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #plan-paper .kernel-item, #plan-paper .vsrc-cell,
+    #plan-paper .cycle-block, #plan-paper .patient-card {
+      background: #faf8f4 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .node-block, section { page-break-inside: avoid; }
+    .kernel-item textarea {
+      border: none !important; padding: 4px 0 !important;
+      background: transparent !important;
+    }
+    .kproto-actions, .ksmall { display: none !important; }
+  }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #fff; border-radius: 6px;
+    padding: 20px; width: 380px;
+    max-width: 90%; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 14px; color: #2D5A3D; margin-bottom: 14px; }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%);
+    background: #2D5A3D; color: white;
+    padding: 8px 16px; border-radius: 20px;
+    font-size: 12px; opacity: 0;
+    transition: opacity 0.2s; pointer-events: none;
+    z-index: 200;
+  }
+  #toast.visible { opacity: 1; }
+
+  /* ── BANNER ── */
+  .banner {
+    background: #fff4e0; border: 1px solid #C4A882;
+    border-radius: 4px; padding: 10px 14px;
+    font-size: 11px; color: #6a4f1f; margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="brand">
+    <div id="logo-circle">D</div>
+    <div id="brand-text">
+      <h1>DAFNE</h1>
+      <small>Diagrama de Análisis Funcional con Nodos Enlazados · CACTUS · PBT</small>
+    </div>
+  </div>
+  <div id="tabs">
+    <button class="tab active" data-tab="patient">Paciente</button>
+    <button class="tab" data-tab="dafne">DAFNE</button>
+    <button class="tab" data-tab="eemm">Tabla EEMM</button>
+    <button class="tab" data-tab="kernels">Kernels</button>
+    <button class="tab" data-tab="cycles">Bucles</button>
+    <button class="tab" data-tab="plan">Plan de tratamiento</button>
+    <button class="tab" data-tab="io">Exportar/Importar</button>
+  </div>
+  <div id="header-right">
+    <button class="hdr-btn" onclick="openCaseFile()" title="Abrir caso (Ctrl+O)">📂 Abrir</button>
+    <button class="hdr-btn" onclick="saveCase()" title="Guardar (Ctrl+S)">💾 Guardar</button>
+    <button class="hdr-btn ghost" onclick="saveCaseAs()" title="Guardar como (Ctrl+Shift+S)">Guardar como...</button>
+    <button class="hdr-btn ghost" onclick="newCase()" title="Nuevo caso">＋ Nuevo</button>
+    <span id="patient-quick">Sin caso</span>
+  </div>
+</div>
+
+<div id="main">
+
+  <!-- ─── VISTA PACIENTE ─── -->
+  <div id="view-patient" class="view active">
+    <div class="panel">
+      <h2>Datos del caso</h2>
+      <div class="banner">
+        ⚠ DAFNE <strong>no guarda automáticamente</strong>. Usa <em>Exportar / Importar</em> para respaldar tu trabajo entre sesiones.
+      </div>
+      <div class="form-row">
+        <div><label>Nombre / Pseudónimo</label><input type="text" id="p-name" placeholder="ej. Briceyda G."></div>
+        <div><label>Edad</label><input type="number" id="p-age" placeholder="ej. 45"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Modalidad</label>
+          <select id="p-modality">
+            <option value="">—</option>
+            <option>Individual</option><option>Pareja</option><option>Familiar</option><option>Grupal</option>
+          </select>
+        </div>
+        <div><label>Terapeuta</label><input type="text" id="p-therapist" placeholder="ej. Landa"></div>
+      </div>
+      <div><label>Motivo de consulta</label><textarea id="p-reason" placeholder="Resumen breve de la demanda inicial..."></textarea></div>
+      <div style="margin-top:12px;">
+        <label>Notas clínicas / Historia relevante</label>
+        <textarea id="p-notes" placeholder="Contexto biográfico, factores relevantes, antecedentes..." style="min-height:120px;"></textarea>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Acciones rápidas</h2>
+      <div class="actions">
+        <button class="btn" onclick="switchTab('dafne')">Ir al editor DAFNE →</button>
+        <button class="btn ghost" onclick="loadSampleCase()">Cargar caso de ejemplo</button>
+        <button class="btn danger" onclick="resetCase()">Reiniciar caso</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Flujo sugerido de formulación</h2>
+      <ol style="padding-left:18px; font-size:12px; line-height:1.7; color:#444;">
+        <li>Datos del paciente y motivo de consulta (esta pestaña).</li>
+        <li><strong>DAFNE</strong>: crear nodos clínicos relevantes, asignar dimensión EEMM y proceso meta-evolutivo (variación / selección / retención / contexto).</li>
+        <li>Establecer relaciones funcionales entre nodos (fuerza, dirección, bidireccionalidad).</li>
+        <li>Asignar kernels PBT sugeridos a cada nodo.</li>
+        <li><strong>Tabla EEMM</strong>: revisar el mapa de procesos resultante y añadir notas por celda.</li>
+        <li><strong>Bucles</strong>: identificar los ciclos mantenedores y marcar el principal.</li>
+        <li>Exportar JSON como respaldo.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- ─── VISTA DAFNE ─── -->
+  <div id="view-dafne" class="view">
+    <div id="dafne-left">
+      <div class="panel-section">
+        <h3>Nodos <span class="count" id="count-nodes">0</span></h3>
+        <button class="btn small" style="width:100%;" onclick="openNodeEditor()">+ Nuevo nodo</button>
+      </div>
+      <div class="scroll-section" id="node-list" style="padding:6px 10px;"></div>
+
+      <div class="panel-section" style="border-top:1px solid #eee;">
+        <h3>Relaciones <span class="count" id="count-edges">0</span></h3>
+      </div>
+      <div class="scroll-section" id="edge-list" style="padding:6px 10px; max-height:30%;"></div>
+    </div>
+
+    <div id="dafne-canvas-wrap">
+      <canvas id="net"></canvas>
+      <div id="connect-overlay">
+        <span>🔗 Modo conectar: haz clic en otro nodo</span>
+        <button onclick="cancelConnecting()">Cancelar (Esc)</button>
+      </div>
+    </div>
+
+    <div id="dafne-right">
+      <div id="node-detail-empty">
+        Selecciona un nodo del grafo o de la lista para editarlo aquí.<br><br>
+        Crea uno nuevo con el botón <strong>+ Nuevo nodo</strong>.
+      </div>
+      <div id="node-detail" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
+        <div style="padding:14px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:flex-start;">
+          <h3 style="font-size:13px; color:#2D5A3D;">Editor de nodo</h3>
+          <button class="btn small ghost" onclick="closeNodeDetail()">✕ Cerrar</button>
+        </div>
+        <div style="flex:1; overflow-y:auto; padding:14px;">
+          <div style="margin-bottom:10px;">
+            <label>Etiqueta (usa Enter o \n para saltos de línea)</label>
+            <input type="text" id="nd-label" oninput="updateSelectedNode()">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>Dimensión EEMM</label>
+            <select id="nd-dim" onchange="updateSelectedNode(); renderKernelsForSelected();"></select>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>Proceso meta-evolutivo (EEMM)</label>
+            <div class="process-group" id="nd-process-group"></div>
+            <small style="display:block; margin-top:4px; font-size:9px; color:#888; line-height:1.3;">
+              Determina en qué celda aparece este nodo en la tabla EEMM.
+            </small>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>Descripción clínica</label>
+            <textarea id="nd-desc" oninput="updateSelectedNode()" style="min-height:60px;"></textarea>
+          </div>
+          <div style="margin-bottom:10px;">
+            <label>Función en la red</label>
+            <textarea id="nd-fn" oninput="updateSelectedNode()" style="min-height:50px;"></textarea>
+          </div>
+          <div style="margin-bottom:12px; display:flex; gap:14px; align-items:center;">
+            <label style="display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-size:11px; cursor:pointer;">
+              <input type="checkbox" id="nd-central" onchange="updateSelectedNode()"> Nodo central de intervención
+            </label>
+          </div>
+
+          <div style="padding:10px 0; border-top:1px solid #eee;">
+            <label style="margin-bottom:8px;">Kernels sugeridos</label>
+            <div id="nd-kernels"></div>
+          </div>
+        </div>
+
+        <div style="padding:10px 14px; border-top:1px solid #eee; display:flex; gap:6px; flex-wrap:wrap; background:#faf8f4;">
+          <button class="btn small secondary" onclick="startConnecting()">→ Conectar con...</button>
+          <button class="btn small danger" onclick="deleteSelectedNode()">Eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── VISTA EEMM ─── -->
+  <div id="view-eemm" class="view">
+    <div id="eemm-header">
+      <h2>Tabla EEMM canónica · Hayes & Hofmann</h2>
+      <div style="font-size:11px; color:#666;">
+        Los nodos de DAFNE aparecen aquí según su dimensión y proceso asignado
+      </div>
+    </div>
+    <div id="eemm-table-wrap">
+      <table class="eemm">
+        <thead>
+          <tr>
+            <th class="row-header">Dimensión</th>
+            <th class="col-header lvl">Variación<small>generación de diversidad</small></th>
+            <th class="col-header lvl">Selección<small>según consecuencias / valores</small></th>
+            <th class="col-header lvl">Retención<small>persistencia en el tiempo</small></th>
+            <th class="col-header lvl">Contexto<small>condiciones que regulan</small></th>
+          </tr>
+        </thead>
+        <tbody id="eemm-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ─── VISTA KERNELS ─── -->
+  <div id="view-kernels" class="view">
+    <div id="kernels-filters"></div>
+    <div id="kernels-grid"></div>
+  </div>
+
+  <!-- ─── VISTA BUCLES ─── -->
+  <div id="view-cycles" class="view">
+    <div id="cycles-header">
+      <h2 style="font-size:14px; color:#2D5A3D; font-weight:600;">Bucles detectados en la red</h2>
+      <button class="btn ghost small" onclick="detectCycles(); renderCycles();">↻ Recalcular</button>
+    </div>
+    <div id="cycles-list"></div>
+  </div>
+
+  <!-- ─── VISTA PLAN ─── -->
+  <div id="view-plan" class="view">
+    <div id="plan-toolbar">
+      <button class="btn small" onclick="rebuildPlan()">↻ Regenerar plan</button>
+      <button class="btn small secondary" onclick="generateAllProtocols()">⚙ Generar protocolos faltantes</button>
+      <button class="btn small ghost" onclick="window.print()">🖨 Imprimir / PDF</button>
+      <span class="toolbar-info" id="plan-info">—</span>
+    </div>
+    <div id="plan-content">
+      <div id="plan-paper"></div>
+    </div>
+  </div>
+
+  <!-- ─── VISTA IO ─── -->
+  <div id="view-io" class="view">
+    <div class="panel" style="max-width:640px;">
+      <h2>Archivos del caso (.dafne)</h2>
+      <p style="font-size:11px; color:#666; margin-bottom:14px; line-height:1.6;">
+        DAFNE guarda cada caso en un archivo <code style="background:#faf8f4; padding:1px 5px; border-radius:2px;">.dafne</code> en tu computador.
+        Un archivo por paciente. Usa los botones de la cabecera (📂 Abrir / 💾 Guardar / Guardar como...) o los atajos:
+      </p>
+      <table style="font-size:11px; width:100%; margin-bottom:14px;">
+        <tr><td style="padding:4px 8px; color:#2D5A3D; font-weight:600;">Ctrl+O</td><td>Abrir caso desde disco</td></tr>
+        <tr><td style="padding:4px 8px; color:#2D5A3D; font-weight:600;">Ctrl+S</td><td>Guardar (sobreescribe el archivo actual)</td></tr>
+        <tr><td style="padding:4px 8px; color:#2D5A3D; font-weight:600;">Ctrl+Shift+S</td><td>Guardar como... (elegir ubicación nueva)</td></tr>
+        <tr><td style="padding:4px 8px; color:#2D5A3D; font-weight:600;">Ctrl+N</td><td>Nuevo caso</td></tr>
+      </table>
+      <div class="banner" id="fs-support-banner" style="display:none;">
+        ⚠ Tu navegador <strong>no soporta el acceso directo a archivos</strong>. Estás en modo descarga: cada "guardar" descargará un archivo nuevo a tu carpeta Downloads. Para acceso directo, usa <strong>Chrome, Edge o Brave</strong>.
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button class="btn" onclick="openCaseFile()">📂 Abrir caso desde disco</button>
+        <button class="btn secondary" onclick="saveCaseAs()">💾 Guardar caso como...</button>
+        <button class="btn ghost" onclick="newCase()">＋ Nuevo caso</button>
+      </div>
+      <div style="margin-top:14px; padding:10px 12px; background:#faf8f4; border-radius:4px; font-size:11px; line-height:1.6;">
+        <strong>Archivo actual:</strong> <span id="current-file-name" style="font-family:monospace; color:#2D5A3D;">— (sin archivo)</span><br>
+        <span id="current-file-status" style="color:#888; font-size:10px;"></span>
+      </div>
+    </div>
+
+    <div class="panel" style="max-width:640px;">
+      <h2>Compatibilidad con formato anterior</h2>
+      <p style="font-size:11px; color:#666; margin-bottom:12px; line-height:1.5;">
+        Si tienes casos exportados como <code>.json</code> en versiones anteriores, puedes abrirlos
+        igual usando "Abrir caso" — DAFNE acepta tanto <code>.dafne</code> como <code>.json</code>.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modal"><div class="modal" id="modal-content"></div></div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// CONSTANTES
+// ═══════════════════════════════════════════════════════════════════════════
+
+const DIMS = [
+  { key: 'afecto',        label: 'Afecto',                    color: '#E8736A' },
+  { key: 'cognicion',     label: 'Cognición',                 color: '#5B8FCE' },
+  { key: 'atencion',      label: 'Atención',                  color: '#8E6BBF' },
+  { key: 'self',          label: 'Self / Identidad',          color: '#C4A882' },
+  { key: 'motivacion',    label: 'Motivación',                color: '#5aab8a' },
+  { key: 'conducta',      label: 'Conducta abierta',          color: '#D4872A' },
+  { key: 'biofisio',      label: 'Biofisiológico',            color: '#888888' },
+  { key: 'sociocultural', label: 'Sociocultural',             color: '#2D5A3D' },
+];
+const LEVELS = [
+  { key: 'variacion',  label: 'Variación',  short: 'V' },
+  { key: 'seleccion',  label: 'Selección',  short: 'S' },
+  { key: 'retencion',  label: 'Retención',  short: 'R' },
+  { key: 'contexto',   label: 'Contexto',   short: 'C' },
+];
+const DIM_BY_KEY = Object.fromEntries(DIMS.map(d => [d.key, d]));
+const LEVEL_BY_KEY = Object.fromEntries(LEVELS.map(l => [l.key, l]));
+
+// Biblioteca de kernels (mantengo la propuesta inicial; editable)
+const KERNELS = {
+  afecto: [
+    { name: "Aceptación experiencial",      desc: "Apertura activa al malestar emocional sin intentar suprimirlo." },
+    { name: "Exposición emocional",          desc: "Contacto sostenido con emociones evitadas en contexto seguro." },
+    { name: "Regulación autonómica",         desc: "Respiración, postura y técnicas somáticas para reducir hiperactivación." },
+    { name: "Mindfulness afectivo",          desc: "Observación de la experiencia emocional momento a momento sin juicio." },
+    { name: "Tolerancia al malestar",        desc: "Técnicas DBT para sostener emociones intensas sin actuar impulsivamente." },
+    { name: "Autocompasión (CFT)",           desc: "Trabajo con voz crítica e instalación de calidez hacia uno mismo." },
+    { name: "Defusión somática",             desc: "Toma de distancia de las sensaciones corporales como amenaza." },
+    { name: "Etiquetado emocional",          desc: "Nombrar emociones específicas para reducir su carga (affect labeling)." },
+    { name: "Reapreciación cognitiva",       desc: "Reinterpretación funcional del significado emocional de un evento." },
+    { name: "Activación conductual afectiva", desc: "Movilización de conducta hacia experiencias emocionalmente significativas." },
+    { name: "Validación emocional (DBT)",    desc: "Reconocimiento explícito de la legitimidad de la experiencia afectiva." },
+    { name: "Apertura afectiva",             desc: "Disposición a contactar y expresar emociones previamente evitadas." },
+  ],
+  cognicion: [
+    { name: "Defusión cognitiva",            desc: "Tomar distancia del contenido literal del pensamiento como evento mental." },
+    { name: "Reevaluación funcional",        desc: "Análisis de la función del pensamiento, no de su veracidad." },
+    { name: "Mindfulness de pensamientos",   desc: "Observar el flujo mental sin engancharse con el contenido." },
+    { name: "Análisis funcional del pensamiento", desc: "ABC contextual del pensamiento problemático." },
+    { name: "Distancia cognitiva",           desc: "Técnicas verbales y visuales para crear separación con el pensamiento." },
+    { name: "Flexibilidad de perspectivas",  desc: "Movimiento entre múltiples puntos de vista posibles." },
+    { name: "Diálogo socrático",             desc: "Cuestionamiento guiado de presupuestos cognitivos." },
+    { name: "Metáfora terapéutica",          desc: "Uso de imágenes y narrativas para reconfigurar significados." },
+    { name: "Externalización del pensamiento", desc: "Llevar el pensamiento al mundo externo (escritura, voz alta)." },
+    { name: "Reestructuración cognitiva",    desc: "Modificación del contenido cognitivo (uso contextual)." },
+  ],
+  atencion: [
+    { name: "Atención flexible",             desc: "Capacidad de mover el foco atencional voluntariamente." },
+    { name: "Mindfulness aplicado",          desc: "Práctica formal e informal de atención plena." },
+    { name: "Anclaje sensorial (5-4-3-2-1)", desc: "Técnica de aterrizaje multisensorial para crisis." },
+    { name: "Contacto con el momento presente", desc: "Ejercicios para volver al ahora cuando hay rumiación o anticipación." },
+    { name: "Defusión atencional",           desc: "Soltar el foco de pensamientos pegajosos sin combatirlos." },
+    { name: "Disrupción de rumiación",       desc: "Estrategias específicas para romper ciclos repetitivos." },
+    { name: "Atención focalizada / abierta", desc: "Entrenamiento alternado entre concentración estrecha y conciencia amplia." },
+    { name: "Ejercicios sensoriales",        desc: "Uso del cuerpo y los sentidos como vía de regulación atencional." },
+    { name: "Body scan",                     desc: "Recorrido sistemático de la atención por el cuerpo." },
+    { name: "Conciencia metacognitiva",      desc: "Notar el acto de pensar como tal, no solo su contenido." },
+  ],
+  self: [
+    { name: "Self como contexto (ACT)",      desc: "Acceso al yo observador, estable, no-conceptual." },
+    { name: "Defusión del yo evaluador",     desc: "Toma de distancia de la voz autocrítica como evento verbal." },
+    { name: "Yo observador",                 desc: "Ejercicios experienciales de identificación con la conciencia que observa." },
+    { name: "Narrativa de fortaleza",        desc: "Reconstrucción biográfica enfocada en recursos y supervivencia." },
+    { name: "Trabajo con esquemas",          desc: "Identificación y modificación de esquemas tempranos." },
+    { name: "Reestructuración narrativa",    desc: "Reescritura del relato personal con sentido de agencia." },
+    { name: "Identidad de valores",          desc: "Construcción de identidad a partir de compromisos valorados." },
+    { name: "Autocompasión narrativa",       desc: "Integración compasiva de las partes rechazadas del self." },
+    { name: "Continuidad temporal del self", desc: "Trabajo con el self pasado, presente y futuro." },
+    { name: "Multiplicidad de selves",       desc: "Reconocimiento y diálogo entre partes (modos, sub-personalidades)." },
+  ],
+  motivacion: [
+    { name: "Trabajo de valores (ACT)",      desc: "Clarificación de direcciones valoradas y áreas vitales." },
+    { name: "Activación de propósito",       desc: "Conexión explícita entre conducta diaria y sentido vital." },
+    { name: "Análisis costo-beneficio",      desc: "Evaluación funcional de patrones de evitación o compromiso." },
+    { name: "Vinculación valores-acción",    desc: "Diseño de acciones comprometidas alineadas con valores." },
+    { name: "Refuerzo de aproximaciones",    desc: "Identificación y consolidación de pasos hacia direcciones valoradas." },
+    { name: "Entrevista motivacional",       desc: "Exploración colaborativa de ambivalencia y compromiso." },
+    { name: "Compromiso conductual",         desc: "Establecimiento de compromisos públicos y específicos." },
+    { name: "Activación por valores",        desc: "Programación de actividades guiada por dirección valorada." },
+    { name: "Sentido vital",                 desc: "Construcción de narrativa de propósito a largo plazo." },
+  ],
+  conducta: [
+    { name: "Activación conductual",         desc: "Programación de actividades placenteras y de dominio." },
+    { name: "Exposición funcional",          desc: "Exposición planificada a estímulos evitados con función clara." },
+    { name: "Exposición gradual",            desc: "Jerarquización y exposición progresiva." },
+    { name: "Entrenamiento en asertividad",  desc: "Habilidades para expresar necesidades y poner límites." },
+    { name: "Análisis funcional de conducta", desc: "ABC contextual con identificación de funciones." },
+    { name: "Habilidades sociales",          desc: "Entrenamiento específico en repertorios interpersonales." },
+    { name: "Resolución de problemas",       desc: "Algoritmo estructurado de identificación y solución." },
+    { name: "Habilidades DBT (efectividad interpersonal)", desc: "DEAR MAN, GIVE, FAST." },
+    { name: "Inversión de hábitos",          desc: "Sustitución de conductas problemáticas por respuestas alternativas." },
+    { name: "Roleplay terapéutico",          desc: "Ensayo conductual en sesión con feedback." },
+    { name: "Programación de actividades",   desc: "Estructuración de la semana en base a valores y dominio." },
+  ],
+  biofisio: [
+    { name: "Regulación autonómica",         desc: "Trabajo con sistema nervioso vía respiración y movimiento." },
+    { name: "Respiración diafragmática",     desc: "Técnicas de respiración lenta para regulación vagal." },
+    { name: "Relajación muscular progresiva", desc: "Jacobson y variantes." },
+    { name: "Higiene del sueño",             desc: "Estructuración de hábitos para mejorar la calidad del sueño." },
+    { name: "Ejercicio físico estructurado", desc: "Prescripción de actividad física como intervención clínica." },
+    { name: "Nutrición funcional",           desc: "Impacto de patrones alimentarios en el cuadro." },
+    { name: "Manejo del dolor crónico",      desc: "Estrategias específicas para dolor persistente." },
+    { name: "Exposición interoceptiva",      desc: "Provocación controlada de sensaciones corporales temidas." },
+    { name: "Psicoeducación somática",       desc: "Comprensión del rol del cuerpo en el cuadro clínico." },
+    { name: "Biofeedback",                   desc: "Retroalimentación fisiológica para autorregulación." },
+    { name: "Coordinación médica",           desc: "Articulación con psiquiatría u otras especialidades." },
+  ],
+  sociocultural: [
+    { name: "Trabajo con red de apoyo",      desc: "Identificación y activación de vínculos significativos." },
+    { name: "Reestructuración del rol social", desc: "Análisis y modificación de roles que mantienen el malestar." },
+    { name: "Análisis sistémico familiar",   desc: "Comprensión del cuadro en el contexto del sistema familiar." },
+    { name: "Validación cultural",           desc: "Reconocimiento del contexto cultural como recurso o restricción." },
+    { name: "Integración espiritual",        desc: "Articulación terapéutica con marcos espirituales del paciente." },
+    { name: "Identidad cultural",            desc: "Trabajo con pertenencia, migración, mestizaje, racialización." },
+    { name: "Apoyo comunitario",             desc: "Conexión con redes de apoyo más allá del sistema familiar." },
+    { name: "Análisis de género/sexualidad", desc: "Trabajo con dimensiones de género y orientación sexual." },
+    { name: "Contexto socioeconómico",       desc: "Análisis del impacto de condiciones materiales sobre el cuadro." },
+    { name: "Trabajo con migración",         desc: "Duelo migratorio, desplazamiento y aculturación." },
+  ],
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PROTOCOLOS CLÍNICOS DE KERNELS — base editable por caso
+// ═══════════════════════════════════════════════════════════════════════════
+// Cada protocolo es una guía paso-a-paso genérica que el terapeuta adapta.
+// Formato: array de pasos en texto plano.
+
+const KERNEL_PROTOCOLS = {
+  "Aceptación experiencial": `1. Psicoeducación: la lucha contra la experiencia interna la amplifica (paradoja de control).
+2. Ejercicio experiencial breve: "no pienses en el limón ácido" / metáfora del polígrafo.
+3. Identificar la emoción evitada (etiquetar específicamente).
+4. Postura de apertura: "¿qué pasa si dejo esto aquí, en lugar de empujarlo?".
+5. Práctica formal en sesión: 5-8 min de contacto sostenido con la emoción sin reactividad.
+6. Tarea entre sesiones: registro de 1 episodio diario de apertura vs lucha.
+7. Revisión y ajuste según función observada.`,
+  "Exposición emocional": `1. Jerarquizar emociones evitadas (de más tolerable a menos tolerable).
+2. Establecer rationale: la emoción no daña; la evitación sí mantiene el cuadro.
+3. Activar el primer nivel de la jerarquía con un disparador en sesión (imagen, recuerdo, audio).
+4. Sostener el contacto sin distracción ni regulación inmediata (3-10 min según tolerancia).
+5. Registrar SUDS antes/durante/después.
+6. Procesar: qué se observó, qué temor se confirmó/desconfirmó.
+7. Repetir en sesiones siguientes con dosis creciente; tareas de exposición auto-dirigida.`,
+  "Regulación autonómica": `1. Psicoeducación sobre SN simpático/parasimpático y ventana de tolerancia.
+2. Mapeo del estado autonómico del paciente: dónde se siente, qué señales aparecen.
+3. Enseñar respiración 4-6 (inhalación 4s, exhalación 6s) durante 3-5 min.
+4. Práctica de coherencia cardíaca (5 respiraciones por minuto durante 5 min).
+5. Incorporar movimiento suave: estiramientos, sacudir extremidades, postura erguida.
+6. Tarea: 2-3 práctica diarias de 5 min, antes de momentos predecibles de activación.
+7. Registro de cambios subjetivos pre/post práctica.`,
+  "Autocompasión (CFT)": `1. Psicoeducación: tres sistemas de regulación afectiva (amenaza, logro, calma).
+2. Identificar la voz autocrítica: tono, edad, origen, función protectora.
+3. Ejercicio del "yo compasivo": entrenar postura corporal, respiración, expresión facial compasiva.
+4. Imaginería: imagen segura + figura compasiva (real o imaginada).
+5. Carta autocompasiva: el yo compasivo le escribe al yo que sufre.
+6. Diálogo entre voz crítica y voz compasiva en silla vacía o por escrito.
+7. Práctica diaria breve (2-3 min) de auto-tacto compasivo + frase ("esto es difícil; merezco amabilidad").`,
+  "Defusión cognitiva": `1. Identificar el pensamiento problemático en su forma literal exacta.
+2. Notar la fusión: cuando el pensamiento se vive como verdad, no como evento mental.
+3. Ejercicio "leche, leche, leche" (repetición hasta perder significado, 30-60s).
+4. Reformular: "estoy teniendo el pensamiento de que..." en lugar de "soy/es...".
+5. Ejercicios verbales: pensamiento en voz cantada, voz robótica, voz de personaje.
+6. Visualización: hojas en un río, nubes en el cielo, trenes que pasan.
+7. Tarea: notar 3 fusiones diarias y aplicar una técnica de defusión a cada una.`,
+  "Defusión somática": `1. Identificar la sensación corporal vivida como amenaza.
+2. Cambiar el rol: de "esta sensación es peligrosa" a "esto es información".
+3. Mapeo corporal: localizar, describir tamaño/forma/temperatura/movimiento sin juicio.
+4. Etiquetado descriptivo en lugar de evaluativo ("hay calor en el pecho" vs "esto es ansiedad").
+5. Postura curiosa: "¿qué hace esta sensación si la dejo estar aquí?".
+6. Práctica corta y repetida (1-3 min varias veces al día) para entrenar tolerancia.
+7. Registro de sensaciones contactadas vs evitadas.`,
+  "Mindfulness aplicado": `1. Psicoeducación: atención plena como entrenamiento, no como técnica de relajación.
+2. Práctica breve de anclaje en respiración (3-5 min).
+3. Body scan completo en sesión (10-15 min) con guía verbal del terapeuta.
+4. Práctica informal: mindful eating, caminar mindful, ducha mindful.
+5. Atención a la atención: notar cuándo la mente se va, volver sin juicio.
+6. Programa de práctica diaria estructurada (10-20 min) con audio si es útil.
+7. Revisión semanal: qué cambió en la relación con la experiencia.`,
+  "Atención flexible": `1. Evaluar el patrón atencional dominante (estrecho/amplio, fijo/móvil).
+2. Ejercicio de zoom: alternar entre foco estrecho (un objeto pequeño) y amplio (todo el campo visual).
+3. Anclaje multisensorial 5-4-3-2-1 (5 cosas que ves, 4 que oyes, 3 que tocas, 2 que hueles, 1 que saboreas).
+4. Práctica de mover el foco voluntariamente: respiración → sonidos → cuerpo → pensamientos.
+5. Entrenamiento en "dejar pasar": notar el contenido sin engancharse.
+6. Tarea: aplicar zoom atencional en momentos de rumiación o hipervigilancia.
+7. Revisión: ¿hubo más control voluntario del foco esta semana?`,
+  "Trabajo de valores (ACT)": `1. Psicoeducación: valores como direcciones, no como metas.
+2. Ejercicio de áreas vitales (Bull's Eye o similar): 8-10 dominios.
+3. Para cada área: ¿qué cualidad de acción quiero encarnar aquí?
+4. Distinguir valores propios vs valores impuestos (familia, religión, cultura).
+5. Identificar la brecha entre valor declarado y conducta actual.
+6. Diseñar 1-2 acciones comprometidas pequeñas por semana por valor priorizado.
+7. Registro de acciones realizadas + obstáculos encontrados.`,
+  "Activación conductual": `1. Análisis de actividades actuales y su carga afectiva (placer / dominio / valor).
+2. Identificar el patrón de retirada o evitación conductual.
+3. Construir lista jerárquica de actividades por dificultad esperada.
+4. Programar 2-3 actividades específicas para la próxima semana (día, hora, dónde).
+5. Activación como antecedente del estado anímico, no consecuencia.
+6. Registro de actividad realizada + estado anímico antes/después.
+7. Resolución de problemas para los obstáculos que aparecieron.`,
+  "Exposición funcional": `1. Identificar el estímulo evitado y la función de la evitación.
+2. Construir jerarquía de exposición (SUDS 30-90).
+3. Establecer rationale específico: qué aprendizaje se busca (no solo habituación).
+4. Exposición en sesión al primer escalón, sin conductas de seguridad.
+5. Sostener hasta que el aprendizaje ocurra (no necesariamente hasta que baje la activación).
+6. Procesar: ¿qué temor se desconfirmó? ¿qué se aprendió sobre la propia capacidad?
+7. Tareas de exposición auto-dirigida con registro estructurado.`,
+  "Exposición interoceptiva": `1. Lista de sensaciones temidas (taquicardia, mareo, falta de aire, opresión).
+2. Identificar ejercicios provocadores para cada sensación (hiperventilar, girar en silla, respirar por pajita).
+3. Psicoeducación: la sensación no es peligrosa; la interpretación catastrófica sí lo es.
+4. Provocación de la sensación en sesión (1-2 min) sin distracción.
+5. Sostener hasta que se note: la sensación ocurre, sube, baja, no causa daño.
+6. Repetir 3-5 ensayos por sesión, con sensaciones de mayor a menor temor.
+7. Tarea diaria de auto-provocación durante 2-3 semanas.`,
+  "Defusión del yo evaluador": `1. Identificar la voz autocrítica como narrativa, no como verdad.
+2. Distinguir entre el yo-contenido ("soy débil") y el yo-observador.
+3. Ejercicio: escuchar al crítico como si fuera otra persona en la sala.
+4. Externalización: ponerle nombre, edad, función protectora a la voz crítica.
+5. Diálogo con el crítico en silla vacía: ¿qué teme?, ¿qué intenta proteger?
+6. Práctica de "agradecer" al crítico sin obedecerlo.
+7. Registro semanal de momentos de fusión vs defusión con el crítico.`,
+  "Contacto con el momento presente": `1. Psicoeducación: el sufrimiento vive en pasado y futuro; el presente suele ser tolerable.
+2. Ejercicio sensorial inmediato (3-5 min): ¿qué siento ahora en pies, manos, respiración?
+3. Anclaje táctil con objeto pequeño (piedra, llave) durante el día.
+4. Frase-recordatorio: "aquí, ahora" + 3 respiraciones lentas.
+5. Práctica formal de contacto con sentidos durante actividades cotidianas.
+6. Cuando aparece rumia o ansiedad anticipatoria: volver al presente como ancla.
+7. Registro de momentos de presencia plena durante la semana.`,
+  "Trabajo con red de apoyo": `1. Mapeo de la red actual: vínculos significativos, calidad, frecuencia.
+2. Identificar vínculos potenciadores vs vínculos invalidantes.
+3. Conversación sobre el balance actual y los faltantes percibidos.
+4. Diseñar 1-2 acciones específicas para activar un vínculo subutilizado.
+5. Trabajo con habilidades de pedir y recibir ayuda (frecuentemente inhibidas).
+6. Programar contactos concretos en agenda.
+7. Revisar barreras (vergüenza, miedo al rechazo, sobrecarga).`,
+};
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ESTADO
+// ═══════════════════════════════════════════════════════════════════════════
+
+const state = {
+  patient: { name: '', age: '', modality: '', therapist: '', reason: '', notes: '' },
+  nodes: [],
+  edges: [],
+  mainCycle: [],
+  eemm: {},     // notas adicionales por celda: { "dim_level": "texto" }
+  detectedCycles: [],
+  selectedNodeId: null,
+  connectingFrom: null,
+  nextNodeId: 1,
+  // Plan
+  caseProtocols: {},  // { "nodeId_kernelName": "protocolo personalizado" }
+  // File handling
+  fileHandle: null,   // FileSystemFileHandle del caso abierto (si lo hay)
+  fileName: null,     // nombre visible del archivo
+  dirty: false,       // ¿hay cambios sin guardar?
+};
+
+function initEEMM() {
+  state.eemm = {};
+  DIMS.forEach(d => LEVELS.forEach(l => { state.eemm[`${d.key}_${l.key}`] = ''; }));
+}
+initEEMM();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════════════════════════
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === `view-${name}`));
+  if (name === 'dafne') { resizeCanvas(); drawNet(); renderNodeList(); renderEdgeList(); }
+  if (name === 'eemm')  renderEEMM();
+  if (name === 'kernels') renderKernelsLibrary();
+  if (name === 'cycles') { detectCycles(); renderCycles(); }
+  if (name === 'plan') { renderPlan(); }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PATIENT
+// ═══════════════════════════════════════════════════════════════════════════
+
+['p-name','p-age','p-modality','p-therapist','p-reason','p-notes'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    state.patient[id.replace('p-','')] = document.getElementById(id).value;
+    markDirty();
+    updatePatientQuick();
+  });
+});
+function updatePatientQuick() {
+  const p = state.patient;
+  const q = document.getElementById('patient-quick');
+  const txt = p.name ? `${p.name}${p.age ? ' · '+p.age+'a' : ''}` : 'Sin caso';
+  q.textContent = txt;
+  q.classList.toggle('dirty', state.dirty);
+  // Update window title
+  document.title = `${state.dirty ? '● ' : ''}${p.name || 'DAFNE'} — DAFNE`;
+  // Update file info panel in IO view (si está renderizada)
+  const fileNameEl = document.getElementById('current-file-name');
+  const fileStatusEl = document.getElementById('current-file-status');
+  if (fileNameEl) fileNameEl.textContent = state.fileName || '— (sin archivo)';
+  if (fileStatusEl) {
+    fileStatusEl.textContent = state.fileHandle
+      ? (state.dirty ? 'Cambios sin guardar' : 'Guardado')
+      : (state.fileName ? 'Importado, sin archivo vinculado' : '');
+  }
+}
+
+function markDirty() {
+  if (!state.dirty) { state.dirty = true; updatePatientQuick(); }
+}
+function syncPatientForm() {
+  ['name','age','modality','therapist','reason','notes'].forEach(k => {
+    document.getElementById('p-'+k).value = state.patient[k] || '';
+  });
+  updatePatientQuick();
+}
+function resetCase() {
+  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Reiniciar el caso de todos modos?')) return;
+  state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'' };
+  state.nodes = []; state.edges = []; state.mainCycle = [];
+  state.detectedCycles = []; state.selectedNodeId = null; state.nextNodeId = 1;
+  state.caseProtocols = {};
+  state.fileHandle = null; state.fileName = null; state.dirty = false;
+  initEEMM();
+  syncPatientForm();
+  renderAll();
+  toast('Caso reiniciado');
+}
+
+function loadSampleCase() {
+  state.patient = {
+    name: 'Briceyda G.', age: '45', modality: 'Individual', therapist: 'Landa',
+    reason: 'Crisis de pánico recurrente, ideación pasiva, dolor crónico sin diagnóstico.',
+    notes: 'Religiosidad exigente, rol doméstico rígido, invalidación emocional histórica. Dolor crónico sin diagnóstico 3 años. Apertura emocional reciente con el hijo.',
+  };
+  state.nodes = [
+    { id:1, label:'Hipervigilancia\ninteroceptiva', dim:'atencion', process:'seleccion',
+      xp:0.45, yp:0.18, desc:'Monitoreo constante de señales físicas.', fn:'Dispara el ciclo de pánico.', central:true,
+      kernels:['Atención flexible','Defusión somática','Exposición interoceptiva'] },
+    { id:2, label:'Fusión cognitiva\n("no quiero vivir")', dim:'cognicion', process:'seleccion',
+      xp:0.22, yp:0.32, desc:'Pensamiento de escape vivido como verdad.', fn:'Nodo de alto riesgo.', central:true,
+      kernels:['Defusión cognitiva','Distancia cognitiva','Autocompasión (CFT)'] },
+    { id:3, label:'Ciclo de pánico\ninteroceptivo', dim:'biofisio', process:'retencion',
+      xp:0.70, yp:0.30, desc:'Sensación → catástrofe → activación.', fn:'Mecanismo bien establecido.', central:true,
+      kernels:['Exposición interoceptiva','Regulación autonómica'] },
+    { id:4, label:'Vergüenza\nautocrítica', dim:'afecto', process:'seleccion',
+      xp:0.36, yp:0.50, desc:'"No soy buena cristiana".', fn:'Conecta self, afecto y evitación.', central:true,
+      kernels:['Autocompasión (CFT)','Defusión del yo evaluador'] },
+    { id:5, label:'Desesperanza', dim:'motivacion', process:'retencion',
+      xp:0.60, yp:0.68, desc:'Verbalizada con el psiquiatra.', fn:'Requiere monitoreo activo.', central:true,
+      kernels:['Trabajo de valores (ACT)','Activación conductual'] },
+    { id:6, label:'Evitación\nexperiencial', dim:'conducta', process:'retencion',
+      xp:0.18, yp:0.58, desc:'Rechazo activo de estados internos.', fn:'Mantenedor clave.', central:false,
+      kernels:['Aceptación experiencial','Exposición funcional'] },
+    { id:7, label:'Apoyo del hijo', dim:'motivacion', process:'contexto',
+      xp:0.82, yp:0.76, desc:'Factor protector activo.', fn:'Amortigua la desesperanza.', central:false,
+      kernels:['Trabajo con red de apoyo','Activación por valores'] },
+    { id:8, label:'Contacto con\nel presente', dim:'atencion', process:'variacion',
+      xp:0.85, yp:0.16, desc:'Ejercicio de las hojas en el río produjo calma.', fn:'Protector. Interrumpe rumiación.', central:false,
+      kernels:['Mindfulness aplicado','Ejercicios sensoriales'] },
+    { id:9, label:'Religiosidad\nexigente', dim:'sociocultural', process:'contexto',
+      xp:0.18, yp:0.82, desc:'Marco espiritual de exigencia moral.', fn:'Modula vergüenza y self.', central:false,
+      kernels:['Integración espiritual','Validación cultural'] },
+  ];
+  state.edges = [
+    { s:1, t:3, w:3, bidir:true }, { s:4, t:2, w:3, bidir:true },
+    { s:4, t:6, w:2, bidir:false }, { s:6, t:5, w:2, bidir:false },
+    { s:3, t:5, w:2, bidir:false }, { s:7, t:5, w:3, bidir:false },
+    { s:8, t:1, w:2, bidir:false }, { s:9, t:4, w:2, bidir:false },
+  ];
+  state.nextNodeId = 10;
+  state.mainCycle = [];
+  state.fileHandle = null; state.fileName = null; state.dirty = true;
+  syncPatientForm();
+  renderAll();
+  toast('Caso de ejemplo cargado');
+  switchTab('dafne');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NODE EDITOR
+// ═══════════════════════════════════════════════════════════════════════════
+
+function initDimSelect() {
+  document.getElementById('nd-dim').innerHTML =
+    DIMS.map(d => `<option value="${d.key}">${d.label}</option>`).join('');
+}
+function initProcessGroup() {
+  const grp = document.getElementById('nd-process-group');
+  const items = [{ key:'', label:'Sin asignar' }, ...LEVELS];
+  grp.innerHTML = items.map(p => `
+    <label class="process-pick" data-p="${p.key}">
+      <input type="radio" name="nd-process" value="${p.key}" onchange="updateSelectedNode()">
+      <span>${p.label}</span>
+    </label>
+  `).join('');
+}
+initDimSelect();
+initProcessGroup();
+
+function openNodeEditor() {
+  const id = state.nextNodeId++;
+  const newNode = {
+    id, label: 'Nuevo nodo', dim: 'afecto', process: '',
+    xp: 0.5, yp: 0.5,
+    desc: '', fn: '', central: false, kernels: []
+  };
+  state.nodes.push(newNode);
+  state.selectedNodeId = id;
+  markDirty();
+  renderAll();
+  showNodeDetail(newNode);
+  setTimeout(() => { const i = document.getElementById('nd-label'); i.focus(); i.select(); }, 50);
+}
+
+function showNodeDetail(n) {
+  document.getElementById('node-detail-empty').style.display = 'none';
+  const det = document.getElementById('node-detail');
+  det.style.display = 'flex';
+  document.getElementById('nd-label').value = n.label.replace(/\n/g, '\\n');
+  document.getElementById('nd-dim').value = n.dim;
+  document.getElementById('nd-desc').value = n.desc || '';
+  document.getElementById('nd-fn').value = n.fn || '';
+  document.getElementById('nd-central').checked = !!n.central;
+  // Process radio
+  document.querySelectorAll('input[name="nd-process"]').forEach(r => r.checked = (r.value === (n.process || '')));
+  document.querySelectorAll('.process-pick').forEach(p => p.classList.toggle('selected', p.dataset.p === (n.process || '')));
+  renderKernelsForSelected();
+}
+
+function closeNodeDetail() {
+  state.selectedNodeId = null;
+  document.getElementById('node-detail-empty').style.display = 'block';
+  document.getElementById('node-detail').style.display = 'none';
+  renderNodeList();
+  drawNet();
+}
+
+function updateSelectedNode() {
+  const n = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!n) return;
+  n.label = document.getElementById('nd-label').value.replace(/\\n/g, '\n');
+  n.dim = document.getElementById('nd-dim').value;
+  n.desc = document.getElementById('nd-desc').value;
+  n.fn = document.getElementById('nd-fn').value;
+  n.central = document.getElementById('nd-central').checked;
+  const procRadio = document.querySelector('input[name="nd-process"]:checked');
+  n.process = procRadio ? procRadio.value : '';
+  document.querySelectorAll('.process-pick').forEach(p => p.classList.toggle('selected', p.dataset.p === (n.process || '')));
+  markDirty();
+  renderNodeList();
+  drawNet();
+}
+
+function deleteSelectedNode() {
+  const n = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!n) return;
+  if (!confirm(`¿Eliminar el nodo "${n.label.replace(/\n/g,' ')}" y sus relaciones?`)) return;
+  state.nodes = state.nodes.filter(x => x.id !== n.id);
+  state.edges = state.edges.filter(e => e.s !== n.id && e.t !== n.id);
+  state.mainCycle = state.mainCycle.filter(id => id !== n.id);
+  markDirty();
+  closeNodeDetail();
+  renderAll();
+  toast('Nodo eliminado');
+}
+
+function renderKernelsForSelected() {
+  const n = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!n) return;
+  const list = KERNELS[n.dim] || [];
+  document.getElementById('nd-kernels').innerHTML = list.map(k => {
+    const checked = (n.kernels || []).includes(k.name);
+    return `<label class="kernel-pick ${checked ? 'selected' : ''}">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleKernel('${k.name.replace(/'/g,"\\'")}', this.checked)">
+      <span><span class="kname">${k.name}</span><span class="kdesc">${k.desc}</span></span>
+    </label>`;
+  }).join('');
+}
+function toggleKernel(name, checked) {
+  const n = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!n) return;
+  if (!n.kernels) n.kernels = [];
+  if (checked && !n.kernels.includes(name)) n.kernels.push(name);
+  if (!checked) n.kernels = n.kernels.filter(k => k !== name);
+  markDirty();
+  renderKernelsForSelected();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CONNECTING — con cancelación robusta
+// ═══════════════════════════════════════════════════════════════════════════
+
+function startConnecting() {
+  if (!state.selectedNodeId) { toast('Selecciona un nodo primero'); return; }
+  state.connectingFrom = state.selectedNodeId;
+  document.getElementById('net').classList.add('connecting');
+  document.getElementById('connect-overlay').classList.add('visible');
+  switchTab('dafne');
+}
+
+function cancelConnecting() {
+  state.connectingFrom = null;
+  document.getElementById('net').classList.remove('connecting');
+  document.getElementById('connect-overlay').classList.remove('visible');
+}
+
+function finishConnecting(targetId) {
+  if (targetId === state.connectingFrom) { cancelConnecting(); return; }
+  const exists = state.edges.find(e =>
+    (e.s === state.connectingFrom && e.t === targetId) ||
+    (e.s === targetId && e.t === state.connectingFrom)
+  );
+  const sourceId = state.connectingFrom;
+  cancelConnecting();
+  if (exists) { toast('Ya existe una relación entre esos nodos'); return; }
+  openEdgeEditor(sourceId, targetId);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.connectingFrom !== null) {
+    cancelConnecting();
+    toast('Conexión cancelada');
+  }
+});
+
+function openEdgeEditor(s, t, existing) {
+  const sn = state.nodes.find(n => n.id === s);
+  const tn = state.nodes.find(n => n.id === t);
+  if (!sn || !tn) return;
+  const edge = existing || { s, t, w: 2, bidir: false };
+  const modal = document.getElementById('modal');
+  const content = document.getElementById('modal-content');
+  content.innerHTML = `
+    <h3>${existing ? 'Editar' : 'Crear'} relación</h3>
+    <p style="font-size:11px; color:#666; margin-bottom:14px;">
+      <strong>${sn.label.replace(/\n/g,' ')}</strong>
+      <span id="ed-arrow-prev" style="color:#888;">${edge.bidir ? '⇌' : '→'}</span>
+      <strong>${tn.label.replace(/\n/g,' ')}</strong>
+    </p>
+    <div style="margin-bottom:12px;">
+      <label>Fuerza</label>
+      <select id="ed-w">
+        <option value="3" ${edge.w===3?'selected':''}>Fuerte · mantenedor (3)</option>
+        <option value="2" ${edge.w===2?'selected':''}>Moderada (2)</option>
+        <option value="1" ${edge.w===1?'selected':''}>Débil / indirecta (1)</option>
+      </select>
+    </div>
+    <div style="margin-bottom:14px;">
+      <label style="display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-size:11px; cursor:pointer;">
+        <input type="checkbox" id="ed-bidir" ${edge.bidir?'checked':''} onchange="document.getElementById('ed-arrow-prev').textContent = this.checked ? '⇌' : '→';"> Bidireccional (loop)
+      </label>
+    </div>
+    <div style="display:flex; gap:6px; justify-content:flex-end;">
+      ${existing ? `<button class="btn small danger" onclick="deleteEdge(${s}, ${t})">Eliminar</button>` : ''}
+      <button class="btn small ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn small" onclick="saveEdge(${s}, ${t}, ${existing ? 'true' : 'false'})">${existing ? 'Guardar' : 'Crear'}</button>
+    </div>
+  `;
+  modal.classList.add('active');
+}
+
+function saveEdge(s, t, isExisting) {
+  const w = parseInt(document.getElementById('ed-w').value);
+  const bidir = document.getElementById('ed-bidir').checked;
+  if (isExisting) {
+    const e = state.edges.find(x => x.s===s && x.t===t) || state.edges.find(x => x.s===t && x.t===s);
+    if (e) { e.w = w; e.bidir = bidir; }
+  } else {
+    state.edges.push({ s, t, w, bidir });
+  }
+  markDirty();
+  closeModal();
+  renderAll();
+}
+function deleteEdge(s, t) {
+  state.edges = state.edges.filter(e => !((e.s===s && e.t===t) || (e.s===t && e.t===s)));
+  markDirty();
+  closeModal();
+  renderAll();
+  toast('Relación eliminada');
+}
+function closeModal() { document.getElementById('modal').classList.remove('active'); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LIST RENDERERS
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderNodeList() {
+  const c = document.getElementById('node-list');
+  document.getElementById('count-nodes').textContent = state.nodes.length;
+  if (!state.nodes.length) {
+    c.innerHTML = '<div class="empty-state" style="padding:20px 6px; font-size:11px;">Sin nodos aún. Crea uno con el botón de arriba.</div>';
+    return;
+  }
+  c.innerHTML = state.nodes.map(n => {
+    const dim = DIM_BY_KEY[n.dim] || DIMS[0];
+    const sel = state.selectedNodeId === n.id ? 'selected' : '';
+    const procTag = n.process ? `<span class="proc-tag">${LEVEL_BY_KEY[n.process].short}</span>` : '';
+    return `<div class="node-item ${sel}" onclick="selectNode(${n.id})">
+      <div class="dot" style="background:${dim.color}"></div>
+      <div class="lbl">${n.label.replace(/\n/g, ' ')}</div>
+      ${procTag}
+      ${n.central ? '<span class="star">★</span>' : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderEdgeList() {
+  const c = document.getElementById('edge-list');
+  document.getElementById('count-edges').textContent = state.edges.length;
+  if (!state.edges.length) {
+    c.innerHTML = '<div class="empty-state" style="padding:14px 6px; font-size:10px;">Sin relaciones.</div>';
+    return;
+  }
+  c.innerHTML = state.edges.map(e => {
+    const sn = state.nodes.find(n => n.id === e.s);
+    const tn = state.nodes.find(n => n.id === e.t);
+    if (!sn || !tn) return '';
+    const arrow = e.bidir ? '⇌' : '→';
+    const cls = `edge-item ${e.bidir ? 'bidir' : ''} ${e.w === 1 ? 'weak' : ''}`;
+    return `<div class="${cls}" onclick="openEdgeEditor(${e.s}, ${e.t}, state.edges.find(x=>x.s===${e.s}&&x.t===${e.t}))">
+      <div class="ed-source">${sn.label.split('\\n')[0]}</div>
+      <div class="ed-arrow">${arrow}</div>
+      <div class="ed-target">${tn.label.split('\\n')[0]}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectNode(id) {
+  state.selectedNodeId = id;
+  const n = state.nodes.find(x => x.id === id);
+  if (n) showNodeDetail(n);
+  renderNodeList();
+  drawNet();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CANVAS — NODOS RECTANGULARES
+// ═══════════════════════════════════════════════════════════════════════════
+
+const canvas = document.getElementById('net');
+const ctx = canvas.getContext('2d');
+let W, H;
+let dragging = null, dragOff = { x:0, y:0 };
+let panX = 0, panY = 0, panning = false, panStart = {x:0,y:0,mx:0,my:0};
+
+function resizeCanvas() {
+  const wrap = document.getElementById('dafne-canvas-wrap');
+  W = wrap.clientWidth; H = wrap.clientHeight;
+  canvas.width = W; canvas.height = H;
+}
+
+function nodeSize(n) {
+  const lines = (n.label || '').split('\n').length;
+  const w = n.central ? 158 : 128;
+  const h = n.central ? Math.max(58, 26 + lines * 17) : Math.max(44, 22 + lines * 15);
+  return { w, h };
+}
+function nodePos(n) { return { x: n.xp * W, y: n.yp * H }; }
+
+function lighten(hex, amt) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.round(r+(255-r)*amt)},${Math.round(g+(255-g)*amt)},${Math.round(b+(255-b)*amt)})`;
+}
+function darken(hex, amt) {
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  return `rgb(${Math.round(r*(1-amt))},${Math.round(g*(1-amt))},${Math.round(b*(1-amt))})`;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Intersección de un rayo (desde el centro de un rect, en dirección angle) con su borde
+function rectExit(cx, cy, w, h, angle) {
+  const hw = w / 2, hh = h / 2;
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const tx = Math.abs(dx) < 1e-9 ? Infinity : hw / Math.abs(dx);
+  const ty = Math.abs(dy) < 1e-9 ? Infinity : hh / Math.abs(dy);
+  const t = Math.min(tx, ty);
+  return { x: cx + dx * t, y: cy + dy * t };
+}
+
+function drawNet() {
+  if (!W) resizeCanvas();
+  ctx.clearRect(0, 0, W, H);
+  // Grid
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.04)'; ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(panX, panY);
+  state.edges.forEach(drawEdge);
+  state.nodes.forEach(drawNode);
+  ctx.restore();
+}
+
+function drawEdge(e) {
+  const src = state.nodes.find(n => n.id === e.s);
+  const tgt = state.nodes.find(n => n.id === e.t);
+  if (!src || !tgt) return;
+  const ps = nodePos(src), pt = nodePos(tgt);
+  const ss = nodeSize(src), ts = nodeSize(tgt);
+  const dx = pt.x - ps.x, dy = pt.y - ps.y;
+  const len = Math.sqrt(dx*dx + dy*dy);
+  if (len < 1) return;
+  const nx = -dy/len, ny = dx/len;
+  const off = e.bidir ? 5 : 0;
+  const x1 = ps.x + nx*off, y1 = ps.y + ny*off;
+  const x2 = pt.x + nx*off, y2 = pt.y + ny*off;
+  const angle = Math.atan2(y2-y1, x2-x1);
+
+  const srcExit = rectExit(x1, y1, ss.w, ss.h, angle);
+  const tgtEntry = rectExit(x2, y2, ts.w, ts.h, angle + Math.PI);
+  // shorten target by ~6px for arrow head
+  const ex2 = tgtEntry.x - Math.cos(angle) * 6;
+  const ey2 = tgtEntry.y - Math.sin(angle) * 6;
+
+  const inMainCycle = isEdgeInMainCycle(e);
+  const color = e.bidir ? '#C4A882' : e.w === 3 ? '#2D5A3D' : e.w === 2 ? '#7aab8a' : '#b5cdb9';
+  const lw = e.w === 3 ? 2.5 : e.w === 2 ? 1.8 : 1;
+
+  ctx.save();
+  if (inMainCycle) {
+    // Halo glow for main cycle edges
+    ctx.strokeStyle = '#C4A882';
+    ctx.lineWidth = lw + 4;
+    ctx.globalAlpha = 0.25;
+    if (e.w === 1) ctx.setLineDash([5,4]); else ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(srcExit.x, srcExit.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+  if (e.w === 1) ctx.setLineDash([5,4]); else ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(srcExit.x, srcExit.y); ctx.lineTo(ex2, ey2); ctx.stroke();
+  ctx.setLineDash([]);
+  drawArrow(ex2, ey2, angle, lw);
+
+  if (e.bidir) {
+    const angle2 = Math.atan2(y1-y2, x1-x2);
+    const tgtExit2 = rectExit(x2, y2, ts.w, ts.h, angle2);
+    const srcEntry2 = rectExit(x1, y1, ss.w, ss.h, angle2 + Math.PI);
+    const ex2b = srcEntry2.x - Math.cos(angle2) * 6;
+    const ey2b = srcEntry2.y - Math.sin(angle2) * 6;
+    ctx.beginPath(); ctx.moveTo(tgtExit2.x, tgtExit2.y); ctx.lineTo(ex2b, ey2b); ctx.stroke();
+    drawArrow(ex2b, ey2b, angle2, lw);
+  }
+  ctx.restore();
+}
+
+function drawArrow(x, y, angle, lw) {
+  const sz = 8 + lw;
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(-sz, -sz*0.45); ctx.lineTo(-sz, sz*0.45);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawNode(n) {
+  const p = nodePos(n), s = nodeSize(n);
+  const dim = DIM_BY_KEY[n.dim] || DIMS[0];
+  const isSel = n.id === state.selectedNodeId;
+  const inCycle = state.mainCycle.includes(n.id);
+  const isConnectingSource = state.connectingFrom === n.id;
+  const x = p.x - s.w/2, y = p.y - s.h/2;
+
+  const fill = n.central ? dim.color : lighten(dim.color, 0.55);
+  const border = n.central ? darken(dim.color, 0.2) : dim.color;
+  const textColor = n.central ? '#fff' : darken(dim.color, 0.5);
+
+  ctx.save();
+  if (isSel || isConnectingSource) {
+    ctx.shadowColor = isConnectingSource ? '#C4A882' : dim.color;
+    ctx.shadowBlur = 14;
+  }
+
+  // Cycle outer dashed halo
+  if (inCycle) {
+    roundRect(ctx, x - 7, y - 7, s.w + 14, s.h + 14, 12);
+    ctx.strokeStyle = '#C4A882'; ctx.lineWidth = 2;
+    ctx.setLineDash([3,3]); ctx.globalAlpha = 0.7; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
+  // Central node soft halo
+  if (n.central) {
+    roundRect(ctx, x - 3, y - 3, s.w + 6, s.h + 6, 10);
+    ctx.strokeStyle = dim.color; ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.3; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  // Main rectangle
+  roundRect(ctx, x, y, s.w, s.h, 7);
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.strokeStyle = isConnectingSource ? '#C4A882' : (isSel ? darken(dim.color, 0.3) : border);
+  ctx.lineWidth = isSel || isConnectingSource ? 2.5 : (n.central ? 2 : 1.4);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  // Process badge top-right (V / S / R / C)
+  if (n.process) {
+    const tag = LEVEL_BY_KEY[n.process].short;
+    const bx = x + s.w - 13, by = y + 3;
+    ctx.beginPath();
+    roundRect(ctx, bx, by, 16, 14, 3);
+    ctx.fillStyle = darken(dim.color, 0.35);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px Arial';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(tag, bx + 8, by + 7);
+  }
+  // Central marker (star) top-left
+  if (n.central) {
+    ctx.fillStyle = '#C4A882';
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText('★', x + 4, y + 2);
+  }
+
+  // Label
+  ctx.fillStyle = textColor;
+  ctx.font = `${n.central ? 'bold ' : ''}${n.central ? 12 : 11}px Arial`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lines = (n.label || '').split('\n');
+  const lh = 14;
+  const totalH = (lines.length - 1) * lh;
+  lines.forEach((line, i) => ctx.fillText(line, p.x, p.y - totalH/2 + i*lh));
+  ctx.restore();
+}
+
+function isEdgeInMainCycle(e) {
+  const c = state.mainCycle;
+  if (c.length < 2) return false;
+  for (let i = 0; i < c.length; i++) {
+    const a = c[i], b = c[(i+1) % c.length];
+    if ((e.s === a && e.t === b) || (e.bidir && e.s === b && e.t === a)) return true;
+  }
+  return false;
+}
+
+function getMouse(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) - panX, y: (e.clientY - rect.top) - panY };
+}
+function hitTest(x, y) {
+  for (let i = state.nodes.length - 1; i >= 0; i--) {
+    const n = state.nodes[i], p = nodePos(n), s = nodeSize(n);
+    if (Math.abs(p.x - x) <= s.w/2 + 4 && Math.abs(p.y - y) <= s.h/2 + 4) return n;
+  }
+  return null;
+}
+
+canvas.addEventListener('mousedown', e => {
+  const m = getMouse(e);
+  const hit = hitTest(m.x, m.y);
+  // En modo conectar: clic en nodo -> conecta; clic en vacío -> cancela
+  if (state.connectingFrom !== null) {
+    if (hit) finishConnecting(hit.id);
+    else { cancelConnecting(); toast('Conexión cancelada'); }
+    return;
+  }
+  if (hit) {
+    dragging = hit;
+    const p = nodePos(hit);
+    dragOff.x = m.x - p.x; dragOff.y = m.y - p.y;
+    canvas.classList.add('dragging-node');
+  } else {
+    panning = true;
+    panStart = { x: panX, y: panY, mx: e.clientX, my: e.clientY };
+    canvas.style.cursor = 'grabbing';
+  }
+});
+canvas.addEventListener('mousemove', e => {
+  if (dragging) {
+    const m = getMouse(e);
+    dragging.xp = Math.max(0.04, Math.min(0.96, (m.x - dragOff.x) / W));
+    dragging.yp = Math.max(0.06, Math.min(0.94, (m.y - dragOff.y) / H));
+    markDirty();
+    drawNet();
+  } else if (panning) {
+    panX = panStart.x + (e.clientX - panStart.mx);
+    panY = panStart.y + (e.clientY - panStart.my);
+    drawNet();
+  }
+});
+canvas.addEventListener('mouseup', () => {
+  if (dragging) { canvas.classList.remove('dragging-node'); dragging = null; }
+  panning = false;
+  canvas.style.cursor = state.connectingFrom !== null ? 'crosshair' : 'grab';
+});
+canvas.addEventListener('mouseleave', () => {
+  dragging = null; panning = false;
+  canvas.classList.remove('dragging-node');
+});
+canvas.addEventListener('click', e => {
+  if (dragging || panning) return;
+  if (state.connectingFrom !== null) return; // ya manejado en mousedown
+  const m = getMouse(e);
+  const hit = hitTest(m.x, m.y);
+  if (hit) selectNode(hit.id);
+});
+window.addEventListener('resize', () => {
+  if (document.getElementById('view-dafne').classList.contains('active')) {
+    resizeCanvas(); drawNet();
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EEMM TABLE — con nodos integrados
+// ═══════════════════════════════════════════════════════════════════════════
+
+function renderEEMM() {
+  const body = document.getElementById('eemm-body');
+  body.innerHTML = DIMS.map(d => `
+    <tr>
+      <th class="row-header">
+        <div class="dim-chip">
+          <span class="dot" style="background:${d.color};"></span>
+          ${d.label}
+        </div>
+      </th>
+      ${LEVELS.map(l => {
+        const nodesInCell = state.nodes.filter(n => n.dim === d.key && n.process === l.key);
+        const chips = nodesInCell.map(n => `
+          <span class="eemm-node-chip" style="border-color:${d.color}; color:${darken(d.color, 0.3)};" onclick="goToNode(${n.id})" title="${(n.desc||'').replace(/"/g,'&quot;')}">
+            ${n.central ? '<span class="star">★</span>' : ''}
+            ${n.label.replace(/\n/g, ' ')}
+          </span>
+        `).join('');
+        return `<td class="eemm-cell">
+          <div class="eemm-cell-nodes">${chips || '<span style="font-size:9px; color:#bbb; font-style:italic;">sin nodos asignados</span>'}</div>
+          <textarea data-key="${d.key}_${l.key}" placeholder="Notas adicionales..."
+            oninput="state.eemm[this.dataset.key] = this.value; markDirty();">${state.eemm[`${d.key}_${l.key}`] || ''}</textarea>
+        </td>`;
+      }).join('')}
+    </tr>
+  `).join('');
+}
+
+function goToNode(id) {
+  state.selectedNodeId = id;
+  switchTab('dafne');
+  const n = state.nodes.find(x => x.id === id);
+  if (n) { showNodeDetail(n); renderNodeList(); drawNet(); }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KERNELS VIEW
+// ═══════════════════════════════════════════════════════════════════════════
+
+let kernelFilter = 'all';
+function renderKernelsLibrary() {
+  document.getElementById('kernels-filters').innerHTML = `
+    <button class="kfilter ${kernelFilter==='all'?'active':''}" onclick="kernelFilter='all'; renderKernelsLibrary()">Todas las dimensiones</button>
+    ${DIMS.map(d => `<button class="kfilter ${kernelFilter===d.key?'active':''}" onclick="kernelFilter='${d.key}'; renderKernelsLibrary()" style="${kernelFilter===d.key?`background:${d.color}; border-color:${d.color};`:''}">${d.label}</button>`).join('')}
+  `;
+  const grid = document.getElementById('kernels-grid');
+  const dimsToShow = kernelFilter === 'all' ? DIMS : DIMS.filter(d => d.key === kernelFilter);
+  grid.innerHTML = dimsToShow.map(d => {
+    const list = KERNELS[d.key] || [];
+    return `<div class="kgroup">
+      <div class="kgroup-header" style="border-color:${d.color};">
+        <span style="background:${d.color}; width:12px; height:12px; border-radius:50%; display:inline-block;"></span>
+        <h3 style="color:${d.color};">${d.label}</h3>
+        <span style="font-size:10px; color:#888; margin-left:auto;">${list.length} kernels</span>
+      </div>
+      <div class="kgrid">
+        ${list.map(k => `<div class="kcard"><div class="kn">${k.name}</div><div class="kd">${k.desc}</div></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CYCLES
+// ═══════════════════════════════════════════════════════════════════════════
+
+function detectCycles() {
+  const adj = {};
+  state.nodes.forEach(n => adj[n.id] = []);
+  state.edges.forEach(e => {
+    if (adj[e.s]) adj[e.s].push(e.t);
+    if (e.bidir && adj[e.t]) adj[e.t].push(e.s);
+  });
+  const cycles = [];
+  const seen = new Set();
+  function dfs(start, current, path) {
+    if (path.length > 8) return;
+    const nbrs = adj[current] || [];
+    for (const next of nbrs) {
+      if (next === start && path.length >= 2) {
+        const norm = normalizeCycle([...path]);
+        const key = norm.join('-');
+        if (!seen.has(key)) { seen.add(key); cycles.push(norm); }
+      } else if (!path.includes(next)) {
+        dfs(start, next, [...path, next]);
+      }
+    }
+  }
+  state.nodes.forEach(n => dfs(n.id, n.id, [n.id]));
+  cycles.sort((a, b) => {
+    const ca = a.filter(id => state.nodes.find(n => n.id === id)?.central).length;
+    const cb = b.filter(id => state.nodes.find(n => n.id === id)?.central).length;
+    if (cb !== ca) return cb - ca;
+    return a.length - b.length;
+  });
+  state.detectedCycles = cycles.slice(0, 30);
+}
+function normalizeCycle(cycle) {
+  const minIdx = cycle.indexOf(Math.min(...cycle));
+  return [...cycle.slice(minIdx), ...cycle.slice(0, minIdx)];
+}
+function renderCycles() {
+  const c = document.getElementById('cycles-list');
+  if (!state.detectedCycles.length) {
+    c.innerHTML = '<div class="empty-state">No se detectaron bucles. Necesitas al menos dos relaciones formando un ciclo (o una relación bidireccional).</div>';
+    return;
+  }
+  c.innerHTML = state.detectedCycles.map((cycle, idx) => {
+    const isMain = state.mainCycle.length === cycle.length &&
+                   state.mainCycle.every(id => cycle.includes(id));
+    const path = cycle.map(id => {
+      const n = state.nodes.find(x => x.id === id);
+      const dim = n ? DIM_BY_KEY[n.dim] : null;
+      return `<span class="node-chip" style="border-color:${dim?dim.color:'#ddd'}; color:${dim?dim.color:'#666'};">${n ? n.label.replace(/\n/g, ' ') : '?'}</span>`;
+    }).join('<span class="arrow">→</span>');
+    const centralCount = cycle.filter(id => state.nodes.find(n => n.id === id)?.central).length;
+    return `<div class="cycle-card ${isMain ? 'main' : ''}">
+      <div style="flex:1;">
+        <div class="cycle-meta">Bucle ${idx+1} · ${cycle.length} nodos · ${centralCount} centrales</div>
+        <div class="cycle-path">${path}<span class="arrow">↺</span></div>
+      </div>
+      <button class="btn small ${isMain ? 'danger' : 'secondary'}" onclick="${isMain ? 'unsetMainCycle()' : `setMainCycle([${cycle.join(',')}])`}">
+        ${isMain ? 'Quitar' : 'Marcar como principal'}
+      </button>
+    </div>`;
+  }).join('');
+}
+function setMainCycle(ids) { state.mainCycle = ids; markDirty(); renderCycles(); toast('Ciclo principal marcado'); }
+function unsetMainCycle() { state.mainCycle = []; markDirty(); renderCycles(); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PLAN DE TRATAMIENTO
+// ═══════════════════════════════════════════════════════════════════════════
+
+function getPlanNodes() {
+  // Nodos del bucle principal + nodos centrales sueltos (sin duplicar)
+  const cycleSet = new Set(state.mainCycle);
+  const ids = [...state.mainCycle];
+  state.nodes.forEach(n => {
+    if (n.central && !cycleSet.has(n.id)) ids.push(n.id);
+  });
+  return ids.map(id => state.nodes.find(n => n.id === id)).filter(Boolean);
+}
+
+function escapeHTML(s) {
+  if (s == null) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function renderPlan() {
+  // Recalcula bucles por si cambió la red desde la última visita
+  detectCycles();
+
+  const paper = document.getElementById('plan-paper');
+  const info = document.getElementById('plan-info');
+
+  const planNodes = getPlanNodes();
+  const hasMain = state.mainCycle.length >= 2;
+  info.textContent = `${planNodes.length} nodo(s) en el plan · ${hasMain ? state.mainCycle.length + ' en bucle principal' : 'sin bucle principal'}`;
+
+  if (planNodes.length === 0) {
+    paper.innerHTML = renderPlanHeader() + `
+      <div class="empty-warning">
+        <strong>No hay nodos para incluir en el plan.</strong><br><br>
+        El plan se construye con: <em>los nodos del bucle principal marcado</em> + <em>los nodos marcados como centrales</em>.
+        <br><br>
+        Marca al menos un nodo como central en DAFNE, o marca un bucle principal en la pestaña Bucles.
+      </div>`;
+    return;
+  }
+
+  let html = renderPlanHeader();
+
+  // Sección 1: Paciente
+  html += renderPlanPatient();
+
+  // Sección 2: Bucle principal
+  if (hasMain) html += renderPlanCycle();
+
+  // Sección 3: Nodos del plan (centrales + bucle)
+  html += `<section>
+    <h2 class="section-title">Nodos de intervención</h2>
+    ${planNodes.map(n => renderPlanNode(n, hasMain)).join('')}
+  </section>`;
+
+  // Footer
+  html += `<div class="plan-footer">
+    DAFNE · CACTUS Psicoterapia · Plan de tratamiento generado el ${new Date().toLocaleDateString('es-EC', { year:'numeric', month:'long', day:'numeric' })}
+  </div>`;
+
+  paper.innerHTML = html;
+}
+
+function renderPlanHeader() {
+  const p = state.patient;
+  const date = new Date().toLocaleDateString('es-EC', { year:'numeric', month:'long', day:'numeric' });
+  return `<div class="plan-header">
+    <div class="plan-header-left">
+      <h1>Plan de Tratamiento — PBT</h1>
+      <div class="subtitle">Formulación basada en procesos · CACTUS Psicoterapia</div>
+    </div>
+    <div class="plan-header-right">
+      <strong>Paciente:</strong> ${escapeHTML(p.name) || '—'}<br>
+      <strong>Terapeuta:</strong> ${escapeHTML(p.therapist) || '—'}<br>
+      <strong>Fecha:</strong> ${date}
+    </div>
+  </div>`;
+}
+
+function renderPlanPatient() {
+  const p = state.patient;
+  return `<section>
+    <h2 class="section-title">1. Datos del caso</h2>
+    <div class="patient-card">
+      <dl>
+        <dt>Nombre</dt><dd>${escapeHTML(p.name) || '—'}</dd>
+        <dt>Edad</dt><dd>${escapeHTML(p.age) || '—'}</dd>
+        <dt>Modalidad</dt><dd>${escapeHTML(p.modality) || '—'}</dd>
+        <dt>Terapeuta</dt><dd>${escapeHTML(p.therapist) || '—'}</dd>
+      </dl>
+      ${p.reason ? `<div class="notes-block"><strong>Motivo de consulta:</strong><br>${escapeHTML(p.reason).replace(/\n/g,'<br>')}</div>` : ''}
+      ${p.notes ? `<div class="notes-block"><strong>Notas clínicas / Historia:</strong><br>${escapeHTML(p.notes).replace(/\n/g,'<br>')}</div>` : ''}
+    </div>
+  </section>`;
+}
+
+function renderPlanCycle() {
+  const cycleNodes = state.mainCycle.map(id => state.nodes.find(n => n.id === id)).filter(Boolean);
+  if (cycleNodes.length < 2) return '';
+
+  // Lista ordenada con flechas
+  const stepsList = cycleNodes.map((n, idx) => {
+    const dim = DIM_BY_KEY[n.dim] || DIMS[0];
+    const safe = escapeHTML(n.label.replace(/\n/g, ' '));
+    return `<div class="step">
+      <span class="step-num">${idx+1}</span>
+      <span style="color:${dim.color}; font-weight:600;">${safe}</span>
+      ${n.central ? '<span style="color:#C4A882; font-size:11px;">★</span>' : ''}
+      ${idx < cycleNodes.length - 1 ? '<span class="step-arrow">→</span>' : '<span class="step-arrow">↺</span>'}
+    </div>`;
+  }).join('');
+
+  const diagramSVG = renderCycleDiagramSVG(cycleNodes);
+
+  return `<section>
+    <h2 class="section-title">2. Bucle principal mantenedor</h2>
+    <div class="cycle-block">
+      <div style="font-size:11px; color:#444; margin-bottom:6px;">
+        Ciclo identificado como mantenedor central del cuadro. La intervención se organiza
+        alrededor de la ruptura o modificación de este bucle.
+      </div>
+      <div class="cycle-diagram-wrap">${diagramSVG}</div>
+      <h3 class="subsection-title" style="margin-top:8px; font-size:12px;">Secuencia funcional</h3>
+      <div class="cycle-steps">${stepsList}</div>
+    </div>
+  </section>`;
+}
+
+function renderCycleDiagramSVG(cycleNodes) {
+  const n = cycleNodes.length;
+  if (n < 2) return '';
+  // Layout circular
+  const cx = 350, cy = 150, rx = 260, ry = 110;
+  const positions = cycleNodes.map((node, i) => {
+    const angle = -Math.PI/2 + (i / n) * Math.PI * 2;
+    return { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry, node };
+  });
+
+  // Aristas entre consecutivos (cerrando el ciclo)
+  const boxW = 110, boxH = 38;
+  let edges = '';
+  positions.forEach((p, i) => {
+    const next = positions[(i+1) % n];
+    // Punto de salida y llegada en los bordes (aproximación elíptica simple)
+    const dx = next.x - p.x, dy = next.y - p.y;
+    const len = Math.sqrt(dx*dx+dy*dy);
+    if (len < 1) return;
+    const ux = dx/len, uy = dy/len;
+    // Aproximamos exit del rectángulo:
+    const tx = Math.abs(ux) < 1e-9 ? Infinity : (boxW/2) / Math.abs(ux);
+    const ty = Math.abs(uy) < 1e-9 ? Infinity : (boxH/2) / Math.abs(uy);
+    const t = Math.min(tx, ty);
+    const x1 = p.x + ux * t, y1 = p.y + uy * t;
+    const x2 = next.x - ux * (t + 6), y2 = next.y - uy * (t + 6);
+    const angle = Math.atan2(y2-y1, x2-x1);
+    const sz = 8;
+    const ax1 = x2 - Math.cos(angle)*sz + Math.sin(angle)*sz*0.5;
+    const ay1 = y2 - Math.sin(angle)*sz - Math.cos(angle)*sz*0.5;
+    const ax2 = x2 - Math.cos(angle)*sz - Math.sin(angle)*sz*0.5;
+    const ay2 = y2 - Math.sin(angle)*sz + Math.cos(angle)*sz*0.5;
+    edges += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#C4A882" stroke-width="2"/>`;
+    edges += `<polygon points="${x2},${y2} ${ax1},${ay1} ${ax2},${ay2}" fill="#C4A882"/>`;
+  });
+
+  // Boxes
+  let boxes = '';
+  positions.forEach((p, i) => {
+    const dim = DIM_BY_KEY[p.node.dim] || DIMS[0];
+    const safe = escapeHTML(p.node.label.replace(/\n/g, ' '));
+    const truncated = safe.length > 22 ? safe.slice(0, 20) + '…' : safe;
+    boxes += `<g>
+      <rect x="${p.x - boxW/2}" y="${p.y - boxH/2}" width="${boxW}" height="${boxH}" rx="5" ry="5"
+        fill="${p.node.central ? dim.color : '#fff'}" stroke="${dim.color}" stroke-width="${p.node.central ? 2 : 1.5}"/>
+      <text x="${p.x}" y="${p.y + 4}" text-anchor="middle" font-family="Arial" font-size="11" font-weight="${p.node.central?'700':'500'}"
+        fill="${p.node.central ? '#fff' : dim.color}">${truncated}</text>
+      ${p.node.central ? `<text x="${p.x - boxW/2 + 6}" y="${p.y - boxH/2 + 11}" font-size="10" fill="#C4A882" font-weight="bold">★</text>` : ''}
+    </g>`;
+  });
+
+  return `<svg viewBox="0 0 700 300" width="100%" preserveAspectRatio="xMidYMid meet">${edges}${boxes}</svg>`;
+}
+
+function renderPlanNode(n, hasMain) {
+  const dim = DIM_BY_KEY[n.dim] || DIMS[0];
+  const inCycle = hasMain && state.mainCycle.includes(n.id);
+  const safeLabel = escapeHTML(n.label.replace(/\n/g, ' '));
+  const procLabel = n.process ? LEVEL_BY_KEY[n.process].label : '';
+
+  // V/S/R/C matrix para este nodo:
+  // - Cell del proceso asignado al nodo: la descripción + función del nodo + notas EEMM
+  // - Otras 3 celdas: solo notas EEMM de la misma dimensión
+  const vsrcCells = LEVELS.map(l => {
+    const isNodeProcess = n.process === l.key;
+    const eemmNote = state.eemm[`${n.dim}_${l.key}`] || '';
+    let body = '';
+    if (isNodeProcess) {
+      if (n.desc) body += `<div>${escapeHTML(n.desc).replace(/\n/g,'<br>')}</div>`;
+      if (n.fn) body += `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ddd; font-style:italic; color:#555;">${escapeHTML(n.fn).replace(/\n/g,'<br>')}</div>`;
+      if (eemmNote) body += `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ddd;">${escapeHTML(eemmNote).replace(/\n/g,'<br>')}</div>`;
+      if (!body) body = '<span class="vsrc-empty">Sin contenido.</span>';
+    } else {
+      if (eemmNote) body = escapeHTML(eemmNote).replace(/\n/g,'<br>');
+      else body = '<span class="vsrc-empty">Sin notas en la celda EEMM correspondiente.</span>';
+    }
+    return `<div class="vsrc-cell ${isNodeProcess ? 'has-node' : ''}">
+      <div class="vsrc-label">
+        <span>${l.label}</span>
+        ${isNodeProcess ? '<span class="vsrc-tag">Nodo</span>' : ''}
+      </div>
+      <div class="vsrc-text">${body}</div>
+    </div>`;
+  }).join('');
+
+  // Kernels con protocolos editables
+  const kernelsHTML = (n.kernels || []).length ? `
+    <div class="kernels-section">
+      <h3 class="subsection-title" style="font-size:12px; margin-bottom:8px;">Kernels e intervenciones</h3>
+      ${n.kernels.map(kname => renderKernelInPlan(n.id, kname, dim)).join('')}
+    </div>` : `<div class="kernels-section">
+      <h3 class="subsection-title" style="font-size:12px; margin-bottom:8px;">Kernels e intervenciones</h3>
+      <div class="vsrc-empty" style="padding:8px;">No hay kernels seleccionados para este nodo. Asígnalos en DAFNE.</div>
+    </div>`;
+
+  return `<div class="node-block">
+    <h4 class="node-title">
+      ${n.central ? '<span style="color:#C4A882;">★</span>' : ''}
+      ${safeLabel}
+      <span class="dim-pill">${dim.label}</span>
+      ${procLabel ? `<span class="badge">${procLabel}</span>` : ''}
+      ${inCycle ? '<span class="badge" style="background:#C4A882; color:#2D5A3D;">En bucle</span>' : ''}
+    </h4>
+    <div class="node-body">
+      ${n.desc ? `<div class="node-desc"><strong>Descripción clínica:</strong> ${escapeHTML(n.desc).replace(/\n/g,'<br>')}</div>` : ''}
+      ${n.fn ? `<div class="node-function"><strong>Función en la red:</strong> ${escapeHTML(n.fn).replace(/\n/g,'<br>')}</div>` : ''}
+
+      <h3 class="subsection-title" style="font-size:12px;">Matriz V/S/R/C — ${escapeHTML(dim.label)}</h3>
+      <div class="vsrc-grid">${vsrcCells}</div>
+
+      ${kernelsHTML}
+    </div>
+  </div>`;
+}
+
+function renderKernelInPlan(nodeId, kname, dim) {
+  const protoKey = `${nodeId}__${kname}`;
+  const customProto = state.caseProtocols[protoKey];
+  const baseProto = KERNEL_PROTOCOLS[kname];
+  const proto = customProto !== undefined ? customProto : (baseProto || '');
+
+  // descripción del kernel
+  let kdesc = '';
+  Object.values(KERNELS).forEach(arr => {
+    const found = arr.find(k => k.name === kname);
+    if (found) kdesc = found.desc;
+  });
+
+  const hasBase = !!baseProto;
+  const isCustom = customProto !== undefined;
+
+  return `<div class="kernel-item" data-proto-key="${protoKey}">
+    <div class="kn">${escapeHTML(kname)}</div>
+    ${kdesc ? `<div class="kd">${escapeHTML(kdesc)}</div>` : ''}
+    <textarea
+      placeholder="${hasBase ? 'Editar protocolo base...' : 'Escribir protocolo paso a paso para este kernel (no hay base genérica disponible aún)...'}"
+      oninput="state.caseProtocols['${protoKey.replace(/'/g, "\\'")}'] = this.value; markDirty(); updateProtocolButtons('${protoKey.replace(/'/g, "\\'")}');"
+    >${escapeHTML(proto)}</textarea>
+    <div class="kproto-actions">
+      ${hasBase ? `<button class="ksmall" onclick="loadBaseProtocol('${protoKey.replace(/'/g, "\\'")}', '${kname.replace(/'/g, "\\'")}')">Cargar base</button>` : ''}
+      ${isCustom ? `<button class="ksmall" onclick="resetProtocol('${protoKey.replace(/'/g, "\\'")}')">Quitar personalización</button>` : ''}
+      <span style="font-size:9px; color:#888; margin-left:auto; align-self:center;">
+        ${isCustom ? '✎ Personalizado para este caso' : (hasBase ? 'Protocolo base genérico' : 'Sin protocolo base')}
+      </span>
+    </div>
+  </div>`;
+}
+
+function loadBaseProtocol(protoKey, kname) {
+  const base = KERNEL_PROTOCOLS[kname];
+  if (!base) return;
+  state.caseProtocols[protoKey] = base;
+  markDirty();
+  renderPlan();
+  toast('Protocolo base cargado');
+}
+
+function resetProtocol(protoKey) {
+  delete state.caseProtocols[protoKey];
+  markDirty();
+  renderPlan();
+  toast('Personalización eliminada');
+}
+
+function updateProtocolButtons(protoKey) {
+  // visual feedback ligero sin re-render completo (que perdería el foco)
+  const item = document.querySelector(`[data-proto-key="${protoKey}"]`);
+  if (!item) return;
+  const span = item.querySelector('.kproto-actions span');
+  if (span) span.innerHTML = '✎ Personalizado para este caso';
+}
+
+function rebuildPlan() {
+  detectCycles();
+  renderPlan();
+  toast('Plan regenerado');
+}
+
+function generateAllProtocols() {
+  const planNodes = getPlanNodes();
+  let count = 0;
+  planNodes.forEach(n => {
+    (n.kernels || []).forEach(kname => {
+      const protoKey = `${n.id}__${kname}`;
+      if (state.caseProtocols[protoKey] === undefined && KERNEL_PROTOCOLS[kname]) {
+        state.caseProtocols[protoKey] = KERNEL_PROTOCOLS[kname];
+        count++;
+      }
+    });
+  });
+  if (count) markDirty();
+  renderPlan();
+  toast(count ? `${count} protocolos base cargados` : 'No hay protocolos faltantes que cargar');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// IO — File System Access API (con fallback a download)
+// ═══════════════════════════════════════════════════════════════════════════
+
+const FS_SUPPORTED = ('showOpenFilePicker' in window && 'showSaveFilePicker' in window);
+
+function buildCaseJSON() {
+  const data = {
+    version: '3.0', app: 'DAFNE',
+    exported_at: new Date().toISOString(),
+    patient: state.patient,
+    nodes: state.nodes,
+    edges: state.edges,
+    mainCycle: state.mainCycle,
+    eemm: state.eemm,
+    caseProtocols: state.caseProtocols,
+  };
+  return JSON.stringify(data, null, 2);
+}
+
+function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
+  const data = JSON.parse(jsonStr);
+  if (!data.patient || !data.nodes) throw new Error('Formato no reconocido (falta patient/nodes).');
+  state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'', ...data.patient };
+  state.nodes = (data.nodes || []).map(n => ({ process: '', kernels: [], ...n }));
+  state.edges = data.edges || [];
+  state.mainCycle = data.mainCycle || [];
+  initEEMM();
+  state.eemm = { ...state.eemm, ...(data.eemm || {}) };
+  state.caseProtocols = data.caseProtocols || {};
+  state.nextNodeId = Math.max(0, ...state.nodes.map(n => n.id)) + 1;
+  state.selectedNodeId = null;
+  state.detectedCycles = [];
+  state.fileHandle = fileHandle || null;
+  state.fileName = fileName || null;
+  state.dirty = false;
+  syncPatientForm();
+  closeNodeDetail();
+  renderAll();
+  if (document.getElementById('view-eemm').classList.contains('active')) renderEEMM();
+  if (document.getElementById('view-plan').classList.contains('active')) renderPlan();
+}
+
+async function openCaseFile() {
+  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Descartar y abrir otro caso?')) return;
+
+  if (FS_SUPPORTED) {
+    try {
+      const [fileHandle] = await window.showOpenFilePicker({
+        types: [{
+          description: 'Caso DAFNE',
+          accept: { 'application/json': ['.dafne', '.json'] }
+        }],
+      });
+      const file = await fileHandle.getFile();
+      const text = await file.text();
+      loadCaseFromJSON(text, file.name, fileHandle);
+      toast('Caso abierto: ' + file.name);
+    } catch (err) {
+      if (err.name !== 'AbortError') alert('Error al abrir: ' + err.message);
+    }
+  } else {
+    // Fallback: usar input file oculto
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.dafne,.json,application/json';
+    input.onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        loadCaseFromJSON(text, file.name, null);
+        toast('Caso abierto: ' + file.name);
+      } catch (err) { alert('Error al abrir: ' + err.message); }
+    };
+    input.click();
+  }
+}
+
+async function saveCase() {
+  // Si no hay archivo vinculado, comportarse como "Guardar como"
+  if (!state.fileHandle) return saveCaseAs();
+
+  if (FS_SUPPORTED) {
+    try {
+      const writable = await state.fileHandle.createWritable();
+      await writable.write(buildCaseJSON());
+      await writable.close();
+      state.dirty = false;
+      updatePatientQuick();
+      toast('Guardado · ' + state.fileName);
+    } catch (err) {
+      alert('Error al guardar: ' + err.message);
+    }
+  }
+}
+
+async function saveCaseAs() {
+  const suggestedName = (state.patient.name || 'caso')
+    .replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase() + '.dafne';
+
+  if (FS_SUPPORTED) {
+    try {
+      const fileHandle = await window.showSaveFilePicker({
+        suggestedName,
+        types: [{
+          description: 'Caso DAFNE',
+          accept: { 'application/json': ['.dafne'] }
+        }],
+      });
+      const writable = await fileHandle.createWritable();
+      await writable.write(buildCaseJSON());
+      await writable.close();
+      state.fileHandle = fileHandle;
+      state.fileName = fileHandle.name;
+      state.dirty = false;
+      updatePatientQuick();
+      toast('Guardado · ' + state.fileName);
+    } catch (err) {
+      if (err.name !== 'AbortError') alert('Error al guardar: ' + err.message);
+    }
+  } else {
+    // Fallback: download tradicional
+    const blob = new Blob([buildCaseJSON()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = suggestedName;
+    a.click();
+    URL.revokeObjectURL(url);
+    state.fileName = suggestedName;
+    state.dirty = false;
+    updatePatientQuick();
+    toast('Descargado · ' + suggestedName);
+  }
+}
+
+function newCase() {
+  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Descartar y empezar un nuevo caso?')) return;
+  state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'' };
+  state.nodes = []; state.edges = []; state.mainCycle = [];
+  state.detectedCycles = []; state.selectedNodeId = null; state.nextNodeId = 1;
+  state.caseProtocols = {};
+  state.fileHandle = null; state.fileName = null; state.dirty = false;
+  initEEMM();
+  syncPatientForm();
+  renderAll();
+  switchTab('patient');
+  toast('Nuevo caso');
+}
+
+// Atajos de teclado
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+  // Ctrl/Cmd+S
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (e.shiftKey) saveCaseAs(); else saveCase();
+    return;
+  }
+  // Ctrl/Cmd+O
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    openCaseFile();
+    return;
+  }
+  // Ctrl/Cmd+N (solo si no escribiendo, para evitar abrir nueva ventana del browser por accidente — aunque no se puede prevenir Ctrl+N en todos los browsers)
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !isTyping) {
+    // No siempre se puede prevenir, pero intentamos
+    if (e.preventDefault) e.preventDefault();
+    newCase();
+    return;
+  }
+});
+
+// Avisar si hay cambios sin guardar al cerrar
+window.addEventListener('beforeunload', e => {
+  if (state.dirty) {
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('visible');
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => t.classList.remove('visible'), 2200);
+}
+
+function renderAll() {
+  renderNodeList();
+  renderEdgeList();
+  drawNet();
+  if (state.selectedNodeId) {
+    const n = state.nodes.find(x => x.id === state.selectedNodeId);
+    if (n) showNodeDetail(n); else closeNodeDetail();
+  }
+}
+
+// Initial render
+setTimeout(() => {
+  resizeCanvas();
+  drawNet();
+  renderNodeList();
+  renderEdgeList();
+  renderEEMM();
+  renderKernelsLibrary();
+  updatePatientQuick();
+  // Show banner if File System Access API not supported
+  if (!FS_SUPPORTED) {
+    const banner = document.getElementById('fs-support-banner');
+    if (banner) banner.style.display = 'block';
+  }
+}, 100);
+
+</script>
+</body>
+</html>

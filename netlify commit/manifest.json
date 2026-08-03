@@ -1,0 +1,16 @@
+{
+  "name": "DAFNE — EJE Procesos de Cambio Humano",
+  "short_name": "DAFNE",
+  "description": "Formulación clínica basada en procesos · Método EJE (Entramado Jerárquico Evolutivo)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F1EAE1",
+  "theme_color": "#4A5C52",
+  "orientation": "any",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
