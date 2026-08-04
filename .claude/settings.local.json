@@ -4,7 +4,18 @@
       "Bash(git init *)",
       "Bash(git config *)",
       "Bash(git add *)",
-      "Bash(git commit -q -m 'Estado inicial de DAFNE v1.0 \\(sw v1.1.7\\) *)"
+      "Bash(git commit -q -m 'Estado inicial de DAFNE v1.0 \\(sw v1.1.7\\) *)",
+      "Bash(awk '{print $2}')",
+      "Bash(unzip -l \"netlify commit.zip\")",
+      "Bash(grep -on 'sk-ant-[A-Za-z0-9_-]\\\\{10,\\\\}' index.html)",
+      "Skill(claude-api)",
+      "Skill(claude-api:*)",
+      "Bash(node --check app.js)",
+      "Bash(unzip -l \"/Users/davidlandazuri/Library/CloudStorage/GoogleDrive-davidlandazuri@gmail.com/Mi unidad/Psicoterapia/EJE-HUMANO/Software/Dafne/netlify commit.zip\")",
+      "Bash(git checkout *)",
+      "Bash(git commit *)",
+      "Bash(git merge *)",
+      "Bash(git branch *)"
     ]
   }
 }

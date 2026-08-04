@@ -1,9 +1,16 @@
 // DAFNE — service worker: habilita instalación como app y uso sin conexión.
-// Sube CACHE_VERSION cada vez que publiques cambios importantes en dafne_app_1.0.html
+// Sube CACHE_VERSION cada vez que publiques cambios importantes en index.html
 // para forzar a los clientes a bajar la versión nueva.
-const CACHE_VERSION = 'dafne-v1.1.7'; // v1.1.7: asesoria clinica IA (recomendaciones sin modificar la red)
+const CACHE_VERSION = 'dafne-v1.1.8'; // v1.1.8: arreglo de instalacion del SW + guardado fiable
+
+// Solo archivos que existen realmente en el sitio publicado.
+// OJO: './dafne_app_1.0.html' estaba aquí pero NO se despliega (el sitio sirve
+// index.html), y como cache.addAll() falla entero si un recurso da 404, el
+// service worker nunca llegaba a instalarse: sin modo sin conexión y sin
+// posibilidad de instalar la PWA.
 const APP_SHELL = [
-  './dafne_app_1.0.html',
+  './',
+  './index.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -11,10 +18,18 @@ const APP_SHELL = [
   './icons/apple-touch-icon.png',
 ];
 
+// Precarga tolerante a fallos: si un recurso no está disponible, se omite en
+// vez de abortar toda la instalación.
+async function precache() {
+  const cache = await caches.open(CACHE_VERSION);
+  await Promise.all(APP_SHELL.map(url =>
+    cache.add(new Request(url, { cache: 'reload' }))
+      .catch(err => console.warn('[DAFNE sw] no se pudo precargar', url, err))
+  ));
+}
+
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(precache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -25,19 +40,32 @@ self.addEventListener('activate', event => {
   );
 });
 
+// Solo guardamos en caché respuestas correctas y propias del sitio. Antes se
+// cacheaba cualquier cosa, incluido un 404, que luego se servía sin conexión.
+function isCacheable(res) {
+  return res && res.ok && res.type === 'basic';
+}
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // no tocamos peticiones externas
+
+  // Nunca cachear la función de IA: debe ir siempre a la red.
+  if (url.pathname.startsWith('/.netlify/')) return;
+
   const isIcon = url.pathname.includes('/icons/');
 
   if (isIcon) {
     // Íconos: caché primero (no cambian), red de respaldo.
     event.respondWith(
       caches.match(req).then(cached => cached || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+        if (isCacheable(res)) {
+          const copy = res.clone();
+          caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+        }
         return res;
       }))
     );
@@ -50,10 +78,14 @@ self.addEventListener('fetch', event => {
   // de ejemplo regenerado) siguieran sirviéndose en versión vieja.
   event.respondWith(
     fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+      if (isCacheable(res)) {
+        const copy = res.clone();
+        caches.open(CACHE_VERSION).then(cache => cache.put(req, copy));
+      }
       return res;
     }).catch(() => caches.match(req).then(cached => cached ||
-      (req.mode === 'navigate' ? caches.match('./dafne_app_1.0.html') : Response.error())))
+      (req.mode === 'navigate'
+        ? caches.match('./index.html').then(c => c || caches.match('./'))
+        : Response.error())))
   );
 });

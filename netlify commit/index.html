@@ -3151,7 +3151,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       <div style="font-size:10px; color:#888; margin-bottom:12px;" id="ls-badge">—</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn" onclick="openSavedCasesPanel()">📋 Ver casos guardados</button>
-        <button class="btn secondary" onclick="autoSaveToLocalStorage(); toast('Guardado en este dispositivo');">💾 Guardar ahora</button>
+        <button class="btn secondary" onclick="saveCaseNow()">💾 Guardar ahora</button>
         <button class="btn ghost" onclick="newCase()">＋ Nuevo caso</button>
       </div>
       <details style="margin-top:12px;">
@@ -3867,6 +3867,17 @@ const NODE_TYPE_BY_KEY = Object.fromEntries(NODE_TYPES.map(t => [t.key, t]));
 const NODE_ROLE_BY_KEY = Object.fromEntries(NODE_ROLES.map(r => [r.key, r]));
 const EDGE_TYPE_BY_KEY = Object.fromEntries(EDGE_TYPES.map(t => [t.key, t]));
 const MODEL_TEMPLATE_BY_KEY = Object.fromEntries(MODEL_TEMPLATES.map(t => [t.key, t]));
+
+// Normaliza la clave de nivel EEMM (variacion/seleccion/retencion/contexto).
+// Los archivos generados con IA suelen traer la forma acentuada natural en
+// español ("selección", "variación") o con mayúscula; sin esto el nodo perdía
+// su nivel V/S/R/C al cargarse.
+function normalizeProcessKey(raw) {
+  if (!raw) return '';
+  const k = String(raw).trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // quita tildes
+  return LEVEL_BY_KEY[k] ? k : '';
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // BIBLIOTECA DE KERNELS — basada en Learning Process-Based Therapy
@@ -5107,7 +5118,7 @@ function renderNodeList() {
   c.innerHTML = state.nodes.map(n => {
     const dim = DIM_BY_KEY[n.dim] || DIMS[0];
     const sel = state.selectedNodeId === n.id ? 'selected' : '';
-    const procTag = n.process ? `<span class="proc-tag">${LEVEL_BY_KEY[n.process].short}</span>` : '';
+    const procTag = LEVEL_BY_KEY[n.process] ? `<span class="proc-tag">${LEVEL_BY_KEY[n.process].short}</span>` : '';
     const typeTag = n.type ? `<span class="proc-tag" style="background:#777;">${escapeHTML((NODE_TYPE_BY_KEY[n.type] || {}).short || n.type.slice(0,3))}</span>` : '';
     const roleData = n.role ? NODE_ROLE_BY_KEY[n.role] : null;
     const roleTag = roleData && roleData.short ? `<span class="proc-tag" style="background:${roleData.color}; letter-spacing:0;">${roleData.short}</span>` : '';
@@ -5364,7 +5375,7 @@ function drawNode(n) {
   ctx.shadowBlur = 0;
 
   // Process badge top-right (V / S / R / C)
-  if (n.process) {
+  if (LEVEL_BY_KEY[n.process]) {
     const tag = LEVEL_BY_KEY[n.process].short;
     const bx = x + s.w - 13, by = y + 3;
     ctx.beginPath();
@@ -7196,7 +7207,7 @@ function renderPlanNode(n, hasMain) {
   const dim = DIM_BY_KEY[n.dim] || DIMS[0];
   const inCycle = hasMain && state.mainCycle.includes(n.id);
   const safeLabel = escapeHTML(n.label.replace(/\n/g, ' '));
-  const procLabel = n.process ? LEVEL_BY_KEY[n.process].label : '';
+  const procLabel = (LEVEL_BY_KEY[n.process] || {}).label || '';
   const typeLabel = n.type ? (NODE_TYPE_BY_KEY[n.type] || {}).label : '';
   const roleLabel = n.role ? (NODE_ROLE_BY_KEY[n.role] || {}).label : '';
 
@@ -8368,7 +8379,7 @@ function previewMapaSheet() {
     return;
   }
   const nomCaso = (state.patient.name || '').trim();
-  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, '').trim();
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, '').trim();
   prev.innerHTML = _mapaSheetRows.map((r, i) => {
     const sc = scoreMapaSheetRow(r.valores, mapaSheetVqOrder());
     const coincide = !nomCaso || !r.nombre ||
@@ -8397,7 +8408,7 @@ function importMapaSheetRow(i) {
   const r = _mapaSheetRows[i];
   if (!r) return;
   const nomCaso = (state.patient.name || '').trim();
-  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, '').trim();
+  const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, '').trim();
   if (r.nombre && nomCaso && !norm(r.nombre).split(/\s+/).some(w => w.length > 2 && norm(nomCaso).includes(w))) {
     if (!confirm(`Las respuestas son de "${r.nombre}", pero el caso abierto es "${nomCaso}".\n\n¿Guardarlas de todas formas en este expediente?`)) return;
   }
@@ -8438,7 +8449,7 @@ function addMapaFromText(text, source) {
   const nomInforme = (parsed.paciente || '').trim();
   const nomCaso = (state.patient.name || '').trim();
   if (nomInforme && nomCaso) {
-    const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z\s]/g, '').trim();
+    const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, '').trim();
     const a = norm(nomInforme), b = norm(nomCaso);
     const comparten = a.split(/\s+/).some(w => w.length > 2 && b.includes(w));
     if (!comparten && !confirm(
@@ -9156,10 +9167,15 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   const data = JSON.parse(jsonStr);
   if (!data.patient || !data.nodes) throw new Error('Formato no reconocido (falta patient/nodes).');
   state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'', ...data.patient };
-  state.nodes = (data.nodes || []).map(n => ({
-    process: '', type: 'pensamiento', role: '', evidence: '', measures: '',
-    confidence: 3, impact: 3, accessibility: 3, risk: 2, kernels: [], ...n
-  }));
+  state.nodes = (data.nodes || []).map(n => {
+    const node = {
+      process: '', type: 'pensamiento', role: '', evidence: '', measures: '',
+      confidence: 3, impact: 3, accessibility: 3, risk: 2, kernels: [], ...n
+    };
+    // Tolera "Selección"/"variación"/etc. en archivos generados con IA
+    node.process = normalizeProcessKey(node.process);
+    return node;
+  });
   state.edges = (data.edges || []).map(e => ({ type: 'aumenta', evidence: '', confidence: 3, ...e }));
   state.mainCycle = data.mainCycle || [];
   state.formulation = {
@@ -9617,15 +9633,28 @@ function renderSessionHeader() {
 function saveSessionNow() {
   const ta = document.getElementById('notes-textarea');
   if (ta) currentSession().notes = ta.value;
-  autoSaveToLocalStorage();
-  state.dirty = false;
+  // Un caso totalmente vacío no es un fallo: no hay nada que perder.
+  const nothingToSave = !hasSavableContent();
+  const ok = nothingToSave ? true : autoSaveToLocalStorage();
+  // Solo damos por guardado (y apagamos el aviso de "cambios sin guardar")
+  // si los datos llegaron realmente al dispositivo. Marcar dirty=false tras
+  // un fallo dejaba cerrar la pestaña sin advertencia y perder la sesión.
+  if (ok) state.dirty = false;
   updatePatientQuick();
   const num = state.currentSessionIdx + 1;
   const blank = !(currentSession().notes || '').trim();
   renderNotesView(); // refresca la etiqueta del desplegable (en blanco → con notas)
   const at = document.getElementById('notes-saved-at'); // renderNotesView recreó el span
-  if (at) at.textContent = '✓ Sesión ' + num + ' guardada ' + new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
-  toast('Sesión ' + num + ' guardada' + (blank ? ' (en blanco) ✓' : ' en este dispositivo ✓'));
+  if (at) {
+    at.textContent = ok
+      ? '✓ Sesión ' + num + ' guardada ' + new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
+      : '⚠️ Sesión ' + num + ' NO se pudo guardar — exporta el caso a un archivo';
+    at.style.color = ok ? '' : '#b3261e';
+  }
+  if (ok) {
+    toast('Sesión ' + num + ' guardada' + (blank ? ' (en blanco) ✓' : ' en este dispositivo ✓'));
+  }
+  // Si falló, lsSaveCase ya mostró el aviso concreto: no lo pisamos con otro toast.
 }
 
 // Editor a pantalla completa para las notas
@@ -10316,8 +10345,8 @@ function lsGetCaseList() {
 }
 
 function lsSaveCaseList(list) {
-  try { localStorage.setItem(LS_CASE_LIST, JSON.stringify(list)); }
-  catch(e) {}
+  try { localStorage.setItem(LS_CASE_LIST, JSON.stringify(list)); return true; }
+  catch(e) { return false; }
 }
 
 function lsSaveCase(id, json, name) {
@@ -10327,10 +10356,15 @@ function lsSaveCase(id, json, name) {
     const idx = list.findIndex(c => c.id === id);
     const entry = { id, name: name || 'Sin nombre', date: new Date().toISOString(), size: json.length };
     if (idx >= 0) list[idx] = entry; else list.unshift(entry);
-    lsSaveCaseList(list);
-    return true;
+    // Si el índice no se puede escribir, el caso quedaría guardado pero
+    // invisible en "Ver casos guardados": eso es un fallo, no un éxito.
+    return lsSaveCaseList(list);
   } catch(e) {
-    if (e.name === 'QuotaExceededError') toast('Almacenamiento lleno. Exporta y borra casos antiguos.');
+    if (e.name === 'QuotaExceededError' || e.code === 22) {
+      toast('⚠️ Almacenamiento lleno. Exporta y borra casos antiguos.');
+    } else {
+      toast('⚠️ No se pudo guardar en este dispositivo: ' + (e.message || e.name));
+    }
     return false;
   }
 }
@@ -10382,16 +10416,46 @@ function scheduleAutoSave() {
   }, 2000); // 2s after last change
 }
 
+// ¿Hay algo que valga la pena guardar? Antes esto solo miraba nodos y nombre
+// del paciente, así que un caso nuevo con notas de sesión escritas (pero sin
+// nodos ni nombre todavía) no se guardaba nunca.
+function hasSavableContent() {
+  if (state.nodes.length) return true;
+  if (Object.values(state.patient || {}).some(v => String(v || '').trim())) return true;
+  if (state.pbat.length || state.mapa.length || state.compuertas.length) return true;
+  if (state.historia && Object.keys(state.historia).length) return true;
+  return (state.sessions || []).some(s =>
+    (s.notes || '').trim() || s.date || s.tipo ||
+    s.taskCompliance != null || s.sessionRating != null ||
+    (s.measures || []).length || (s.flags || []).length ||
+    s.aiSummary || s.advice
+  );
+}
+
+// Devuelve true solo si los datos quedaron realmente escritos en el dispositivo.
+// Quien llame a esta función NO debe confirmar el guardado sin comprobarlo.
 function autoSaveToLocalStorage() {
-  if (!state.nodes.length && !state.patient.name) return; // nothing to save
+  if (!hasSavableContent()) return false; // nothing to save
   const caseId = state.lsCaseId || ('case_' + Date.now());
-  if (!state.lsCaseId) state.lsCaseId = caseId;
   const name = state.patient.name || 'Sin nombre';
   const json = buildCaseJSON();
-  if (lsSaveCase(caseId, json, name)) {
-    lsSetActiveCaseId(caseId);
-    updateLocalStorageBadge();
+  if (!lsSaveCase(caseId, json, name)) return false;
+  state.lsCaseId = caseId;
+  lsSetActiveCaseId(caseId);
+  updateLocalStorageBadge();
+  return true;
+}
+
+// Guardado explícito del caso desde el panel de casos guardados.
+// Confirma solo si el guardado se completó de verdad.
+function saveCaseNow() {
+  if (!hasSavableContent()) { toast('No hay nada que guardar todavía'); return; }
+  if (autoSaveToLocalStorage()) {
+    state.dirty = false;
+    updatePatientQuick();
+    toast('Guardado en este dispositivo ✓');
   }
+  // Si falló, lsSaveCase ya mostró el motivo concreto.
 }
 
 function updateLocalStorageBadge() {
