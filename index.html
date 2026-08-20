@@ -3430,7 +3430,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
         <strong>Regla práctica:</strong> en la sesión 1-3 usas <em>Analizar con IA</em> para levantar la red. De ahí en adelante, cada sesión usas <em>Pedir recomendaciones</em>: pegas o escribes las notas y obtienes asesoría sin tocar la formulación que ya construiste con el paciente.
       </div>
       <div class="help-callout">
-        <strong>Importante:</strong> Necesitas configurar tu API key de Anthropic (pestaña Configuración) para usar las funciones de IA. La llamada va directamente desde tu navegador a Anthropic — los datos no pasan por ningún servidor propio.
+        <strong>Importante:</strong> las funciones de IA requieren la versión de DAFNE publicada en línea, porque el análisis pasa por el servidor del centro. No hay ninguna clave que configurar en tu computadora.
       </div>
     </div>
 
@@ -3606,19 +3606,13 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
     <!-- CONFIGURACIÓN -->
     <div class="help-section" id="help-tab-config">
       <h2>Pestaña: Configuración</h2>
-      <p class="help-subtitle">Datos del terapeuta y API key de Anthropic</p>
+      <p class="help-subtitle">Datos del terapeuta</p>
       <h3>Datos del terapeuta</h3>
       <p>Nombre, centro, ciudad y contacto — aparecen en el encabezado del Plan de Tratamiento impreso.</p>
-      <h3>API key de Anthropic</h3>
-      <p>Para usar las funciones de IA (análisis de notas, narrativa de evolución), DAFNE necesita una API key de Anthropic.</p>
-      <ol>
-        <li>Crea una cuenta en <code>console.anthropic.com</code></li>
-        <li>Ve a "API Keys" y crea una nueva key</li>
-        <li>Pégala en el campo de configuración y guarda</li>
-      </ol>
-      <p>La key se guarda solo en tu navegador (localStorage). No se transmite a ningún servidor propio de DAFNE.</p>
+      <h3>Análisis con IA</h3>
+      <p>No hay nada que configurar. Las funciones de IA (análisis de notas, narrativa de evolución) funcionan a través del servidor del centro.</p>
       <div class="help-callout">
-        <strong>Instalaciones del centro:</strong> si tu computadora tiene la versión de DAFNE distribuida por EJE con una clave del centro ya integrada, el estado mostrará "Usando la clave del Centro EJE" y no necesitas configurar nada. Guardar aquí una key propia la reemplaza, pero solo en este navegador. Si en cambio usas la versión publicada en línea del centro (Netlify), es probable que ni siquiera necesites esto: la IA funciona sola a través del servidor del centro, sin ninguna clave visible en el navegador.
+        <strong>Por qué ya no se pide una clave:</strong> antes DAFNE guardaba una clave de IA en el navegador de cada computadora. Cualquier script o extensión con acceso a la página podía leerla. Ahora la credencial vive únicamente en el servidor del centro y nunca llega a tu equipo. Usa siempre la versión publicada en línea: una copia del archivo abierta desde el disco no tiene acceso al servidor y sus funciones de IA quedarán inactivas.
       </div>
     </div>
 
@@ -3724,45 +3718,30 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
     </div>
 
     <hr style="border:none; border-top:1px solid #DDD7D0; margin:20px 0;">
-    <h3 style="font-size:13px; color:#4A5C52; margin-bottom:12px;">🤖 API key de Anthropic (análisis con IA)</h3>
-    <p style="font-size:11px; color:#666; margin-bottom:12px; line-height:1.6;">
-      Necesitas una API key de Anthropic para que DAFNE pueda analizar transcripciones automáticamente.<br>
-      Obtenla en <a href="https://console.anthropic.com" target="_blank" style="color:#4A5C52;">console.anthropic.com</a>
-    </p>
-    <div class="field-group" style="margin-bottom:10px;">
-      <label class="field-label">API key</label>
-      <input type="password" id="cfg-apikey" placeholder="sk-ant-api03-..."
-        style="width:100%; padding:8px 10px; border:1px solid #C8BFB8; border-radius:5px; font-size:12px; font-family:monospace; background:#fff;"
-        oninput="saveApiKeyFromConfig()">
-    </div>
-    <div id="cfg-apikey-status" style="font-size:10px; color:#888; margin-bottom:12px; min-height:16px;"></div>
-    <div style="display:flex; gap:8px;">
-      <button class="btn small" onclick="saveApiKeyFromConfig()">Guardar key</button>
-      <button class="btn small ghost danger" id="cfg-btn-clear-apikey" onclick="clearApiKey(); loadConfigView();" style="display:none;">Borrar key</button>
+    <h3 style="font-size:13px; color:#4A5C52; margin-bottom:12px;">🤖 Análisis con IA</h3>
+    <div style="padding:12px 14px; background:#EBF2EC; border-radius:6px; border:1px solid #BDD4C0; font-size:11px; color:#4A5C52; line-height:1.6;">
+      El análisis con IA funciona a través del servidor del centro. <strong>No hay nada que configurar en esta computadora</strong>
+      y ya no se guardan claves en el navegador: la credencial vive únicamente en el servidor y nunca llega a tu equipo.
+      <br><br>
+      Si el análisis no funciona, avisa a Landa.
     </div>
   </div>
 </div>
 
 <div class="modal-overlay" id="modal"><div class="modal" id="modal-content"></div></div>
 
-<!-- Modal API key -->
+<!-- Aviso: el análisis con IA no está disponible en esta copia -->
 <div class="modal-overlay" id="apikey-modal">
   <div class="modal" style="width:440px;">
-    <h3>Configurar API key de Anthropic</h3>
-    <p style="font-size:11px; color:#666; margin-bottom:14px; line-height:1.6;">
-      Necesitas una API key de Anthropic para que DAFNE pueda analizar transcripciones con IA.
-      <br><a href="https://console.anthropic.com/settings/keys" target="_blank" style="color:#4A5C52;">Obtener una key →</a>
-    </p>
-    <div style="margin-bottom:12px;">
-      <label style="font-size:10px; text-transform:uppercase; letter-spacing:0.06em; color:#4A5C52; font-weight:600; display:block; margin-bottom:4px;">API key</label>
-      <input type="password" id="apikey-input" placeholder="sk-ant-api03-..." style="width:100%; font-family:monospace; font-size:12px; padding:8px 10px; border:1px solid #ddd; border-radius:4px;">
-      <div style="font-size:10px; color:#888; margin-top:4px;">Se guarda solo en este navegador (localStorage). No se envía a ningún servidor propio. Si esta instalación ya trae una clave del centro integrada, guardar una key aquí la reemplaza solo en este navegador.</div>
+    <h3>El análisis con IA no está disponible</h3>
+    <p id="apikey-mensaje" style="font-size:12px; color:#4A5C52; margin-bottom:14px; line-height:1.7;"></p>
+    <div style="padding:10px 12px; background:#F6F3ED; border-radius:6px; font-size:11px; color:#666; line-height:1.6; margin-bottom:14px;">
+      Por seguridad, DAFNE ya no guarda claves de IA en tu computadora. La credencial vive
+      únicamente en el servidor del centro, así que no hay nada que configurar aquí.
+      El resto de la aplicación funciona con normalidad.
     </div>
-    <div id="apikey-current" style="font-size:10px; color:#888; margin-bottom:12px;"></div>
     <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button class="btn small danger" onclick="clearApiKey()" id="btn-clear-apikey" style="margin-right:auto; display:none;">Borrar key guardada</button>
-      <button class="btn small ghost" onclick="closeApiKeyModal()">Cancelar</button>
-      <button class="btn small" onclick="saveApiKey()">Guardar</button>
+      <button class="btn small" onclick="closeApiKeyModal()">Entendido</button>
     </div>
   </div>
 </div>
@@ -6471,7 +6450,7 @@ Sé preciso, clínico y útil. Evita lenguaje genérico. Basa todo en los datos 
       </div>`;
 
   } catch (err) {
-    if (err instanceof ClaudeConfigError) showApiKeyModal();
+    if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
     cont.innerHTML = `<div class="evo-narrative-box" style="color:var(--danger); border-color:var(--danger)33;">Error al generar análisis: ${escapeHTML(err.message)}</div>`;
   } finally {
     btn.disabled = false;
@@ -7695,7 +7674,7 @@ ${notes}`;
     renderHistoria();
     toast(`Historia clínica: ${applied} campos completados por IA. Revisa y ajusta — especialmente la sección de riesgo.`);
   } catch (err) {
-    if (err instanceof ClaudeConfigError) showApiKeyModal();
+    if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
     toast('Error al generar: ' + err.message);
   } finally {
     btn.disabled = false; btn.textContent = '✨ Generar con IA desde notas';
@@ -9440,33 +9419,24 @@ setTimeout(() => {
 // NOTAS DE SESIÓN + ANÁLISIS CON IA
 // ═══════════════════════════════════════════════════════════════════════════
 
-const API_KEY_STORAGE = 'dafne_anthropic_key_v1';
+// Nombre de la clave que ANTES guardaba una API key en el navegador.
+// Se conserva únicamente para poder borrarla de los equipos donde quedó
+// guardada (ver purgeLegacyApiKeys). La app ya no la lee nunca.
+const LEGACY_API_KEY_STORAGE = 'dafne_anthropic_key_v1';
 
-// ── API key del centro ──────────────────────────────────────────────────────
-// Clave compartida para todas las instalaciones locales del Centro EJE.
-// Pega aquí la clave (entre las comillas) antes de copiar el archivo a cada
-// computadora. Si un usuario guarda una clave propia en Configuración, esa
-// tiene prioridad sobre esta.
-// ⚠ IMPORTANTE: con una clave escrita aquí, NO subir este archivo a GitHub ni
-// a ningún sitio público — la clave quedaría expuesta y Anthropic la revoca.
-const CENTER_API_KEY = '';
-
-function getApiKey() {
-  return localStorage.getItem(API_KEY_STORAGE) || CENTER_API_KEY || '';
-}
-
-// ── Llamada a Claude: key propia/del centro (directa) o proxy del servidor ──
-// Si el navegador tiene una key configurada (personal o CENTER_API_KEY embebida),
-// se llama a Anthropic directamente, como siempre. Si NO hay ninguna key en este
-// navegador, se intenta el proxy /.netlify/functions/claude-proxy — una función
-// de servidor que guarda la clave del centro como variable de entorno de Netlify,
-// nunca visible en el código ni en el navegador. Ese proxy solo existe si esta
-// instalación está publicada en Netlify con la función activa (ver netlify/functions/).
+// ── Fase 0 · Un solo camino hacia Claude: el proxy del servidor ─────────────
+// Antes había tres caminos: una key personal en localStorage, una constante
+// CENTER_API_KEY embebida en el archivo, y el proxy. Los dos primeros dejaban
+// la clave legible por cualquier script o extensión con acceso a la página, y
+// la constante viajaba dentro del archivo a cada computadora del centro.
+// Ambos se eliminaron. La clave vive ahora SOLO como variable de entorno del
+// servidor (Netlify → Site settings → Environment variables) y nunca llega al
+// navegador. Si el proxy no responde, la app lo dice claramente y no ofrece
+// ninguna alternativa: eso es deliberado, no una carencia.
 const CLAUDE_PROXY_PATH = '/.netlify/functions/claude-proxy';
 class ClaudeConfigError extends Error {}
 
 async function callClaudeAPI({ system, messages, max_tokens }) {
-  const key = getApiKey();
   const body = JSON.stringify({
     model: 'claude-sonnet-4-6',
     max_tokens,
@@ -9475,34 +9445,24 @@ async function callClaudeAPI({ system, messages, max_tokens }) {
   });
 
   let response;
-  if (key) {
-    response = await fetch('https://api.anthropic.com/v1/messages', {
+  try {
+    response = await fetch(CLAUDE_PROXY_PATH, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body,
     });
-  } else {
-    try {
-      response = await fetch(CLAUDE_PROXY_PATH, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-    } catch (e) {
-      response = null;
-    }
-    // Sin proxy real detrás de esta ruta: el hosting devuelve un error de
-    // servidor/método (404/405/501/502/503) en vez de una respuesta con forma
-    // de Anthropic. No confiar solo en 404 — servidores estáticos distintos
-    // responden distinto ante un POST a una ruta inexistente.
-    if (!response || [404, 405, 501, 502, 503].includes(response.status)) {
-      throw new ClaudeConfigError('No hay una API key configurada en este navegador, y no se encontró el proxy del centro. Configura tu API key en ⚙ Configuración.');
-    }
+  } catch (e) {
+    response = null;
+  }
+
+  // Sin proxy real detrás de esta ruta (p. ej. el archivo abierto desde el
+  // disco, o un hosting estático sin funciones) el servidor responde con un
+  // error de método/servidor en vez de una respuesta con forma de Anthropic.
+  if (!response || [404, 405, 501, 502, 503].includes(response.status)) {
+    throw new ClaudeConfigError(
+      'El análisis con IA no está disponible: esta copia de DAFNE no tiene conexión con el servidor del centro. ' +
+      'Usa la versión publicada en línea. Si el problema persiste, avisa a Landa — la clave se configura en el servidor, no en tu computadora.'
+    );
   }
 
   if (!response.ok) {
@@ -9513,50 +9473,32 @@ async function callClaudeAPI({ system, messages, max_tokens }) {
   return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
 }
 
-// ── API key modal ──────────────────────────────────────────────────────────
+// ── F0.6 · Limpieza de claves guardadas por usuarios ────────────────────────
+// Borra cualquier API key que haya quedado en este navegador de la época en
+// que la app permitía guardarla. Se ejecuta en cada arranque.
+function purgeLegacyApiKeys() {
+  try {
+    if (localStorage.getItem(LEGACY_API_KEY_STORAGE) !== null) {
+      localStorage.removeItem(LEGACY_API_KEY_STORAGE);
+      console.info('[DAFNE] Se eliminó una API key guardada en este navegador (ya no se usan claves locales).');
+    }
+  } catch (e) { /* almacenamiento no disponible: nada que purgar */ }
+}
+purgeLegacyApiKeys();
 
-function showApiKeyModal() {
+// ── Aviso cuando el proxy del centro no está disponible ────────────────────
+// Sustituye al antiguo modal de "configura tu API key". Ya no hay nada que el
+// usuario pueda configurar en su computadora: la clave vive en el servidor.
+function showApiKeyModal(mensaje) {
   const modal = document.getElementById('apikey-modal');
-  const input = document.getElementById('apikey-input');
-  const current = getApiKey();
-  input.value = current;
-  const currentDiv = document.getElementById('apikey-current');
-  const clearBtn = document.getElementById('btn-clear-apikey');
-  const esDelCentro = !localStorage.getItem(API_KEY_STORAGE) && current === CENTER_API_KEY && !!CENTER_API_KEY;
-  if (esDelCentro) {
-    currentDiv.textContent = 'Usando la clave del Centro EJE, integrada en esta instalación: ' + current.slice(0,12) + '•'.repeat(12);
-    clearBtn.style.display = 'none';
-  } else if (current) {
-    currentDiv.textContent = 'Key guardada: ' + current.slice(0,12) + '•'.repeat(12);
-    clearBtn.style.display = 'inline-flex';
-  } else {
-    currentDiv.textContent = 'No hay ninguna key configurada.';
-    clearBtn.style.display = 'none';
-  }
-  modal.classList.add('active');
-  setTimeout(() => input.focus(), 80);
+  const cuerpo = document.getElementById('apikey-mensaje');
+  if (cuerpo && mensaje) cuerpo.textContent = mensaje;
+  if (modal) modal.classList.add('active');
 }
 
 function closeApiKeyModal() {
-  document.getElementById('apikey-modal').classList.remove('active');
-}
-
-function saveApiKey() {
-  const val = document.getElementById('apikey-input').value.trim();
-  if (!val) { toast('Escribe una API key válida'); return; }
-  if (!val.startsWith('sk-ant-')) {
-    if (!confirm('La key no empieza con "sk-ant-". ¿Guardar de todos modos?')) return;
-  }
-  localStorage.setItem(API_KEY_STORAGE, val);
-  closeApiKeyModal();
-  toast('API key guardada');
-}
-
-function clearApiKey() {
-  if (!confirm('¿Borrar la API key guardada?')) return;
-  localStorage.removeItem(API_KEY_STORAGE);
-  closeApiKeyModal();
-  toast('API key eliminada');
+  const modal = document.getElementById('apikey-modal');
+  if (modal) modal.classList.remove('active');
 }
 
 document.getElementById('apikey-modal').addEventListener('click', e => {
@@ -9977,9 +9919,9 @@ async function analyzeWithAI() {
     if (errMsg) {
       let msg = err.message || 'Error desconocido';
       if (err instanceof ClaudeConfigError) {
-        showApiKeyModal();
+        showApiKeyModal(err.message);
       } else if (msg.includes('401') || msg.includes('authentication')) {
-        msg = 'API key inválida o expirada. Verifica tu key en ⚙ API key.';
+        msg = 'El servidor del centro rechazó la credencial. Avisa a Landa: la clave se renueva en el servidor, no en tu computadora.';
       } else if (msg.includes('529') || msg.toLowerCase().includes('overloaded')) {
         msg = 'Claude está sobrecargado en este momento. Espera un momento e intenta de nuevo.';
       }
@@ -10093,7 +10035,7 @@ ${s.notes}`;
     renderNotesAdvice();
     toast('Recomendaciones generadas ✓ (no se modificó la red)');
   } catch (err) {
-    if (err instanceof ClaudeConfigError) showApiKeyModal();
+    if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
     toast('Error: ' + err.message);
   } finally {
     btn.disabled = false;
@@ -11039,35 +10981,10 @@ function saveConfig() {
   }
 }
 
-function saveApiKeyFromConfig() {
-  const input = document.getElementById('cfg-apikey');
-  if (!input) return;
-  const val = input.value.trim();
-  if (val) {
-    localStorage.setItem(API_KEY_STORAGE, val);
-    updateApiKeyStatus();
-    toast('API key guardada');
-  }
-}
-
-function updateApiKeyStatus() {
-  const key = getApiKey();
-  const status = document.getElementById('cfg-apikey-status');
-  const btn = document.getElementById('cfg-btn-clear-apikey');
-  const input = document.getElementById('cfg-apikey');
-  if (key) {
-    const esDelCentro = !localStorage.getItem(API_KEY_STORAGE) && key === CENTER_API_KEY;
-    if (status) status.textContent = esDelCentro
-      ? '✓ Usando la clave del Centro EJE (integrada en la app): ' + key.slice(0,12) + '...'
-      : '✓ Key guardada: ' + key.slice(0,12) + '...';
-    if (btn) btn.style.display = '';
-    if (input) input.placeholder = key.slice(0,12) + '...';
-  } else {
-    if (status) status.textContent = 'Sin key configurada.';
-    if (btn) btn.style.display = 'none';
-    if (input) input.placeholder = 'sk-ant-api03-...';
-  }
-}
+// Fase 0: la app ya no guarda ni muestra claves de IA. Estas funciones se
+// conservan como no-ops porque loadConfigView() aún las invoca; el panel de
+// configuración ahora solo explica que la credencial vive en el servidor.
+function updateApiKeyStatus() { /* sin claves locales que mostrar */ }
 
 function loadConfigView() {
   const cfg = loadConfig();
