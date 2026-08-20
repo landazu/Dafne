@@ -1,0 +1,169 @@
+{
+  "_nota": "Caso sintético de prueba. No es un paciente. Ejercita TODOS los campos opcionales del esquema v1.0 que el caso de ejemplo no usa (tipo de sesión, medidas, marcadores, aiSummary, advice, kernelLibrary propia, caseProtocols, evidencia de nodo, rol predisponente). Sirve como fixture de regresión para el verificador de correspondencia y para la prueba de ida y vuelta (F1.5 del PRD).",
+  "version": "1.0",
+  "app": "DAFNE",
+  "exported_at": "2026-08-20T12:00:00.000Z",
+  "patient": {
+    "name": "Caso máximo (prueba)",
+    "age": "41",
+    "modality": "Pareja",
+    "therapist": "Terapeuta de prueba — EJE",
+    "reason": "Fixture para verificar cobertura del esquema.",
+    "notes": "Sin datos clínicos reales."
+  },
+  "historia": {
+    "fechaApertura": "2026-08-20",
+    "areasAfectadas": ["Laboral", "Social"]
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "label": "Nodo con todos los campos",
+      "dim": "sociocultural",
+      "process": "contexto",
+      "type": "intervencion",
+      "role": "predisponente",
+      "xp": 0.25,
+      "yp": 0.75,
+      "desc": "Descripción.",
+      "fn": "Función.",
+      "central": false,
+      "evidence": "Evidencia del nodo (campo que el caso de ejemplo deja vacío).",
+      "measures": "Medida asociada",
+      "impact": 5,
+      "accessibility": 1,
+      "confidence": 2,
+      "risk": 4,
+      "kernels": ["Kernel propio del caso"]
+    },
+    {
+      "id": 2,
+      "label": "Segundo nodo",
+      "dim": "biofisio",
+      "process": "variacion",
+      "type": "medida",
+      "role": "resultado",
+      "xp": 0.5,
+      "yp": 0.5,
+      "desc": "",
+      "fn": "",
+      "central": true,
+      "evidence": "",
+      "measures": "",
+      "impact": 1,
+      "accessibility": 5,
+      "confidence": 3,
+      "risk": 1,
+      "kernels": []
+    }
+  ],
+  "edges": [
+    { "s": 1, "t": 2, "w": 2, "bidir": true, "type": "modera", "confidence": 1, "evidence": "Vínculo bidireccional." }
+  ],
+  "mainCycle": [1, 2],
+  "eemm": { "sociocultural_contexto": "Nota de celda EEMM." },
+  "caseProtocols": { "protocoloPrueba": { "activo": true, "pasos": ["uno", "dos"] } },
+  "formulation": {
+    "modelTemplate": "systemic_brief",
+    "model": "Modelo.",
+    "development": "Desarrollo.",
+    "maintenance": "Mantenimiento.",
+    "strengths": "Fortalezas.",
+    "goals": "Metas.",
+    "questions": "Preguntas.",
+    "objectives": [
+      { "id": "o1", "nodeId": 1, "text": "Objetivo de prueba.", "indicator": "Indicador.", "status": "activo" }
+    ]
+  },
+  "session_summary": "Resumen de la sesión de hoy.",
+  "supervision": {
+    "riesgos": "Riesgos.",
+    "oportunidades": "Oportunidades.",
+    "para_supervision": "Punto para supervisión."
+  },
+  "sessions": [
+    {
+      "id": 1,
+      "date": "2026-08-20",
+      "tipo": "Virtual",
+      "status": "no_show",
+      "notes": "Sesión con todos los campos poblados.",
+      "taskCompliance": 0,
+      "sessionRating": 5,
+      "measures": [{ "name": "Horas de sueño", "value": 6.5 }],
+      "flags": ["ideacion", "crisis"],
+      "aiSummary": { "text": "Resumen generado.", "nodesCount": 2, "edgesCount": 1, "date": "2026-08-20" },
+      "advice": { "date": "2026-08-20", "secciones": { "foco": "Texto.", "riesgo": "Texto." } },
+      "gps": { "escuchado": 80, "importante": 70, "relacion": 60, "avance": 50, "llevo": "Algo que me llevo.", "semana": "Para la semana." }
+    },
+    {
+      "id": 2,
+      "date": "2026-08-27",
+      "tipo": "Presencial",
+      "status": "cancelada_terapeuta",
+      "notes": "",
+      "taskCompliance": 1,
+      "sessionRating": 3,
+      "measures": [],
+      "flags": ["mejoria"],
+      "aiSummary": null,
+      "advice": null,
+      "gps": { "escuchado": null, "importante": null, "relacion": null, "avance": null, "llevo": "", "semana": "" }
+    }
+  ],
+  "measureLinks": [{ "measureName": "Horas de sueño", "nodeId": 2 }],
+  "sessionNotes": ["Sesión con todos los campos poblados.", ""],
+  "pbat": [{ "id": 1, "session": 1, "date": "2026-08-20", "items": { "pbat1": 50, "pbat2": 60 } }],
+  "mapa": [
+    {
+      "id": 1,
+      "session": 1,
+      "date": "2026-08-20",
+      "tipo": "basal",
+      "registro": "MAPA-BASAL",
+      "source": "remoto",
+      "scores": {
+        "flexGlobal": 3.1,
+        "inflexGlobal": 3.9,
+        "hexaflex": {
+          "aceptacion": 3, "evitacion": 4, "presente": 3, "desconexion": 4,
+          "yoContexto": 3, "yoContenido": 4, "defusion": 3, "fusion": 4,
+          "claridadValores": 3, "derivaValores": 4, "accion": 3, "inaccion": 4
+        },
+        "cfq": 4.2,
+        "vqProgreso": 3.3,
+        "vqObstruccion": 3.7,
+        "who5": 44
+      }
+    }
+  ],
+  "compuertas": [
+    {
+      "id": 1,
+      "session": 1,
+      "date": "2026-08-20",
+      "fila": 1,
+      "decision": "mantener",
+      "divergencia": true,
+      "evidencia": [0, 1],
+      "preguntas": [2],
+      "pacienteExplica": false,
+      "proximoMapa": 8,
+      "queCambia": "Qué cambia."
+    }
+  ],
+  "arfVersions": [
+    {
+      "id": 1,
+      "label": "Versión de prueba",
+      "date": "2026-08-20",
+      "nodes": [{ "id": 1, "label": "Nodo", "dim": "afecto", "process": "seleccion" }],
+      "edges": [{ "s": 1, "t": 1, "w": 1, "bidir": false, "type": "aumenta", "confidence": 3, "evidence": "" }],
+      "mainCycle": [1],
+      "formulation": { "modelTemplate": "act", "model": "M", "development": "D", "maintenance": "Mt", "strengths": "F", "goals": "G", "questions": "P", "objectives": [] }
+    }
+  ],
+  "kernelLibrary": [
+    { "name": "Kernel propio del caso", "desc": "Descripción del kernel.", "process": "contexto" }
+  ]
+}
