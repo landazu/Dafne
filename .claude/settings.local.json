@@ -28,7 +28,17 @@
       "Bash(perl -i -pe ' *)",
       "Bash(echo \"código de salida: $?\")",
       "Bash(which psql *)",
-      "Bash(/usr/bin/osascript -l JavaScript \"/private/tmp/claude-501/-Users-davidlandazuri-Library-CloudStorage-GoogleDrive-davidlandazuri-gmail-com-Mi-unidad-Psicoterapia-EJE-HUMANO-Software-Dafne/a81f7fbe-f202-44f2-b53c-307e7247abb4/scratchpad/lint_sql.js\")"
+      "Bash(/usr/bin/osascript -l JavaScript \"/private/tmp/claude-501/-Users-davidlandazuri-Library-CloudStorage-GoogleDrive-davidlandazuri-gmail-com-Mi-unidad-Psicoterapia-EJE-HUMANO-Software-Dafne/a81f7fbe-f202-44f2-b53c-307e7247abb4/scratchpad/lint_sql.js\")",
+      "WebSearch",
+      "Bash(awk '{print $6, $7, $9, $10, $11}')",
+      "Bash(awk '{printf \"%-12s %s %s  %s\\\\n\", $6\" \"$7, $9, $5, $10\" \"$11\" \"$12}')",
+      "Bash(/usr/bin/osascript -l JavaScript \"/private/tmp/claude-501/-Users-davidlandazuri-Library-CloudStorage-GoogleDrive-davidlandazuri-gmail-com-Mi-unidad-Psicoterapia-EJE-HUMANO-Software-Dafne/a81f7fbe-f202-44f2-b53c-307e7247abb4/scratchpad/cmp_skill.js\")",
+      "Bash(cd \"/Users/davidlandazuri/Library/CloudStorage/GoogleDrive-davidlandazuri@gmail.com/Mi unidad/Psicoterapia/EJE-HUMANO/Software/Dafne\" && mkdir -p skills/dafne && cp \"/Users/davidlandazuri/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/c183dc12-b44e-496d-9637-0023e0bd124a/49d3886d-0c8e-4c0e-ab29-108f0be6e195/skills/dafne/SKILL.md\" skills/dafne/SKILL.md && wc -l skills/dafne/SKILL.md && echo \"✓ copiada al repo como fuente canónica\")",
+      "Bash(/usr/bin/osascript -l JavaScript skills/verificar_skill.js)",
+      "Bash(cp skills/dafne/SKILL.md /tmp/bk.md)",
+      "Bash(perl -i -pe 's/\"predisponente \\\\| disparador/\"disparador/' skills/dafne/SKILL.md)",
+      "Bash(cp /tmp/bk.md skills/dafne/SKILL.md)",
+      "Bash(rm /tmp/bk.md)"
     ]
   }
 }
