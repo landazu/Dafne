@@ -1,12 +1,15 @@
 // Dafne · app del paciente (Fase 0)
 //
 // Flujo:
-//   enlace de invitación (#i=TOKEN) → correo → código de 6 dígitos →
+//   enlace de invitación (#i=TOKEN) → correo → código o enlace del correo →
 //   canje de la invitación → consentimiento por módulo → inicio
 //
-// Se entra con un CÓDIGO y no con enlace mágico: el enlace se abre en el
-// navegador por defecto, que a menudo no es donde el paciente tiene la app
-// (sobre todo si la instaló en el teléfono). El código funciona en cualquiera.
+// Se entra con un CÓDIGO o con el ENLACE del correo; la app acepta ambos.
+// El código es lo preferible: el enlace se abre en el navegador por defecto,
+// que a menudo no es donde el paciente tiene la app. Pero mostrar el código
+// exige editar la plantilla de correo, y en el plan gratuito de Supabase eso
+// requiere un servicio de correo propio (SMTP). Hasta tenerlo, el correo que
+// llega trae solo el enlace.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
@@ -23,7 +26,8 @@ const almacen = {
 };
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { storage: almacen, storageKey: 'dafne-paciente', persistSession: true, detectSessionInUrl: false },
+  // detectSessionInUrl: al volver del enlace del correo, la sesión llega en la URL.
+  auth: { storage: almacen, storageKey: 'dafne-paciente', persistSession: true, detectSessionInUrl: true, flowType: 'implicit' },
 });
 
 const CLAVE_INVITACION = 'dafne-invitacion';
@@ -157,13 +161,13 @@ function pantallaCorreo() {
     <main class="centro">
       <h1 tabindex="-1">${conInvitacion ? 'Tu terapeuta te invitó a Dafne' : 'Entrar a Dafne'}</h1>
       <p class="suave">${conInvitacion
-        ? 'Dafne te acompaña entre sesiones. Para empezar, escribe tu correo: te enviaremos un código de 6 dígitos.'
-        : 'Escribe el correo con el que activaste Dafne. Te enviaremos un código de 6 dígitos.'}</p>
+        ? 'Dafne te acompaña entre sesiones. Para empezar, escribe tu correo: te enviaremos un correo para entrar.'
+        : 'Escribe el correo con el que activaste Dafne. Te enviaremos un correo para entrar.'}</p>
       <form id="f-correo" class="tarjeta" novalidate>
         <label for="correo">Tu correo</label>
         <input id="correo" type="email" autocomplete="email" inputmode="email" required value="${esc(estado.correo)}">
         <div data-aviso hidden></div>
-        <button class="boton" type="submit">Enviarme el código</button>
+        <button class="boton" type="submit">Enviarme el correo</button>
       </form>
       ${conInvitacion ? '' : '<p class="nota">¿Es tu primera vez? Necesitas el enlace que te da tu terapeuta.</p>'}
     </main>
@@ -175,7 +179,10 @@ function pantallaCorreo() {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return aviso('Revisa el correo: parece incompleto.');
     const boton = e.submitter; ocupado(boton, true); aviso('');
     // Solo se crean cuentas nuevas cuando se llega con una invitación.
-    const { error } = await sb.auth.signInWithOtp({ email: correo, options: { shouldCreateUser: conInvitacion } });
+    const { error } = await sb.auth.signInWithOtp({
+      email: correo,
+      options: { shouldCreateUser: conInvitacion, emailRedirectTo: location.origin + location.pathname },
+    });
     ocupado(boton, false);
     if (error) {
       if (!conInvitacion && /signups? not allowed|not found/i.test(error.message)) {
@@ -195,7 +202,8 @@ function pantallaCodigo() {
     ${cabecera()}
     <main class="centro">
       <h1 tabindex="-1">Revisa tu correo</h1>
-      <p class="suave">Enviamos un código a <strong>${esc(estado.correo)}</strong>. Puede tardar un minuto; si no llega, mira en la carpeta de spam.</p>
+      <p class="suave">Te enviamos un correo a <strong>${esc(estado.correo)}</strong>. Puede tardar un minuto; si no llega, mira en la carpeta de spam.</p>
+      <p>Si el correo trae un <strong>enlace</strong>, tócalo desde este mismo dispositivo. Si trae un <strong>código</strong>, escríbelo aquí:</p>
       <form id="f-codigo" class="tarjeta" novalidate>
         <label for="codigo">Código</label>
         <input id="codigo" class="codigo" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required>
