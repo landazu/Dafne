@@ -427,5 +427,13 @@ async function descargarMisDatos() {
 // ── Inicio ──────────────────────────────────────────────────────────────────
 
 leerInvitacionDeURL();
+// Si la app ya estaba abierta y llega un enlace de invitación, cambia solo el
+// fragmento (#) y el navegador no recarga: hay que atenderlo a mano.
+window.addEventListener('hashchange', () => {
+  if (!/[#&]i=/.test(location.hash)) return;
+  leerInvitacionDeURL();
+  estado.correo = '';
+  arrancar().catch((err) => pantallaError(mensajeDe(err)));
+});
 sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT' && estado.paciente) pantallaCorreo(); });
 arrancar().catch((err) => pantallaError(mensajeDe(err)));
