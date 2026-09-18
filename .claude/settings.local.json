@@ -38,7 +38,8 @@
       "Bash(cp skills/dafne/SKILL.md /tmp/bk.md)",
       "Bash(perl -i -pe 's/\"predisponente \\\\| disparador/\"disparador/' skills/dafne/SKILL.md)",
       "Bash(cp /tmp/bk.md skills/dafne/SKILL.md)",
-      "Bash(rm /tmp/bk.md)"
+      "Bash(rm /tmp/bk.md)",
+      "Bash(pkill -f \"http.server 8781\")"
     ]
   }
 }
