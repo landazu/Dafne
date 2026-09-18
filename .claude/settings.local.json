@@ -45,7 +45,11 @@
       "Bash(perl -i -pe \"s/'caso_supervision'/'sesion_supervision'/\" db/01_esquema_caso.sql)",
       "Bash(perl -i -pe 's|\"session_summary\":\\\\s*\"caso_supervision\\\\.resumen_sesion\",|\"session_summary\":              \"PLEGADO — la app lo mueve a sessions[].aiSummary.sessionSummary de la última sesión al cargar; no se almacena a nivel de caso\",|; s|\"supervision\\\\.riesgos\":\\\\s*\"caso_supervision\\\\.riesgos\",|\"supervision.riesgos\":          \"PLEGADO — va a sessions[].supervisionNotes.riesgos_clinicos\",|; s|\"supervision\\\\.oportunidades\":\\\\s*\"caso_supervision\\\\.oportunidades\",|\"supervision.oportunidades\":    \"PLEGADO — va a sessions[].supervisionNotes.oportunidades\",|; s|\"supervision\\\\.para_supervision\":\\\\s*\"caso_supervision\\\\.para_supervision\",|\"supervision.para_supervision\": \"PLEGADO — va a sessions[].supervisionNotes.para_supervision\",|' db/mapeo.json)",
       "Bash(perl -i -pe 's|\\(  \"sessions\\\\[\\\\]\\\\.gps\\\\.escuchado\":\\)|  \"sessions[].supervisionNotes.date\":             \"sesion_supervision.fecha\",\\\\n  \"sessions[].supervisionNotes.oportunidades\":     \"sesion_supervision.oportunidades\",\\\\n  \"sessions[].supervisionNotes.para_supervision\":  \"sesion_supervision.para_supervision\",\\\\n  \"sessions[].supervisionNotes.riesgos_clinicos\":  \"sesion_supervision.riesgos_clinicos\",\\\\n  \"sessions[].supervisionNotes.therapistNotes\":    \"sesion_supervision.notas_terapeuta\",\\\\n\\\\n$1|' db/mapeo.json)",
-      "Bash(/usr/bin/osascript -l JavaScript db/lint_esquema.js)"
+      "Bash(/usr/bin/osascript -l JavaScript db/lint_esquema.js)",
+      "Bash(curl -s -I http://localhost:8783/sw.js)",
+      "Bash(curl -s http://localhost:8783/sw.js)",
+      "Bash(/usr/bin/osascript -l JavaScript -e \"ObjC.import\\('Foundation'\\); var s=\\\\$.NSString.stringWithContentsOfFileEncodingError\\('/tmp/sw_check.js',4,null\\).js; try{ new Function\\(s\\); 'SINTAXIS OK' }catch\\(e\\){ 'ERROR: '+e.message }\")",
+      "Bash(pkill -f \"http.server 8783\")"
     ]
   }
 }

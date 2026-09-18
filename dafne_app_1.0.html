@@ -4488,11 +4488,51 @@ function blankSession(extra = {}) {
     sessionRating: null,      // null | 1-5 (valoración de la sesión/alianza)
     measures: [],             // [{ name, value }] medidas breves numéricas
     flags: [],                // claves de SESSION_FLAGS
-    aiSummary: null,          // { text, nodesCount, edgesCount, date } — resumen del análisis IA
+    aiSummary: null,          // { text, nodesCount, edgesCount, date, sessionSummary } — resumen del análisis IA
+    supervisionNotes: null,   // { date, oportunidades, para_supervision, riesgos_clinicos, therapistNotes }
     advice: null,             // { date, secciones:{...} } — asesoría clínica IA (no modifica la red)
     gps: blankGPS(),          // Método EJE: pulso de la sesión
     ...extra,
   };
+}
+
+// `session_summary` y `supervision` llegan como campos RAÍZ del archivo (así los
+// pide el prompt interno y así los genera la skill), pero dentro de la app viven
+// en la sesión: es información de una sesión concreta, no del caso entero.
+// applyAIResult ya hacía este pliegue; el cargador de archivos no, así que un
+// caso generado con la skill perdía las notas de supervisión sin avisar.
+// Se aplican a la ÚLTIMA sesión (la recién analizada) y nunca pisan notas que ya
+// vengan dentro de sessions[].
+function applyTopLevelSupervision(data, sessions) {
+  if (!Array.isArray(sessions) || !sessions.length) return;
+  const s = sessions[sessions.length - 1];
+  const sup = data.supervision;
+  const resumen = data.session_summary;
+
+  if (resumen && !(s.aiSummary && s.aiSummary.sessionSummary)) {
+    s.aiSummary = {
+      ...(s.aiSummary || {}),
+      date: s.aiSummary?.date || new Date().toISOString(),
+      // la cabecera del resumen muestra estos dos contadores: sin ellos
+      // aparecía "undefined nodos · undefined relaciones"
+      nodesCount: s.aiSummary?.nodesCount ?? (data.nodes || []).length,
+      edgesCount: s.aiSummary?.edgesCount ?? (data.edges || []).length,
+      sessionSummary: resumen,
+    };
+  }
+  if (sup && typeof sup === 'object') {
+    const yaTiene = s.supervisionNotes &&
+      (s.supervisionNotes.oportunidades || s.supervisionNotes.para_supervision || s.supervisionNotes.riesgos_clinicos);
+    if (!yaTiene) {
+      s.supervisionNotes = {
+        date: new Date().toISOString(),
+        oportunidades: sup.oportunidades || '',
+        para_supervision: sup.para_supervision || '',
+        riesgos_clinicos: sup.riesgos || sup.riesgos_clinicos || '',
+        therapistNotes: s.supervisionNotes?.therapistNotes || '',
+      };
+    }
+  }
 }
 
 // Migración: acepta data.sessions (nuevo) o data.sessionNotes (legacy: array de strings)
@@ -9114,9 +9154,14 @@ function drawMiniARF(canvas, nodes, edges) {
 
 const FS_SUPPORTED = ('showOpenFilePicker' in window && 'showSaveFilePicker' in window);
 
+// Versión del esquema del archivo. La usan el exportador Y el prompt interno de
+// la IA: antes cada uno la escribía por su cuenta y el prompt se quedó en "0.9"
+// mientras el exportador ya escribía "1.0".
+const DAFNE_SCHEMA_VERSION = '1.0';
+
 function buildCaseJSON() {
   const data = {
-    version: '1.0', app: 'DAFNE',
+    version: DAFNE_SCHEMA_VERSION, app: 'DAFNE',
     exported_at: new Date().toISOString(),
     patient: state.patient,
     nodes: state.nodes,
@@ -9155,7 +9200,11 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
     node.process = normalizeProcessKey(node.process);
     return node;
   });
-  state.edges = (data.edges || []).map(e => ({ type: 'aumenta', evidence: '', confidence: 3, ...e }));
+  state.edges = (data.edges || []).map(e => {
+    const edge = { type: 'aumenta', evidence: '', confidence: 3, ...e };
+    edge.w = Math.min(3, Math.max(1, Math.round(Number(edge.w) || 1))); // la UI y el dibujo solo admiten 1-3
+    return edge;
+  });
   state.mainCycle = data.mainCycle || [];
   state.formulation = {
     modelTemplate:'', model:'', development:'', maintenance:'', strengths:'', goals:'', questions:'', objectives:[],
@@ -9171,6 +9220,7 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   state.eemm = { ...state.eemm, ...(data.eemm || {}) };
   state.caseProtocols = data.caseProtocols || {};
   state.sessions = migrateSessions(data);
+  applyTopLevelSupervision(data, state.sessions);
   state.currentSessionIdx = 0;
   state.measureLinks = Array.isArray(data.measureLinks) ? data.measureLinks : [];
   state.historia = (data.historia && typeof data.historia === 'object') ? data.historia : {};
@@ -10123,16 +10173,32 @@ function applyAIResult() {
   const parsed = state.pendingAIResult;
   try {
     state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'', ...parsed.patient };
-    state.nodes = (parsed.nodes || []).map(n => ({
-      process: '', type: 'pensamiento', role: '', evidence: '', measures: '',
-      confidence: 3, impact: 3, accessibility: 3, risk: 2, kernels: [], ...n
-    }));
-    state.edges = (parsed.edges || []).map(e => ({ type: 'aumenta', evidence: '', confidence: 3, ...e }));
+    state.nodes = (parsed.nodes || []).map(n => {
+      const node = {
+        process: '', type: 'pensamiento', role: '', evidence: '', measures: '',
+        confidence: 3, impact: 3, accessibility: 3, risk: 2, kernels: [], ...n
+      };
+      // Misma normalización que loadCaseFromJSON: sin esto, un "Selección" con
+      // tilde devuelto por la IA dejaba el nodo sin columna en el EEMM. El
+      // mismo dato se comportaba distinto según entrara por archivo o por IA.
+      node.process = normalizeProcessKey(node.process);
+      return node;
+    });
+    // El peso solo admite 1-3; la IA a veces devuelve 4 para "muy fuerte" y el
+    // renderizador lo dibujaba como el más delgado y pálido, al revés de la
+    // intención. Se acota en vez de confiar en el prompt.
+    state.edges = (parsed.edges || []).map(e => {
+      const edge = { type: 'aumenta', evidence: '', confidence: 3, ...e };
+      edge.w = Math.min(3, Math.max(1, Math.round(Number(edge.w) || 1)));
+      return edge;
+    });
     state.mainCycle = parsed.mainCycle || [];
     state.formulation = {
       modelTemplate: '', model: '', development: '', maintenance: '', strengths: '', goals: '', questions: '',
+      objectives: [],
       ...(parsed.formulation || {}),
     };
+    if (!Array.isArray(state.formulation.objectives)) state.formulation.objectives = [];
     initEEMM();
     state.eemm = { ...state.eemm, ...(parsed.eemm || {}) };
     state.nextNodeId = Math.max(0, ...state.nodes.map(n => n.id)) + 1;
@@ -10223,6 +10289,18 @@ function extractFirstBalancedJSON(text) {
 
 // ── Prompt construction ────────────────────────────────────────────────────
 
+// Los enum del prompt se DERIVAN de las constantes de la app. Antes estaban
+// escritos a mano y se desincronizaron: el prompt ofrecía tipos de relación
+// inexistentes ("activa", "reduce"), omitía "modera", proponía modelTemplate
+// inválidos ("systemic", "rft") y le faltaban cinco válidos, y declaraba la
+// versión 0.9. Cada error del prompt se convertía en un defecto del archivo.
+// Derivándolos, la desincronización ya no es posible.
+const _enumKeys = arr => arr.map(x => x.key).filter(Boolean).join('|');
+const _kernelsPorDim = () => DIMS.map(d =>
+  `${d.label || d.key}: ` +
+  DEFAULT_KERNEL_LIBRARY.filter(k => k.dim === d.key).map(k => k.name).join(', ')
+).join('\n');
+
 function buildDAFNESystemPrompt() {
   return `Eres un asistente de formulación clínica para EJE — Procesos de Cambio Humano, especializado en Process-Based Therapy (PBT, Hofmann & Hayes) y en el Método EJE (Entramado Jerárquico Evolutivo), la operacionalización de PBT del centro: el entramado (red ARF construida con el paciente, con los nombres que él usa), la jerarquía (organización según dimensiones y niveles del EEMM) y la evolución (la red se mide con GPS cada sesión, RUMBO cada 4 y MAPA cada 8, y se decide sobre ella en compuertas).
 
@@ -10231,7 +10309,7 @@ Tu tarea: analizar transcripciones o notas clínicas y generar un JSON DAFNE 1.0
 REGLA CRÍTICA: Responde ÚNICAMENTE con el objeto JSON. Sin texto adicional, sin bloques de código, sin explicaciones, sin marcadores. La respuesta empieza con { y termina con }.
 
 ESQUEMA OBLIGATORIO (claves exactas en inglés):
-{ "version":"0.9", "app":"DAFNE", "exported_at":"<ISO>", "patient":{...}, "nodes":[...], "edges":[...], "mainCycle":[...], "eemm":{...}, "caseProtocols":{}, "formulation":{...}, "session_summary":"...", "supervision":{...} }
+{ "version":"${DAFNE_SCHEMA_VERSION}", "app":"DAFNE", "exported_at":"<ISO>", "patient":{...}, "nodes":[...], "edges":[...], "mainCycle":[...], "eemm":{...}, "caseProtocols":{}, "formulation":{...}, "session_summary":"...", "supervision":{...} }
 
 SESSION_SUMMARY (campo raíz, string de 3-5 oraciones):
 Describe qué se trabajó en la sesión: temas abordados, estado emocional del paciente, intervenciones aplicadas, momentos clave, tareas asignadas. NO es la formulación — es lo que ocurrió en esta sesión concreta.
@@ -10243,23 +10321,36 @@ PACIENTE:
 { "name":"Nombre o iniciales", "age":"edad o rango", "reason":"Motivo de consulta en 2-4 oraciones: qué trae al paciente, cómo lo describe, desde cuándo", "notes":"Historia clínica relevante en 4-8 oraciones: antecedentes, historia del problema, contexto vital, tratamientos previos, factores relevantes de desarrollo" }
 
 NODOS (cada objeto del array):
-{ "id":1, "label":"Texto\ncorto", "dim":"afecto|cognicion|atencion|self|motivacion|conducta|biofisio|sociocultural", "process":"variacion|seleccion|retencion|contexto|", "type":"pensamiento|emocion|sensacion|conducta|contexto|consecuencia|valor|fortaleza|moderador|medida|intervencion", "role":"predisponente|disparador|mantenedor|amplificador|protector|objetivo|resultado|", "xp":0.45, "yp":0.30, "desc":"Descripción clínica 2-5 oraciones.", "fn":"Función en la red 1-2 oraciones.", "central":true, "measures":"", "kernels":["Nombre exacto"], "impact":4, "accessibility":3, "confidence":4, "risk":2 }
+{ "id":1, "label":"Texto\ncorto", "dim":"${_enumKeys(DIMS)}", "process":"${_enumKeys(LEVELS)}|", "type":"${_enumKeys(NODE_TYPES)}", "role":"${_enumKeys(NODE_ROLES)}|", "xp":0.45, "yp":0.30, "desc":"Descripción clínica 2-5 oraciones.", "fn":"Función en la red 1-2 oraciones.", "central":true, "evidence":"Qué del reporte del paciente o de las medidas sostiene este nodo", "measures":"", "kernels":["Nombre exacto"], "impact":4, "accessibility":3, "confidence":4, "risk":2 }
+
+Los valores de "dim", "process", "type" y "role" van SIN TILDE y en minúscula
+(seleccion, variacion, retencion, emocion, sensacion, cognicion, atencion,
+motivacion, intervencion). Una tilde deja al nodo fuera de su columna del EEMM.
 
 EDGES:
-{ "s":1, "t":2, "w":2, "bidir":false, "type":"aumenta|mantiene|refuerza|evita|inhibe|reduce|protege|activa", "confidence":3, "evidence":"" }
+{ "s":1, "t":2, "w":2, "bidir":false, "type":"${_enumKeys(EDGE_TYPES)}", "confidence":3, "evidence":"" }
+
+"w" es la fuerza del vínculo y SOLO admite 1, 2 o 3 (1=débil/indirecta,
+2=moderada, 3=fuerte/mantenedor). No existe el 4: la app lo dibujaría como el
+vínculo más débil de la red, al revés de lo que quieres decir.
 
 KERNELS VÁLIDOS (nombres exactos):
-Afecto: Aceptación experiencial, Exposición emocional, Regulación autonómica, Mindfulness afectivo, Tolerancia al malestar, Autocompasión (CFT), Defusión somática, Etiquetado emocional, Validación emocional (DBT), Apertura afectiva, Reapreciación cognitiva, Activación conductual afectiva
-Cognición: Defusión cognitiva, Reevaluación funcional, Mindfulness de pensamientos, Análisis funcional del pensamiento, Distancia cognitiva, Flexibilidad de perspectivas, Diálogo socrático, Metáfora terapéutica, Reestructuración cognitiva
-Atención: Atención flexible, Mindfulness aplicado, Anclaje sensorial (5-4-3-2-1), Contacto con el momento presente, Defusión atencional, Disrupción de rumiación, Atención focalizada / abierta, Ejercicios sensoriales, Body scan, Conciencia metacognitiva
-Self: Self como contexto (ACT), Defusión del yo evaluador, Yo observador, Narrativa de fortaleza, Reestructuración narrativa, Identidad de valores, Autocompasión narrativa, Continuidad temporal del self
-Motivación: Trabajo de valores (ACT), Activación de propósito, Análisis costo-beneficio, Vinculación valores-acción, Refuerzo de aproximaciones, Entrevista motivacional, Compromiso conductual, Activación por valores, Sentido vital
-Conducta: Activación conductual, Exposición funcional, Exposición gradual, Entrenamiento en asertividad, Análisis funcional de conducta, Habilidades sociales, Resolución de problemas, Habilidades DBT (efectividad interpersonal), Inversión de hábitos, Roleplay terapéutico, Programación de actividades
-Biofisio: Exposición interoceptiva, Respiración diafragmática, Relajación muscular progresiva, Higiene del sueño, Ejercicio físico estructurado, Nutrición funcional, Manejo del dolor crónico, Psicoeducación somática, Biofeedback, Coordinación médica
-Sociocultural: Trabajo con red de apoyo, Reestructuración del rol social, Análisis sistémico familiar, Validación cultural, Integración espiritual, Identidad cultural, Apoyo comunitario, Análisis de género/sexualidad, Contexto socioeconómico, Trabajo con migración
+${_kernelsPorDim()}
+
+EEMM (campo raíz "eemm", objeto plano):
+Claves con la forma "<dim>_<proceso>" usando exactamente las claves de arriba:
+"${DIMS[0].key}_${LEVELS[1].key}": "texto", "${DIMS[7].key}_${LEVELS[3].key}": "texto"
+Son 8 dimensiones × 4 procesos = 32 celdas posibles. NO es obligatorio llenarlas
+todas: prioriza contexto, selección y retención de las dimensiones con nodos
+centrales. NO uses ninguna otra forma (ni objetos por dimensión, ni
+{nivel, descripcion}): la app solo lee las 32 claves planas y todo lo demás
+queda guardado pero invisible.
 
 FORMULACIÓN:
-{ "modelTemplate":"pbt|act|cft|dbt|systemic|rft|", "model":"4-8 líneas marco teórico", "development":"5-12 líneas hipótesis de desarrollo histórico", "maintenance":"5-12 líneas ciclos y procesos que mantienen el problema HOY", "strengths":"3-8 líneas fortalezas y protectores", "goals":"4-10 líneas objetivos clínicos a nivel de procesos", "questions":"3-6 líneas preguntas clínicas pendientes" }
+{ "modelTemplate":"${_enumKeys(MODEL_TEMPLATES)}|", "model":"4-8 líneas marco teórico", "development":"5-12 líneas hipótesis de desarrollo histórico", "maintenance":"5-12 líneas ciclos y procesos que mantienen el problema HOY", "strengths":"3-8 líneas fortalezas y protectores", "goals":"4-10 líneas objetivos clínicos a nivel de procesos", "questions":"3-6 líneas preguntas clínicas pendientes" }
+
+"modelTemplate" lleva UNA sola clave de la lista, no la lista entera. Escribir
+"pbt|act|..." con los pipes dentro del string deja el campo inválido.
 
 REGLAS DE CALIDAD:
 - 8-15 nodos clínicos (variables funcionales, NO síntomas DSM)
