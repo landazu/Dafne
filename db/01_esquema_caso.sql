@@ -309,17 +309,22 @@ create table sesion_marcadores (
   unique (sesion_id, marcador)
 );
 
--- ← `session_summary` y `supervision`  ◄ NI EN EL PRD NI EN buildCaseJSON()
--- Los emite la skill generadora y hoy se PIERDEN al reexportar: es el fallo de
--- ida y vuelta que rompe el criterio de aceptación #2. Se les da columna aquí
--- y hay que añadirlos también a buildCaseJSON().
-create table caso_supervision (
+-- ← sessions[].supervisionNotes
+-- Notas de supervisión de UNA sesión. La primera versión de este esquema las
+-- puso a nivel de caso (`caso_supervision`), que era el nivel equivocado: el
+-- archivo las trae como campos raíz (`session_summary`, `supervision`) pero eso
+-- es solo el formato de ENTRADA — la app las pliega en la sesión analizada,
+-- porque comentan la conducción de esa sesión concreta.
+-- `notas_terapeuta` es lo que escribe el clínico a mano; el resto lo propone la
+-- IA. Se guardan separados a propósito: no deben pisarse entre sí.
+create table sesion_supervision (
   id                uuid primary key default gen_random_uuid(),
-  caso_id           uuid not null unique references casos(id) on delete cascade,
-  resumen_sesion    text,   -- ← session_summary
-  riesgos           text,   -- ← supervision.riesgos
-  oportunidades     text,   -- ← supervision.oportunidades
-  para_supervision  text,   -- ← supervision.para_supervision
+  sesion_id         uuid not null unique references sesiones(id) on delete cascade,
+  fecha             timestamptz,   -- ← supervisionNotes.date
+  oportunidades     text,          -- ← supervisionNotes.oportunidades
+  para_supervision  text,          -- ← supervisionNotes.para_supervision
+  riesgos_clinicos  text,          -- ← supervisionNotes.riesgos_clinicos
+  notas_terapeuta   text,          -- ← supervisionNotes.therapistNotes
   creado_en         timestamptz not null default now(),
   actualizado_en    timestamptz
 );
@@ -460,7 +465,7 @@ begin
     'casos','caso_paciente_datos','nodos','nodo_kernels','aristas',
     'ciclo_principal','arf_versiones','eemm_notas','formulacion',
     'formulacion_objetivos','historia_campos','protocolos_caso','sesiones',
-    'sesion_medidas','sesion_marcadores','caso_supervision','rumbo_registros',
+    'sesion_medidas','sesion_marcadores','sesion_supervision','rumbo_registros',
     'rumbo_items','mapa_registros','mapa_hexaflex','compuertas',
     'compuerta_evidencia','compuerta_preguntas','medida_vinculos'
   ] loop

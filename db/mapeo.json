@@ -76,6 +76,12 @@
   "sessions[].aiSummary.**":       "sesiones.resumen_ia (jsonb)",
   "sessions[].advice":            "sesiones.asesoria_ia (jsonb)",
   "sessions[].advice.**":          "sesiones.asesoria_ia (jsonb)",
+  "sessions[].supervisionNotes.date":             "sesion_supervision.fecha",
+  "sessions[].supervisionNotes.oportunidades":     "sesion_supervision.oportunidades",
+  "sessions[].supervisionNotes.para_supervision":  "sesion_supervision.para_supervision",
+  "sessions[].supervisionNotes.riesgos_clinicos":  "sesion_supervision.riesgos_clinicos",
+  "sessions[].supervisionNotes.therapistNotes":    "sesion_supervision.notas_terapeuta",
+
   "sessions[].gps.escuchado":     "sesiones.gps_escuchado",
   "sessions[].gps.importante":    "sesiones.gps_importante",
   "sessions[].gps.relacion":      "sesiones.gps_relacion",
@@ -85,10 +91,10 @@
 
   "sessionNotes[]":               "DERIVADO — proyección de sessions[].notes, emitido solo por compatibilidad. No se almacena.",
 
-  "session_summary":              "caso_supervision.resumen_sesion",
-  "supervision.riesgos":          "caso_supervision.riesgos",
-  "supervision.oportunidades":    "caso_supervision.oportunidades",
-  "supervision.para_supervision": "caso_supervision.para_supervision",
+  "session_summary":              "PLEGADO — la app lo mueve a sessions[].aiSummary.sessionSummary de la última sesión al cargar; no se almacena a nivel de caso",
+  "supervision.riesgos":          "PLEGADO — va a sessions[].supervisionNotes.riesgos_clinicos",
+  "supervision.oportunidades":    "PLEGADO — va a sessions[].supervisionNotes.oportunidades",
+  "supervision.para_supervision": "PLEGADO — va a sessions[].supervisionNotes.para_supervision",
 
   "measureLinks[].measureName":   "medida_vinculos.nombre_medida",
   "measureLinks[].nodeId":        "medida_vinculos.nodo_local",

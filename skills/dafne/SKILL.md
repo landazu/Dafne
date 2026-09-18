@@ -44,6 +44,8 @@ El archivo **DEBE** tener exactamente estas claves de primer nivel:
 | `caseProtocols` | objeto (`{}`) | ✓ |
 | `formulation` | objeto | ✓ |
 | `sessions` | array de objetos | ✓ — **usar esta, no `sessionNotes`** |
+| `session_summary` | string | ✓ si el material es de una sesión |
+| `supervision` | objeto de 3 strings | ✓ si el material es de una sesión |
 | `kernelLibrary` | array | solo si hay biblioteca personalizada |
 
 > ⚠ **`sessionNotes` está obsoleta.** Es un array de strings que la app solo
@@ -410,9 +412,13 @@ Análisis de género/sexualidad · Contexto socioeconómico · Trabajo con migra
    `date`/`tipo`/`status` si el material lo dice y la transcripción en `notes`.
    Nunca usar `sessionNotes`.
 
-9. **Inferencia agresiva**: proponer conexiones, kernels y hipótesis aunque no estén explícitos. El terapeuta revisa. No marcar inferencias como tales.
+9. **`session_summary` + `supervision`**: si el material es de una sesión, ambos
+   campos raíz (ver §Resumen de sesión y notas de supervisión). Omitirlos solo
+   cuando el material no sea de una sesión.
 
-10. **Casos con riesgo suicida**: nodo específico con `risk: 4-5`, kernel "Coordinación médica", objetivo explícito de seguridad en `formulation.goals`.
+10. **Inferencia agresiva**: proponer conexiones, kernels y hipótesis aunque no estén explícitos. El terapeuta revisa. No marcar inferencias como tales.
+
+11. **Casos con riesgo suicida**: nodo específico con `risk: 4-5`, kernel "Coordinación médica", objetivo explícito de seguridad en `formulation.goals`.
 
 ---
 
@@ -434,11 +440,42 @@ transcripción. No inventarlas ni emitirlas vacías:
 **Qué poner en `patient.notes`**: el contexto biográfico y los antecedentes en
 prosa. Eso es lo que después alimenta al generador de historia clínica de la app.
 
-### Campos que la app ignora — no emitirlos nunca
+---
 
-`session_summary` y `supervision` aparecen en algunos archivos antiguos, pero
-**la app no los lee al cargar ni los emite al exportar**: son campos muertos.
-Emitirlos da la falsa impresión de que esa información quedó guardada.
+## Resumen de sesión y notas de supervisión
+
+Cuando el material sea una **transcripción o notas de una sesión concreta**,
+emitir estos dos campos raíz. La app los pliega dentro de la última sesión y los
+muestra en Progreso → Notas de sesión, en el panel **🔍 Notas de supervisión**.
+
+```json
+{
+  "session_summary": "Qué se trabajó en esta sesión: temas, estado emocional del paciente, intervenciones aplicadas, momentos clave, tareas asignadas. 3-5 oraciones. NO es la formulación — es lo que ocurrió.",
+
+  "supervision": {
+    "oportunidades": "Qué podría hacer distinto el terapeuta. 1-2 oraciones.",
+    "para_supervision": "Dilemas, puntos ciegos o decisiones que conviene llevar a supervisión. 1-2 oraciones.",
+    "riesgos": "Señales de riesgo a monitorear. 1 oración."
+  }
+}
+```
+
+Reglas:
+
+- Son **campos raíz**, hermanos de `nodes` y `formulation`, no van dentro de
+  `sessions[]`. La app se encarga de moverlos a la sesión correspondiente.
+- Los tres textos de `supervision` van **sin saltos de línea internos**.
+- Escribirlos **para el terapeuta, no para el paciente**: es la mirada sobre la
+  conducción de la sesión, no sobre el caso.
+- `oportunidades` es formativo y concreto ("volvió a la agenda antes de validar
+  el afecto que apareció en el minuto 20"), no una evaluación general.
+- `riesgos` solo con evidencia en el material. Si no hay señales, decirlo así
+  ("sin señales de riesgo en esta sesión") en vez de inventar.
+- Si el material **no es de una sesión** (una historia clínica, una descripción
+  de caso, notas sueltas), omitir ambos campos: no hay sesión que resumir ni
+  conducción que comentar.
+- El panel de supervisión también tiene un espacio propio para lo que escriba el
+  terapeuta a mano; lo que genera la skill no lo pisa.
 
 ---
 

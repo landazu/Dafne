@@ -4488,11 +4488,51 @@ function blankSession(extra = {}) {
     sessionRating: null,      // null | 1-5 (valoración de la sesión/alianza)
     measures: [],             // [{ name, value }] medidas breves numéricas
     flags: [],                // claves de SESSION_FLAGS
-    aiSummary: null,          // { text, nodesCount, edgesCount, date } — resumen del análisis IA
+    aiSummary: null,          // { text, nodesCount, edgesCount, date, sessionSummary } — resumen del análisis IA
+    supervisionNotes: null,   // { date, oportunidades, para_supervision, riesgos_clinicos, therapistNotes }
     advice: null,             // { date, secciones:{...} } — asesoría clínica IA (no modifica la red)
     gps: blankGPS(),          // Método EJE: pulso de la sesión
     ...extra,
   };
+}
+
+// `session_summary` y `supervision` llegan como campos RAÍZ del archivo (así los
+// pide el prompt interno y así los genera la skill), pero dentro de la app viven
+// en la sesión: es información de una sesión concreta, no del caso entero.
+// applyAIResult ya hacía este pliegue; el cargador de archivos no, así que un
+// caso generado con la skill perdía las notas de supervisión sin avisar.
+// Se aplican a la ÚLTIMA sesión (la recién analizada) y nunca pisan notas que ya
+// vengan dentro de sessions[].
+function applyTopLevelSupervision(data, sessions) {
+  if (!Array.isArray(sessions) || !sessions.length) return;
+  const s = sessions[sessions.length - 1];
+  const sup = data.supervision;
+  const resumen = data.session_summary;
+
+  if (resumen && !(s.aiSummary && s.aiSummary.sessionSummary)) {
+    s.aiSummary = {
+      ...(s.aiSummary || {}),
+      date: s.aiSummary?.date || new Date().toISOString(),
+      // la cabecera del resumen muestra estos dos contadores: sin ellos
+      // aparecía "undefined nodos · undefined relaciones"
+      nodesCount: s.aiSummary?.nodesCount ?? (data.nodes || []).length,
+      edgesCount: s.aiSummary?.edgesCount ?? (data.edges || []).length,
+      sessionSummary: resumen,
+    };
+  }
+  if (sup && typeof sup === 'object') {
+    const yaTiene = s.supervisionNotes &&
+      (s.supervisionNotes.oportunidades || s.supervisionNotes.para_supervision || s.supervisionNotes.riesgos_clinicos);
+    if (!yaTiene) {
+      s.supervisionNotes = {
+        date: new Date().toISOString(),
+        oportunidades: sup.oportunidades || '',
+        para_supervision: sup.para_supervision || '',
+        riesgos_clinicos: sup.riesgos || sup.riesgos_clinicos || '',
+        therapistNotes: s.supervisionNotes?.therapistNotes || '',
+      };
+    }
+  }
 }
 
 // Migración: acepta data.sessions (nuevo) o data.sessionNotes (legacy: array de strings)
@@ -9180,6 +9220,7 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   state.eemm = { ...state.eemm, ...(data.eemm || {}) };
   state.caseProtocols = data.caseProtocols || {};
   state.sessions = migrateSessions(data);
+  applyTopLevelSupervision(data, state.sessions);
   state.currentSessionIdx = 0;
   state.measureLinks = Array.isArray(data.measureLinks) ? data.measureLinks : [];
   state.historia = (data.historia && typeof data.historia === 'object') ? data.historia : {};

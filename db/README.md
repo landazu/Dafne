@@ -8,6 +8,7 @@ produce, no de la lectura del PRD.
 | `01_esquema_caso.sql` | El esquema. 24 tablas, 9 enums, RLS activo en todas. |
 | `mapeo.json` | Correspondencia campo por campo, legible por máquina. Fuente única de verdad. |
 | `verificar_correspondencia.js` | Comprueba que ningún campo de un caso quede sin destino. |
+| `lint_esquema.js` | Consistencia interna del SQL: FK huérfanas, enums sin definir y —sobre todo— tablas que se escapen del bloque RLS. |
 | `caso_maximo.json` | Caso sintético que ejercita los campos opcionales. No es un paciente. |
 
 ## Cómo verificar
@@ -64,11 +65,12 @@ separado; en `jsonb` serían incómodos de consultar.
   `medida_vinculos`, que los referencian por `(caso_id, id_local)`.
 - **`caseProtocols` sigue abierto** en el esquema v1.0 (vacío en el caso real).
   Se guarda como `jsonb` hasta que se defina.
-- **`session_summary` y `supervision` hay que añadirlos a `buildCaseJSON()`.**
-  Hoy la skill los genera y la app los descarta al reexportar: es el fallo de
-  ida y vuelta que rompe el criterio de aceptación #2 del PRD. Tienen columna en
-  `caso_supervision`, pero mientras el exportador no los emita, el ciclo
-  completo sigue perdiéndolos.
+- **`session_summary` y `supervision` ya no se pierden** (resuelto el 18 sep
+  2026). Son el formato de **entrada**: el cargador los pliega dentro de la
+  sesión analizada, igual que hacía `applyAIResult`, y desde ahí se exportan
+  como `sessions[].supervisionNotes`. Por eso viven en `sesion_supervision`
+  (por sesión) y no en una tabla de caso: comentan la conducción de una sesión
+  concreta. El mapeo los marca como `PLEGADO`.
 - **Faltan las políticas RLS** (`02_politicas_rls.sql`). Las tablas quedan con
   RLS activo y sin políticas, es decir cerradas por defecto: es el estado seguro
   para desarrollar, pero nada podrá leerlas hasta escribirlas.
