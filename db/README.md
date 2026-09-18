@@ -1,5 +1,89 @@
 # Esquema del caso clínico · Dafne 2.0
 
+> ## Traspaso · 18 sep 2026 — léelo antes de tocar la base
+>
+> Dafne se va a conectar a Supabase de forma **completa** (no híbrida): los
+> casos vivirán en la base. Trabajan dos sesiones en paralelo:
+>
+> | Sesión | Se encarga de | No toca |
+> |---|---|---|
+> | **Dafne (terapeuta)** | Conectar `index.html` a la base: login del terapeuta, guardar/leer casos en las tablas de `01_esquema_caso.sql`, pestaña para crear pacientes, invitar y ver alertas | `paciente/` |
+> | **App del paciente** | `paciente/` y las funciones SQL que usa el paciente (evaluaciones, tareas, diario, chat) | `index.html` |
+>
+> ### Proyectos de Supabase (organización "Eje - humano", región sa-east-1)
+>
+> | Proyecto | ID | Uso |
+> |---|---|---|
+> | `dafne-pruebas` | `bljubzuciobpxcduyrip` | Desarrollo. Aquí se aplica y se prueba todo. La IA puede conectarse. |
+> | `Dafne` | `dsjosfhznqrjgbcfidtd` | **Producción. Vacío a propósito.** Tendrá pacientes reales: la IA no se conecta ahí. Se despliega a mano, cuando David apruebe lo probado en pruebas. |
+>
+> ### Qué está desplegado en `dafne-pruebas`
+>
+> - `00_base.sql`, `01_esquema_caso.sql`, `02_politicas_rls.sql` y un ajuste
+>   de índices (ya incorporado en esos mismos archivos). Verificación: 0
+>   hallazgos. Prueba de humo: 23/23.
+> - Datos de prueba: organización "EJE (pruebas)"
+>   (`00000000-0000-4000-8000-0000000000e1`).
+>   - **davidlandazuri@gmail.com** → terapeuta y **admin**.
+>   - "Landa Prueba" (`…b2`) → paciente de David; se activará con
+>     **landa@quediablos.com**.
+>   - "David Prueba" (`…b1`) y "Terapeuta de prueba" (`…a1`) → restos de la
+>     primera prueba; inactivos.
+>
+> ### Reglas
+>
+> 1. **No editar archivos ya aplicados.** Los cambios nuevos van en archivos
+>    numerados nuevos (`05_…`, `06_…`) y se aplican como migración.
+> 2. **Todo tabla nueva nace con RLS y al menos una política.** Pasar
+>    `osascript -l JavaScript db/lint_esquema.js` (hay que añadir el archivo
+>    nuevo a su lista `ARCHIVOS`) y los asesores de seguridad de Supabase.
+> 3. **Probar los permisos haciéndose pasar por cada rol**, como hace
+>    `04_prueba_humo.sql`: `set_config('request.jwt.claims', …)` + `set local
+>    role authenticated`. Una prueba que solo corre como `postgres` no prueba
+>    nada, porque `postgres` se salta RLS.
+> 4. **El paciente nunca lee el caso clínico.** Lo que su app necesite del caso
+>    (p. ej. la "ficha del acompañante" de la Fase 4) se le da con una función
+>    concreta, no abriendo políticas de las tablas del caso.
+> 5. **Diario y chat son privados del paciente** (decisión clínica de David):
+>    el terapeuta solo ve `uso_diario` y `alertas` sin contenido.
+>
+> ### Lo que la sesión de Dafne necesita saber
+>
+> - **Terapeuta = usuario de Supabase Auth** con una fila en `terapeutas`
+>   (mismo `id`). Para crear pacientes debe tener
+>   `confidencialidad_firmada_en`. Una cuenta no puede ser paciente y
+>   terapeuta a la vez.
+> - **Crear paciente e invitar:** RPC `crear_paciente(nombre_visible,
+>   seudonimo, menor_de_15, representante)` y `crear_invitacion(paciente_id)`.
+>   La segunda devuelve el token **en claro una sola vez**; el enlace para el
+>   paciente es `<sitio>/paciente/#i=<token>`.
+> - **Alertas:** leer `alertas` (RLS ya filtra por terapeuta) y cambiar el
+>   estado con `atender_alerta(id, estado)`. No hay UPDATE directo.
+> - **Casos:** `casos.paciente_id` une el caso con el paciente. Las políticas
+>   de las tablas del caso ya existen: el terapeuta ve y edita los casos de
+>   sus pacientes; el admin, no.
+> - **Inicio de sesión:** el correo gratuito de Supabase trae un **enlace**, no
+>   un código (editar la plantilla exige SMTP propio), y solo llega a miembros
+>   de la organización, unos pocos por hora. La dirección de regreso debe
+>   estar en *Authentication → URL Configuration → Redirect URLs*.
+> - **Servidor local:** el proceso del servidor no puede leer la carpeta de
+>   Google Drive. Hay que servir una copia desde fuera de Drive.
+>
+> ### Lo que viene de la app del paciente (esta sesión)
+>
+> Fase 1, evaluaciones: los resultados de PHQ-9, GAD-7, RUMBO, MAPA y GPS que
+> responda el paciente se escribirán **directamente en las tablas del caso**
+> (`rumbo_registros`, `mapa_registros`, medidas de sesión…) mediante funciones
+> SQL, marcados con su origen. Si la sesión de Dafne cambia esas tablas,
+> avisar.
+>
+> ### Pendiente antes de producción
+>
+> SMTP propio (p. ej. Resend) y plantillas con código · Redirect URLs del
+> dominio real · revisión legal de `paciente/textos.js` y correo de contacto
+> de EJE · desplegar `paciente/` (hoy no está en el paquete de Netlify).
+
+
 Corrige el **§5.2 del PRD v1.1**. Derivado de los datos que la app realmente
 produce, no de la lectura del PRD.
 
