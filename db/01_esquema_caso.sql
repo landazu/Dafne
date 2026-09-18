@@ -448,6 +448,13 @@ create index on rumbo_registros (caso_id);
 create index on mapa_registros (caso_id);
 create index on compuertas (caso_id);
 create index on arf_versiones (caso_id);
+create index on casos (creado_por);
+create index on nodo_kernels (kernel_id);
+create index on sesion_medidas (sesion_id);
+create index on aristas (caso_id, origen_local);
+create index on aristas (caso_id, destino_local);
+create index on ciclo_principal (caso_id, nodo_local);
+create index on medida_vinculos (caso_id, nodo_local);
 
 
 -- ════════════════════════════════════════════════════════════════════════════

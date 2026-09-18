@@ -386,6 +386,10 @@ create index on terapeuta_paciente (paciente_id);
 create index on invitaciones (paciente_id);
 create index on alertas (paciente_id, estado);
 create index on registro_accesos (paciente_id, en);
+create index on terapeutas (organizacion_id);
+create index on pacientes (organizacion_id);
+create index on invitaciones (creada_por);
+create index on alertas (atendida_por);
 
 
 -- ════════════════════════════════════════════════════════════════════════════

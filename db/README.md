@@ -69,9 +69,10 @@ separado; en `jsonb` serían incómodos de consultar.
 
 ## Pendiente
 
-- **El SQL no se ha ejecutado.** No hay Postgres en esta máquina. El lint pasa
-  (34 tablas, todas con RLS y política), pero la prueba real es correr
-  `04_prueba_humo.sql` contra Supabase.
+- **Desplegado en `dafne-pruebas`** (Supabase, sa-east-1) el 18 sep 2026:
+  verificación con 0 filas y prueba de humo con 23/23 comprobaciones. El
+  proyecto `Dafne` (producción) sigue vacío a propósito: ahí no se conecta la
+  IA, porque tendrá datos reales de pacientes.
 - **Orden de importación**: `nodos` antes que `aristas`, `ciclo_principal` y
   `medida_vinculos`, que los referencian por `(caso_id, id_local)`.
 - **`caseProtocols` sigue abierto** en el esquema v1.0 (vacío en el caso real).

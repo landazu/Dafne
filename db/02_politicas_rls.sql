@@ -15,6 +15,10 @@
 --              paciente necesite del caso se le dará por funciones concretas.
 --   ANÓNIMO    nada.
 --
+-- Nota: el asesor de seguridad de Supabase avisa (lint 0029) de que las RPC
+-- `security definer` son ejecutables por usuarios autenticados. Es deliberado:
+-- son la única puerta de escritura y cada una comprueba quién llama.
+--
 -- Las escrituras con reglas de negocio (crear paciente, invitar, consentir,
 -- alertar) no tienen política de INSERT: solo existen como RPC en 00_base.sql.
 -- ════════════════════════════════════════════════════════════════════════════
@@ -66,7 +70,7 @@ create policy pacientes_admin on pacientes for select to authenticated
   using (app.soy_admin() and organizacion_id = app.mi_organizacion());
 
 create policy pacientes_propio on pacientes for select to authenticated
-  using (usuario_id = auth.uid());
+  using (usuario_id = (select auth.uid()));
 
 -- Un terapeuta no puede tocar usuario_id ni organizacion_id: si pudiera, se
 -- vincularía a sí mismo como si fuera el paciente.
@@ -75,7 +79,7 @@ grant  update (nombre_visible, seudonimo, menor_de_15, representante, activo)
   on pacientes to authenticated;
 
 create policy asignaciones_propias on terapeuta_paciente for select to authenticated
-  using (terapeuta_id = auth.uid() or app.soy_terapeuta_de(paciente_id));
+  using (terapeuta_id = (select auth.uid()) or app.soy_terapeuta_de(paciente_id));
 
 create policy asignaciones_admin on terapeuta_paciente for all to authenticated
   using      (app.soy_admin() and app.paciente_de_mi_org(paciente_id))
