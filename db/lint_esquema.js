@@ -1,37 +1,58 @@
 #!/usr/bin/osascript -l JavaScript
 // ════════════════════════════════════════════════════════════════════════════
-// Consistencia interna de db/01_esquema_caso.sql
+// Consistencia interna del esquema: 00_base + 01_esquema_caso + 02_politicas_rls
 // ════════════════════════════════════════════════════════════════════════════
 //
 // No hay Postgres en esta máquina, así que el SQL no se puede ejecutar. Esto
 // comprueba lo que sí se puede sin motor: que no haya tablas duplicadas, que
 // toda clave foránea apunte a una tabla conocida, que todo enum usado esté
-// definido y —lo más importante— que TODAS las tablas estén en el bloque que
-// activa RLS. Una tabla que se escape de esa lista es exactamente el agujero
-// que prohíbe el §7 S1 del PRD.
+// definido y —lo más importante— que TODAS las tablas tengan RLS activo y al
+// menos una política. Una tabla sin RLS es exactamente el agujero que prohíbe
+// el §7 S1 del PRD; una tabla con RLS y sin política queda cerrada para todos,
+// que es seguro pero casi siempre un olvido.
+//
+// La comprobación definitiva es db/04_prueba_humo.sql, ejecutada en Supabase.
 //
 // Uso:  osascript -l JavaScript db/lint_esquema.js   (desde la raíz)
 // ════════════════════════════════════════════════════════════════════════════
 
 ObjC.import('Foundation');
 
+var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql'];
+
 function run() {
-  var s = $.NSString.stringWithContentsOfFileEncodingError('db/01_esquema_caso.sql', 4, null);
-  if (!s) { console.log('ERROR: no encuentro db/01_esquema_caso.sql (ejecuta desde la raíz)'); return 2; }
-  var sql = s.js;
+  var sql = '';
+  for (var i = 0; i < ARCHIVOS.length; i++) {
+    var s = $.NSString.stringWithContentsOfFileEncodingError(ARCHIVOS[i], 4, null);
+    if (!s) { console.log('ERROR: no encuentro ' + ARCHIVOS[i] + ' (ejecuta desde la raíz)'); return 2; }
+    sql += '\n' + s.js;
+  }
 
-  function todas(re) { var m, r = []; while ((m = re.exec(sql)) !== null) r.push(m[1]); return r; }
+  function todas(texto, re) { var m, r = []; while ((m = re.exec(texto)) !== null) r.push(m[1]); return r; }
   function unicos(a) { return a.filter(function (v, i) { return a.indexOf(v) === i; }); }
+  function nombres(lista) { return (lista.match(/'(\w+)'/g) || []).map(function (x) { return x.replace(/'/g, ''); }); }
 
-  var tablas = todas(/create table (\w+)/g);
-  var tipos  = todas(/create type (\w+) as enum/g);
-  var refs   = unicos(todas(/references (\w+)\s*\(/g));
-  var blk    = sql.match(/foreach t in array array\[([\s\S]*?)\]/);
-  var rls    = blk ? (blk[1].match(/'(\w+)'/g) || []).map(function (x) { return x.replace(/'/g, ''); }) : [];
-  // definidas en el §5.1 del PRD y en el catálogo de kernels, fuera de este archivo
-  var externas = ['pacientes', 'terapeutas', 'kernels'];
+  // Bloques `do $$ ... $$`: según lo que ejecutan, sus listas de tablas cuentan
+  // como RLS activado o como políticas creadas.
+  var bloques = sql.split(/do \$\$/).slice(1).map(function (b) { return b.split(/end \$\$;/)[0]; });
+  var conRLS = [], conPolitica = [];
+  bloques.forEach(function (b) {
+    var arr = b.match(/foreach t in array array\[([\s\S]*?)\]/);
+    if (/enable row level security/.test(b) && arr) conRLS = conRLS.concat(nombres(arr[1]));
+    if (/create policy/.test(b)) {
+      if (arr) conPolitica = conPolitica.concat(nombres(arr[1]));
+      todas(b, /\('(\w+)',\s*'\w+',\s*'\w+'\)/g).forEach(function (t) { conPolitica.push(t); });
+    }
+  });
+  conPolitica = conPolitica.concat(todas(sql, /create policy \w+ on (\w+)/g));
+
+  var tablas = todas(sql, /create table (\w+)/g);
+  var tipos  = todas(sql, /create type (\w+) as enum/g);
+  var refs   = unicos(todas(sql, /references (\w+)\s*\(/g).concat(todas(sql, /references auth\.(\w+)\s*\(/g).map(function () { return 'auth.users'; })));
+  var externas = ['auth.users'];   // de Supabase Auth
 
   var fallos = 0;
+  console.log('archivos         : ' + ARCHIVOS.join(', '));
   console.log('tablas definidas : ' + tablas.length);
   console.log('tipos enum       : ' + tipos.length);
   console.log('');
@@ -44,23 +65,31 @@ function run() {
   if (malas.length) { console.log('✗ FK a tablas no definidas: ' + malas.join(', ')); fallos++; }
   else console.log('✓ todas las FK apuntan a tablas conocidas');
 
-  var usados = unicos(todas(new RegExp('^\\s+\\w+\\s+(' + tipos.join('|') + ')\\b', 'gm')));
+  var usados = unicos(todas(sql, new RegExp('^\\s+\\w+\\s+(' + tipos.join('|') + ')\\b', 'gm')));
   var faltan = usados.filter(function (u) { return tipos.indexOf(u) < 0; });
   if (faltan.length) { console.log('✗ enums usados sin definir: ' + faltan.join(', ')); fallos++; }
-  else console.log('✓ los ' + usados.length + ' enums usados están definidos');
+  else console.log('✓ los ' + usados.length + ' enums usados en columnas están definidos');
 
   console.log('');
-  console.log('RLS declarado para ' + rls.length + ' tablas; definidas ' + tablas.length);
-  var sinRLS = tablas.filter(function (t) { return rls.indexOf(t) < 0; });
+  var sinRLS = tablas.filter(function (t) { return conRLS.indexOf(t) < 0; });
   if (sinRLS.length) { console.log('✗ TABLAS SIN RLS (viola §7 S1): ' + sinRLS.join(', ')); fallos++; }
-  else console.log('✓ todas las tablas tienen RLS activo');
+  else console.log('✓ las ' + tablas.length + ' tablas tienen RLS activo');
 
-  var fantasma = rls.filter(function (t) { return tablas.indexOf(t) < 0; });
-  if (fantasma.length) { console.log('✗ RLS sobre tablas inexistentes (fallaría al desplegar): ' + fantasma.join(', ')); fallos++; }
-  else console.log('✓ el bloque RLS no nombra tablas inexistentes');
+  var fantasma = unicos(conRLS.concat(conPolitica)).filter(function (t) { return tablas.indexOf(t) < 0; });
+  if (fantasma.length) { console.log('✗ RLS o políticas sobre tablas inexistentes (fallaría al desplegar): ' + fantasma.join(', ')); fallos++; }
+  else console.log('✓ RLS y políticas solo nombran tablas existentes');
 
-  console.log('');
-  console.log('dependencias externas esperadas: ' + externas.join(', '));
+  var sinPolitica = tablas.filter(function (t) { return conPolitica.indexOf(t) < 0; });
+  if (sinPolitica.length) { console.log('✗ tablas sin ninguna política (cerradas para todos): ' + sinPolitica.join(', ')); fallos++; }
+  else console.log('✓ todas las tablas tienen al menos una política');
+
+  var sinPath = [];
+  sql.replace(/create function ([\w.]+)\([\s\S]*?\bas \$\$/g, function (bloque, nombre) {
+    if (/security definer/.test(bloque) && !/set search_path/.test(bloque)) sinPath.push(nombre);
+  });
+  if (sinPath.length) { console.log('✗ funciones security definer sin search_path: ' + sinPath.join(', ')); fallos++; }
+  else console.log('✓ toda función security definer fija su search_path');
+
   console.log('');
   console.log(fallos === 0
     ? 'LINT: OK — consistencia interna correcta'
