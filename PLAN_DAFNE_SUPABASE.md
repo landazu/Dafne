@@ -1,0 +1,126 @@
+# Plan · Dafne-terapeuta conectada a Supabase
+
+18 sep 2026 · Aprobado por David en sus líneas generales. Complementa la nota de
+traspaso de `db/README.md`. **Las secciones "Propiedad de los datos" y "Contrato
+con la app del paciente" afectan a la otra sesión: léelas antes de escribir
+código en tablas compartidas.**
+
+---
+
+## La idea
+
+La app sigue trabajando igual con el caso en memoria. Lo que cambia es dónde lo
+guarda: en vez de `localStorage`, llama a funciones de la base —`guardar_caso`,
+`cargar_caso`— que escriben y leen todas las tablas del caso en una sola
+transacción. Quién ve qué lo decide la base (RLS), no la app.
+
+- **Atómico**: un caso nunca queda guardado a medias.
+- **La regla de acceso ya existe**: `casos` solo es visible para el terapeuta
+  asignado al paciente, y todas las tablas hijas cuelgan de esa regla.
+- **Exportar sale gratis**: `cargar_caso` devuelve el JSON v1.0 (PRD F1.4 y F1.5).
+- **Las 322 funciones no cambian** (PRD F1.1): solo las ~12 de persistencia.
+
+## Decisiones tomadas
+
+| # | Decisión |
+|---|---|
+| 1 | Conexión **completa**, no híbrida: los casos viven en la base. |
+| 2 | **Sin conexión, nada clínico en disco.** Los cambios pendientes viven solo en memoria; la app reintenta sola, avisa si intentas cerrar con cambios sin guardar y muestra siempre el estado (*Guardado · Guardando · Sin conexión · Conflicto*). Riesgo aceptado: cerrar la pestaña sin conexión pierde lo no guardado. |
+| 3 | La biblioteca personal de kernels es **por terapeuta**. |
+| 4 | Inicio de sesión con **correo + contraseña + segundo factor (TOTP)**. Cuentas creadas por el admin; sin registro abierto. |
+| 5 | **Las evaluaciones las responde el paciente en su app** (RUMBO, MAPA, GPS, PHQ-9, GAD-7). Dafne las lee; no las escribe. |
+| 6 | **Tareas**: el terapeuta las asigna desde la pestaña Paciente de Dafne (worksheets, lecturas/handouts, registros); el paciente las hace y las entrega en su app; el terapeuta ve lo **entregado**. Así lo dice ya el consentimiento de `paciente/textos.js`. |
+
+## Propiedad de los datos
+
+Cada dato tiene **un solo dueño que escribe**. Es lo que evita que una app pise
+lo que escribió la otra.
+
+| Dato | Escribe | Lee |
+|---|---|---|
+| Caso clínico: ARF, EEMM, formulación, historia, notas de sesión, compuertas, versiones del ARF | Terapeuta (Dafne) | Terapeuta |
+| Evaluaciones y GPS | Paciente (su app) | Paciente y terapeuta |
+| Catálogo de materiales | Admin (catálogo EJE) y cada terapeuta (propios) | Terapeutas; el paciente solo los que le asignaron |
+| Tareas asignadas | Terapeuta | Terapeuta y paciente |
+| Respuestas a tareas | Paciente | Paciente; el terapeuta solo cuando están **entregadas** |
+| Diario y chat | Paciente | Solo el paciente (terapeuta: uso y alertas, sin contenido) |
+
+Consecuencia: **`guardar_caso` nunca escribe evaluaciones ni tareas.**
+
+## Etapas
+
+**1 · Base** — migración `05_…sql`, en `dafne-pruebas`. Sin cambios visibles en la app.
+- `casos.version` para detectar conflictos: guardar sobre una versión vieja se rechaza.
+- `guardar_caso`: solo tablas del terapeuta, con sus permisos (RLS aplica).
+- `cargar_caso`: todo el caso, incluidas evaluaciones y tareas en lectura.
+- `importar_caso`: una sola vez por caso, para traer los locales; incluye las
+  evaluaciones históricas marcadas como `migrado`.
+- Auditoría por operación (abrir / guardar), no por fila. Hoy abrir un caso no deja rastro.
+- Sitio para la biblioteca de kernels del caso (la tabla `kernels` desplegada no
+  tiene `caso_id`) y `terapeuta_preferencias` (datos del terapeuta + biblioteca personal).
+- GPS a su propia tabla (ver contrato).
+- **Prueba**: subir y recuperar el caso de Sebastián y `caso_maximo.json` → JSON
+  equivalente. Hacerse pasar por otro terapeuta (no puede cargarlos), por el admin
+  (tampoco) y por un anónimo (nada). Criterios de aceptación #2, #6 y #8.
+
+**2 · Inicio de sesión** — contraseña + TOTP; una cuenta sin fila en `terapeutas`
+no entra; cierre por inactividad; el segundo factor se exige **desde la base**
+(`aal2` en `app.soy_terapeuta_de`) antes de producción.
+
+**3 · Casos en la base** — la bienvenida pasa a ser *Mis pacientes*; autoguardado
+cada ~5 s, uno a la vez, solo si hubo cambios; conflicto → aviso y recarga, nunca
+se pisa en silencio. Se retiran las claves clínicas de `localStorage`; exportar a
+`.json` se mantiene. Las evaluaciones se muestran en **solo lectura**: se retiran
+el formulario manual de RUMBO, el pegado de MAPA desde hoja y los deslizadores de GPS.
+
+**4 · Traer los casos locales** (PRD F1.3) — la versión nueva no borra nada local:
+detecta los casos y ofrece subirlos uno por uno → elegir o crear paciente → subir →
+recargar y comparar con el original → solo entonces ofrecer borrar la copia local.
+En **cada** computadora y en el iPad.
+
+**5 · Pacientes, invitaciones y alertas** — las funciones ya existen
+(`crear_paciente`, `crear_invitacion`, `atender_alerta`); falta la pantalla.
+
+**6 · Tareas** — migración `06_…sql` + sección *Tareas* en la pestaña Paciente.
+- Tablas: `materiales` (tipo: worksheet · lectura · registro; campos del
+  formulario en `jsonb`; PDF en Storage), `material_kernels` (N:M),
+  `tareas` (asignación: paciente, material, instrucciones propias, vencimiento,
+  nodo o kernel del plan al que apunta, estado) y `tarea_respuestas`.
+- En Dafne: asignar desde el catálogo, con sugerencias según los kernels del plan;
+  ver el estado; leer lo entregado. La tarea puede apuntar a un nodo del ARF, para
+  ver qué trabajo entre sesiones sostiene cada proceso.
+- Estados: `pendiente → en_curso → entregada → revisada` (u `omitida`).
+- Contenido: *Vida en proceso* → catálogo. Es trabajo de contenido de David; se
+  puede empezar con pocas fichas para probar el circuito completo.
+
+**7 · Proxy de IA y producción** — el proxy exige un terapeuta con sesión activa
+(lo pendiente de la F0.4). Producción (`Dafne`) se despliega a mano, por David,
+cuando apruebe lo probado: la IA no se conecta ahí.
+
+## Contrato con la app del paciente
+
+1. **Evaluaciones**: las escribe la app del paciente, vía funciones, en
+   `rumbo_registros`, `mapa_registros` y la tabla de GPS, marcadas con su origen.
+   Dafne no escribe esas tablas.
+2. **GPS**: hoy son columnas de `sesiones`, fila que edita el terapeuta. Si ambos
+   escriben la misma fila, uno pisa al otro. Sale a una tabla propia vinculada a
+   la sesión. La define la migración `05` — **acordar la forma antes de escribirla**.
+3. **Tareas**: la migración `06` (sesión Dafne) crea las tablas y las políticas
+   del terapeuta. Las funciones del paciente (listar, guardar borrador, entregar)
+   son de la sesión de la app del paciente. El borrador es invisible para el
+   terapeuta hasta que se entrega.
+4. Cualquier cambio a este contrato se anota aquí antes de escribir código.
+
+## Abierto
+
+- **Pacientes sin la app** (sin smartphone, o en la primera sesión antes de
+  instalarla). Recomendación: en consulta el paciente responde en su propio
+  teléfono —la invitación se canjea en la sesión 1—, y el modo paciente de Dafne
+  queda solo como respaldo, guardando por la misma función que la app del
+  paciente, marcado `en consulta`. Así hay una sola puerta de entrada a las
+  evaluaciones.
+
+## Para ejecutar
+
+La etapa 1 necesita el conector de Supabase activo en la sesión de Dafne. Sin él,
+el SQL se entrega para pegarlo en el editor de `dafne-pruebas`.

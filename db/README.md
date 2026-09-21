@@ -77,6 +77,19 @@
 > SQL, marcados con su origen. Si la sesión de Dafne cambia esas tablas,
 > avisar.
 >
+> ### Actualización 18 sep — decisiones que cambian el contrato
+>
+> Ver `PLAN_DAFNE_SUPABASE.md` (raíz del repo). En corto:
+>
+> - **Las evaluaciones las responde el paciente en su app.** Dafne las lee y
+>   no las escribe; `guardar_caso` nunca toca esas tablas.
+> - **El GPS sale de `sesiones`** a una tabla propia, porque la fila de la
+>   sesión la edita el terapeuta. Se define en `05_…sql`: acordar la forma
+>   antes de escribirla.
+> - **Tareas**: el terapeuta asigna desde Dafne; el paciente entrega en su app.
+>   Tablas en `06_…sql` (sesión Dafne); funciones del paciente, sesión app del
+>   paciente. El borrador no lo ve el terapeuta hasta que se entrega.
+>
 > ### Pendiente antes de producción
 >
 > SMTP propio (p. ej. Resend) y plantillas con código · Redirect URLs del
