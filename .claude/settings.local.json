@@ -49,7 +49,12 @@
       "Bash(curl -s -I http://localhost:8783/sw.js)",
       "Bash(curl -s http://localhost:8783/sw.js)",
       "Bash(/usr/bin/osascript -l JavaScript -e \"ObjC.import\\('Foundation'\\); var s=\\\\$.NSString.stringWithContentsOfFileEncodingError\\('/tmp/sw_check.js',4,null\\).js; try{ new Function\\(s\\); 'SINTAXIS OK' }catch\\(e\\){ 'ERROR: '+e.message }\")",
-      "Bash(pkill -f \"http.server 8783\")"
+      "Bash(pkill -f \"http.server 8783\")",
+      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__list_projects",
+      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__execute_sql",
+      "Bash(perl -i -pe \"s{var ARCHIVOS = \\\\['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql'\\\\];}{var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',\\\\n                'db/05_fundamentos_caso.sql'];}\" db/lint_esquema.js)",
+      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__apply_migration",
+      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__get_advisors"
     ]
   }
 }

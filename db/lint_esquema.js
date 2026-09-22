@@ -18,7 +18,8 @@
 
 ObjC.import('Foundation');
 
-var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql'];
+var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',
+                'db/05_fundamentos_caso.sql'];
 
 function run() {
   var sql = '';
@@ -45,6 +46,10 @@ function run() {
     }
   });
   conPolitica = conPolitica.concat(todas(sql, /create policy \w+ on (\w+)/g));
+  // El RLS también se activa con un `alter table` suelto, no solo dentro de los
+  // bloques `do $$` con lista de tablas. Sin esto, una migración que use la
+  // forma normal se reportaba como tabla sin RLS.
+  conRLS = conRLS.concat(todas(sql, /alter table (\w+)\s+enable row level security/gi));
 
   var tablas = todas(sql, /create table (\w+)/g);
   var tipos  = todas(sql, /create type (\w+) as enum/g);
