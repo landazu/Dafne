@@ -19,7 +19,7 @@
 ObjC.import('Foundation');
 
 var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',
-                'db/05_fundamentos_caso.sql'];
+                'db/05_fundamentos_caso.sql', 'db/06_guardar_cargar_caso.sql'];
 
 function run() {
   var sql = '';
@@ -89,7 +89,7 @@ function run() {
   else console.log('✓ todas las tablas tienen al menos una política');
 
   var sinPath = [];
-  sql.replace(/create function ([\w.]+)\([\s\S]*?\bas \$\$/g, function (bloque, nombre) {
+  sql.replace(/create function ([\w.]+)\([\s\S]*?\bas \$\w*\$/g, function (bloque, nombre) {
     if (/security definer/.test(bloque) && !/set search_path/.test(bloque)) sinPath.push(nombre);
   });
   if (sinPath.length) { console.log('✗ funciones security definer sin search_path: ' + sinPath.join(', ')); fallos++; }

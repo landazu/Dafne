@@ -54,7 +54,10 @@
       "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__execute_sql",
       "Bash(perl -i -pe \"s{var ARCHIVOS = \\\\['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql'\\\\];}{var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',\\\\n                'db/05_fundamentos_caso.sql'];}\" db/lint_esquema.js)",
       "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__apply_migration",
-      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__get_advisors"
+      "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__get_advisors",
+      "Bash(grep -n 'as \\\\\\\\\\\\$\\\\\\\\\\\\$' db/lint_esquema.js)",
+      "Bash(perl -i -pe 's{\\\\\\\\bas \\\\\\\\\\\\$\\\\\\\\\\\\$/g}{\\\\\\\\bas \\\\\\\\\\\\$\\\\\\\\w*\\\\\\\\\\\\$/g}' db/lint_esquema.js)",
+      "Bash(perl -i -pe \"s{'db/05_fundamentos_caso.sql'\\\\];}{'db/05_fundamentos_caso.sql', 'db/06_guardar_cargar_caso.sql'];}\" db/lint_esquema.js)"
     ]
   }
 }

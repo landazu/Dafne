@@ -107,6 +107,9 @@ produce, no de la lectura del PRD.
 | `02_politicas_rls.sql` | Quién ve qué: terapeuta → sus pacientes; admin → equipo y auditoría; paciente → su ficha, nunca el caso clínico; anónimo → nada. |
 | `03_verificacion.sql` | Consultas de solo lectura para después de desplegar. Deben devolver cero filas. |
 | `04_prueba_humo.sql` | Se hace pasar por terapeutas y pacientes ficticios y comprueba el aislamiento. Termina en `rollback`. |
+| `05_fundamentos_caso.sql` | Migración: versión del caso (bloqueo optimista), auditoría por operación, biblioteca de kernels del caso y preferencias del terapeuta. |
+| `06_guardar_cargar_caso.sql` | Migración: `cargar_caso`, `exportar_caso`, `guardar_caso` e `importar_caso`. El único puente entre el JSON v1.0 y las tablas. |
+| `07_prueba_caso.sql` | Prueba de ese puente haciéndose pasar por los dos terapeutas: ida y vuelta, conflicto de versión, aislamiento y que guardar no pise las evaluaciones del paciente. 12/12 al 18 sep 2026. |
 | `mapeo.json` | Correspondencia campo por campo, legible por máquina. Fuente única de verdad. |
 | `verificar_correspondencia.js` | Comprueba que ningún campo de un caso quede sin destino. |
 | `lint_esquema.js` | Consistencia interna de 00+01+02: FK huérfanas, enums sin definir, tablas sin RLS o sin política, funciones `security definer` sin `search_path`. |
