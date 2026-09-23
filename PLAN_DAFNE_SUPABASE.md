@@ -111,6 +111,36 @@ cuando apruebe lo probado: la IA no se conecta ahí.
    terapeuta hasta que se entrega.
 4. Cualquier cambio a este contrato se anota aquí antes de escribir código.
 
+### Propuestas de la app del paciente — pendientes de acordar (23 sep 2026)
+
+Salen del diseño de `paciente/DISENO.md`, acordado con David. Ninguna está
+escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
+
+5. **Parte de sesión.** Cosa nueva, no estaba en este plan. Después de cada
+   sesión el terapeuta prepara en Dafne una entrega para el paciente: la IA
+   redacta resumen y acuerdos desde las notas o la transcripción, el terapeuta
+   los corrige y los **firma**; solo lo firmado llega al paciente. Propuesta:
+   tabla `partes_sesion` (sesión, resumen, acuerdos, estado
+   `borrador → firmado`, firmado_por, firmado_en), la escribe el terapeuta y el
+   paciente solo lee los firmados, vía función. Las tareas de la semana se
+   ligan al parte.
+6. **GPS conversado.** Encaja con el punto 2: la app del paciente escribe la
+   tabla propia de GPS, una fila por sesión, a partir de preguntas de una en
+   una. Los campos del cuaderno: escuchado, importante, relación, avance (0–100)
+   y dos textos, qué me llevo y qué haré esta semana. Pide que la forma de esa
+   tabla se acuerde antes de la migración `05`.
+7. **Catálogo de hojas.** Las 21 hojas del Cuaderno EJE entran como definiciones
+   fijas en `materiales` (campos en `jsonb`). No hace falta editor de hojas en
+   Dafne: el terapeuta asigna, no diseña. Las escribe la sesión del paciente.
+8. **Recursos del momento difícil.** El terapeuta elige para cada paciente de 3
+   a 5 recursos (desde los kernels del caso). Propuesta: tabla
+   `recursos_paciente` (paciente, material, orden), escrita por el terapeuta,
+   leída por el paciente.
+9. **Ficha del acompañante.** Lo que la Dafne del paciente puede saber del caso:
+   plan, objetivos, valores y los campos de historia que el terapeuta marque.
+   Propuesta: el terapeuta marca en Dafne; una función arma la ficha y el
+   paciente solo accede a ella a través de la IA, nunca a las tablas del caso.
+
 ## Abierto
 
 - **Pacientes sin la app** (sin smartphone, o en la primera sesión antes de
