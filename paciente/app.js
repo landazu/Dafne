@@ -14,7 +14,8 @@
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
-import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, DIARIOS, textoCompleto } from './textos.js';
+import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoCompleto } from './textos.js';
+import { crearDiario } from './diario.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -451,30 +452,33 @@ async function pantallaInicio() {
   }));
 }
 
-// ── Pantalla: diario (entrada; la escritura viene en la próxima entrega) ───
-// Privado y sin IA que interprete. Puede ayudar a nombrar lo que se siente
-// ("¿cómo dirías que te sientes?"), no pone las emociones ni resuelve nada.
+// ── Diario ──────────────────────────────────────────────────────────────────
+// Vive en diario.js; aquí solo se le pasan las utilidades comunes.
 
-function pantallaDiario() {
+const diario = crearDiario({
+  sb, pintar, esc, cabecera, barraCrisis, aviso, ocupado, mensajeDe, almacen, estado,
+  volverAlInicio: () => pantallaInicio(),
+  pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+});
+function pantallaDiario() { diario.abrir(); }
+
+// ── Pantalla: crisis ────────────────────────────────────────────────────────
+// Primero la ayuda, sin preguntas antes (paciente/DISENO.md, "Crisis"). La
+// alerta sin contenido ya salió al terapeuta antes de llegar aquí.
+
+function pantallaCrisis({ alContinuar } = {}) {
   pintar(`
-    ${cabecera('<button class="enlace" id="diario-volver" type="button">Volver</button>')}
-    <main>
-      <h1 tabindex="-1">Tu diario</h1>
-      <p class="suave">🔒 Solo tú lo lees. Ni tu terapeuta ni EJE pueden verlo.</p>
-      <ul class="lista-sesiones">
-        ${DIARIOS.map((d) => `
-          <li><button type="button" data-diario="${d.clave}">
-            <strong>${esc(d.titulo)}</strong><span class="suave">${esc(d.texto)}</span>
-          </button></li>`).join('')}
-      </ul>
-      <p class="nota">Puedes dictar con el micrófono del teclado de tu teléfono.</p>
-      <div data-aviso hidden></div>
+    ${cabecera()}
+    <main class="centro">
+      <h1 tabindex="-1">Esto es importante</h1>
+      <p>Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
+      <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
+      <a class="boton" href="tel:911">Llamar al ECU 911</a>
+      <p class="aviso aviso-info">Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste.</p>
+      <p><button class="enlace" id="crisis-seguir" type="button">Ya estoy a salvo, continuar</button></p>
     </main>
     ${barraCrisis}`);
-  document.getElementById('diario-volver').addEventListener('click', pantallaInicio);
-  $app.querySelectorAll('[data-diario]').forEach((b) => b.addEventListener('click', () => {
-    aviso('Estamos terminando de construir el diario. Muy pronto vas a poder escribir aquí.', 'info');
-  }));
+  document.getElementById('crisis-seguir').addEventListener('click', () => (alContinuar || pantallaInicio)());
 }
 
 // ── Pantalla: chat con Dafne (en construcción) ─────────────────────────────
@@ -719,7 +723,7 @@ async function descargarMisDatos() {
     ficha,
     consentimientos: estado.consentimientos,
     uso_de_la_app: uso || [],
-    nota: 'El diario y las conversaciones con Dafne no están aquí porque EJE no los guarda en claro: viven cifrados en tu dispositivo.',
+    nota: 'Tu diario no está en este archivo: EJE solo lo guarda cifrado, con un código que tienes tú. Puedes leerlo en la app.',
   };
   const url = URL.createObjectURL(new Blob([JSON.stringify(paquete, null, 2)], { type: 'application/json' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: 'mis-datos-dafne.json' });

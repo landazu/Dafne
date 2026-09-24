@@ -163,6 +163,13 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **Diario del paciente (23 sep): `db/11_diario.sql`**, aplicado en
+  `dafne-pruebas`, prueba `db/12_prueba_diario.sql` (12/12). Tablas
+  `diario_claves` y `diario_entradas` con contenido cifrado en el teléfono.
+  **El terapeuta no tiene ninguna política sobre ellas, a propósito**: no
+  agregar una. Lo que Dafne puede mostrar del diario es `uso_diario` y
+  `alertas` (origen `diario`, sin contenido).
+
 - **Hecho por la app del paciente (23 sep): `db/08_parte_sesion.sql`**, aplicado en
   `dafne-pruebas`, con su prueba `db/09_prueba_parte.sql` (14/14). Crea
   `partes_sesion` según el punto 5: el terapeuta escribe (política igual a las

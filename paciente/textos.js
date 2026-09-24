@@ -79,15 +79,6 @@ export function textoCompleto() {
   return VERSION + '\n\n' + GENERAL.titulo + '\n\n' + g + '\n\nQué incluye Dafne\n\n' + m;
 }
 
-// Tipos de diario. Los guiados salen de las hojas del Cuaderno EJE.
-export const DIARIOS = [
-  { clave: 'abierto', titulo: 'Diario abierto', texto: 'Escribe lo que quieras, como te salga.' },
-  { clave: 'tcc', titulo: 'Diario TCC', texto: 'Qué pasó, qué pensaste, qué sentiste y qué hiciste.' },
-  { clave: 'cft', titulo: 'Diario compasivo (CFT)', texto: 'Lo que te dijo tu voz crítica y cómo te respondería alguien que te quiere.' },
-  { clave: 'eft', titulo: 'Diario emocional (EFT)', texto: 'Qué sentiste, dónde lo sentiste en el cuerpo y qué necesitabas.' },
-];
-
-
 // ── GPS de la sesión ────────────────────────────────────────────────────────
 // Las cuatro afirmaciones y las dos preguntas abiertas son las del Cuaderno
 // EJE, palabra por palabra: la medida tiene que ser la misma en papel y en la

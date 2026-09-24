@@ -51,7 +51,8 @@ hojas de trabajo y la lista de valores. El ritmo de la app es el del cuaderno.
 | | Botón flotante circular "Chatea con Dafne" | Hecho (lleva a una pantalla en construcción) |
 | | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | Por hacer |
 | | Momento difícil: 3–5 recursos elegidos por el terapeuta desde los kernels, plan de crisis, sin internet | Por hacer |
-| | Diario: página propia para escribir o dictar. Abierto, TCC, CFT o EFT (guías del cuaderno). Ayuda a nombrar ("¿cómo dirías que te sientes?"), no pone las emociones ni resuelve nada; da algo de contención | Entrada hecha; escritura por hacer |
+| | Diario v1, sin IA: abierto, TCC (registro de pensamientos), CFT (voz crítica y compasiva, con la pausa guiada de un minuto) y EFT (rastreo de la emoción), con los textos de los formatos de David. Ayuda a nombrar con palabras para elegir, no pone la emoción. Al guardar, una línea de contención escrita por personas. Cifrado en el teléfono con código de recuperación; el terapeuta no puede leerlo. Detección de riesgo por palabras en el teléfono → pantalla de crisis y alerta sin contenido | Hecho (`db/11_diario.sql`, prueba 12/12) |
+| | Lugares reservados para la IA (`paciente/ia.js`): respuesta de Dafne al guardar, sugerencia de emociones, transcripción | Reservados, devuelven nada |
 | | Chat con Dafne por texto | Por hacer |
 | | Llamada con Dafne por voz (ElevenLabs) | Después del chat de texto |
 | Medir | PBAT semanal · evaluaciones asignadas · MAPA al cierre del ciclo | Por hacer |
@@ -233,6 +234,26 @@ del profesional. Dafne cae del lado permitido.
 - **Llamada de voz con Dafne:** después del chat de texto. Una voz que conversa
   aumenta el apego (advertencia de la APA) y una crisis por voz es más difícil
   de manejar.
+
+## eholo
+
+La agenda vive en eholo (su API no permite crear citas). Para la próxima
+sesión basta con **leer**. Cómo conectarlo sin exponer nada:
+
+- **Solo en el servidor.** Una Edge Function de Supabase, programada, con el
+  token guardado como secreto (`EHOLO_TOKEN`). El token nunca va en la app del
+  paciente ni en la de Dafne, ni pasa por el chat.
+- **El token es personal y ve toda la organización** (pacientes, sesiones,
+  facturas). Si eholo permite un usuario con menos permisos, usar ese.
+- **Vínculo:** `pacientes.eholo_patient_file_id`, que el terapeuta fija desde
+  Dafne (o se propone por correo y el terapeuta confirma).
+- **Qué se copia:** de `/api/get-sessions`, solo inicio, fin y modalidad de las
+  próximas citas. Nunca precio, factura ni teléfono.
+- `mi_proxima_sesion()` pasa a leer esas citas (con hora) y, si no hay, las
+  sesiones `programada` del caso, como hoy.
+
+**Pendiente:** David rota el token (se pegó completo en la conversación del
+23 sep) y lo guarda él mismo como secreto en Supabase.
 
 ## Pendiente de decidir
 
