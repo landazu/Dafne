@@ -16,6 +16,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
 import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoCompleto } from './textos.js';
 import { crearDiario } from './diario.js';
+import { icono, saludo, fechaDeHoy, aplicarTema, progreso } from './ui.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -48,6 +49,7 @@ const estado = {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function pintar(html, enfocar) {
+  aplicarTema();
   document.body.classList.toggle('en-inicio', html.includes('class="inicio"'));
   $app.innerHTML = html;
   const f = enfocar && $app.querySelector(enfocar);
@@ -91,13 +93,13 @@ function mensajeDe(error) {
 
 const barraCrisis = `
   <a class="crisis" href="tel:911">
-    <span class="crisis-icono" aria-hidden="true">✆</span>
+    ${icono('telefono')}
     <span><strong>¿Estás en peligro o en crisis?</strong> Llama al ECU 911</span>
   </a>`;
 
 const cabecera = (derecha = '') => `
   <header class="cabecera">
-    <span class="marca">Dafne</span>
+    <span class="marca"><img src="anillo.png" alt="" width="26" height="26">Dafne</span>
     ${ENTORNO !== 'produccion' ? '<span class="entorno">pruebas</span>' : ''}
     <span class="cabecera-der">${derecha}</span>
   </header>`;
@@ -386,8 +388,8 @@ async function pantallaInicio() {
   const vigenteAcuerdos = estado.partes.find((p) => p.visto) || ultimo;
 
   const proxima = estado.proxima ? `
-    <p class="proxima"><span class="suave">Próxima sesión</span>
-      <strong>${esc(fechaSesion(estado.proxima))}</strong></p>` : '';
+    <p class="proxima">${icono('calendario')}
+      <span><span class="suave">Próxima sesión</span><strong>${esc(fechaSesion(estado.proxima))}</strong></span></p>` : '';
 
   let destacado = '';
   if (nuevo) {
@@ -407,8 +409,8 @@ async function pantallaInicio() {
   }
 
   const acuerdos = vigenteAcuerdos && !nuevo && vigenteAcuerdos.acuerdos?.length ? `
-    <section class="tarjeta" aria-labelledby="t-semana">
-      <h3 id="t-semana">Esta semana</h3>
+    <section class="semana" aria-labelledby="t-semana">
+      <p class="etiqueta-pequena" id="t-semana">Esta semana</p>
       <ul class="acuerdos">${vigenteAcuerdos.acuerdos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
       <p class="nota">De tu sesión del ${esc(fechaSesion(vigenteAcuerdos.fecha))} ·
         <button class="enlace" type="button" data-abrir="${vigenteAcuerdos.id}">ver la sesión</button></p>
@@ -420,22 +422,22 @@ async function pantallaInicio() {
   pintar(`
     ${cabecera('<button class="enlace" id="ir-privacidad" type="button">Mi privacidad</button>')}
     <main class="inicio">
-      <h1 tabindex="-1">Hola${nombre ? ', ' + esc(nombre) : ''}</h1>
+      <h1 tabindex="-1" class="saludo">${saludo()}${nombre ? ', ' + esc(nombre) : ''}</h1>
+      <p class="fecha-hoy">${esc(fechaDeHoy())}</p>
 
-      <section class="mitad proceso" aria-labelledby="t-proceso">
-        <h2 id="t-proceso">Tu proceso</h2>
+      <section class="mitad proceso" aria-label="Tu proceso">
         ${proxima}${destacado}${acuerdos}${vacio}
         ${estado.partes.length ? '<p><button class="enlace" id="ir-sesiones" type="button">Mis sesiones</button></p>' : ''}
       </section>
 
       <section class="mitad diario" aria-labelledby="t-diario">
-        <h2 id="t-diario">Tu diario</h2>
-        <p class="suave">🔒 Solo tú lo lees. Escribe o dicta lo que te pasa, libre o con una guía.</p>
-        <button class="boton" id="ir-diario" type="button">Abrir mi diario</button>
+        <p class="etiqueta-pequena">${icono('candado')}<span id="t-diario">Tu diario · solo tú lo lees</span></p>
+        <p class="invita">¿Qué quieres contar hoy?</p>
+        <button class="boton" id="ir-diario" type="button">Escribir o dictar</button>
       </section>
     </main>
     <button class="fab" id="ir-chat" type="button" aria-label="Chatea con Dafne">
-      <span aria-hidden="true">💬</span><span class="fab-texto">Chatea con Dafne</span>
+      <img src="anillo.png" alt="" width="40" height="40"><span class="fab-texto">Dafne</span>
     </button>
     ${barraCrisis}`);
 
@@ -511,7 +513,7 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
       <main class="centro">
         <h1 tabindex="-1">¿Cómo te fue hoy?</h1>
         <p>Antes de ver lo que acordaron, cuéntame cómo te fue. Son cuatro frases para marcar y dos preguntas para escribir, si quieres.</p>
-        <p class="aviso aviso-info">Esto sí lo lee ${esc(terapeuta)}. Puedes responder con total sinceridad, también si algo no funcionó: le sirve para acompañarte mejor.</p>
+        <p class="aviso aviso-info">${icono('ojo')} Esto sí lo lee ${esc(terapeuta)}. Puedes responder con total sinceridad, también si algo no funcionó: le sirve para acompañarte mejor.</p>
         <button class="boton" id="gps-empezar" type="button">Empezar</button>
       </main>
       ${barraCrisis}`);
@@ -529,7 +531,7 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
     pintar(`
       ${cabecera(volver)}
       <main class="centro">
-        <p class="progreso" aria-label="Pregunta ${paso} de ${total}">${paso} de ${total}</p>
+        ${progreso(paso, total)}
         <h1 tabindex="-1" class="afirmacion" id="gps-afirmacion">${esc(item.texto)}</h1>
         <div class="deslizador">
           <output id="gps-valor" class="valor ${tocado ? '' : 'pendiente'}" for="gps-rango">${tocado ? previo : 'Desliza o toca la línea'}</output>
@@ -568,7 +570,7 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
   pintar(`
     ${cabecera(volver)}
     <main class="centro">
-      <p class="progreso" aria-label="Pregunta ${paso} de ${total}">${paso} de ${total}</p>
+      ${progreso(paso, total)}
       <form id="f-abierta" novalidate>
         <label for="abierta" class="afirmacion">${esc(abierta.texto)}</label>
         <textarea id="abierta" rows="4" maxlength="1000">${esc(respuestas[abierta.clave] || '')}</textarea>

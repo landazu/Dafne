@@ -8,8 +8,9 @@
 //
 // Tipos de paso:
 //   texto    respuesta libre, escrita o dictada
-//   emocion  ayuda a NOMBRAR lo que se siente: palabras para elegir y espacio
-//            para escribir la propia. No pone la emoción: la ofrece.
+//   emocion  ayuda a NOMBRAR lo que se siente: mapa de cuatro cuadrantes,
+//            palabras para elegir y espacio para la propia. No pone la
+//            emoción: la ofrece.
 //   marcas   varias opciones
 //   eleccion una opción
 //   escala   0 a 10 (o 0 a 100), deslizador que arranca sin valor
@@ -17,13 +18,20 @@
 //
 // Ningún paso es obligatorio. La entrada se guarda si tiene algo escrito.
 
-// Palabras para ayudar a nombrar. Mezcla emociones y estados, agradables y
-// no, para que ninguna elección parezca "la correcta".
-export const EMOCIONES = [
-  'tristeza', 'miedo', 'ansiedad', 'preocupación', 'enojo', 'frustración',
-  'vergüenza', 'culpa', 'soledad', 'decepción', 'confusión', 'cansancio',
-  'vacío', 'celos', 'alivio', 'calma', 'alegría', 'ternura', 'gratitud',
-  'esperanza', 'orgullo',
+// Para ayudar a nombrar: un mapa en dos ejes, energía (mucha o poca) y
+// agrado (agradable o desagradable), el modelo circumplejo de la emoción.
+// Primero el paciente ubica cómo está su cuerpo, que es más fácil que buscar
+// la palabra exacta; después elige entre pocas palabras de ese cuadrante, o
+// escribe la suya. Ningún cuadrante es "el correcto".
+export const CUADRANTES = [
+  { clave: 'agitado', titulo: 'Agitado o tenso', ejes: 'mucha energía · desagradable',
+    palabras: ['ansiedad', 'miedo', 'enojo', 'frustración', 'preocupación', 'irritación', 'tensión', 'celos', 'confusión', 'pánico'] },
+  { clave: 'animado', titulo: 'Animado', ejes: 'mucha energía · agradable',
+    palabras: ['alegría', 'entusiasmo', 'esperanza', 'orgullo', 'ilusión', 'motivación', 'curiosidad', 'confianza'] },
+  { clave: 'bajo', titulo: 'Bajo o apagado', ejes: 'poca energía · desagradable',
+    palabras: ['tristeza', 'cansancio', 'soledad', 'vacío', 'decepción', 'vergüenza', 'culpa', 'desánimo', 'desesperanza', 'aburrimiento'] },
+  { clave: 'calma', titulo: 'En calma', ejes: 'poca energía · agradable',
+    palabras: ['calma', 'alivio', 'paz', 'ternura', 'gratitud', 'satisfacción', 'cariño', 'seguridad'] },
 ];
 
 const emocion = (extra = {}) => ({

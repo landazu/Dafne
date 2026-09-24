@@ -10,13 +10,14 @@
 // Se crea con las utilidades de app.js para no duplicarlas:
 //   const diario = crearDiario({ sb, pintar, ... });  diario.abrir();
 
-import { DIARIOS, EMOCIONES, CIERRES } from './plantillas.js';
+import { DIARIOS, CUADRANTES, CIERRES } from './plantillas.js';
 import {
   generarCodigo, normalizarCodigo, claveDesdeCodigo, cifrar, descifrar,
   crearVerificador, codigoCorrecto,
 } from './cifrado.js';
 import { hayRiesgo } from './riesgo.js';
 import { respuestaDeDafne } from './ia.js';
+import { icono, progreso } from './ui.js';
 
 const CLAVE_CODIGO = 'dafne-diario-codigo';
 
@@ -180,7 +181,7 @@ export function crearDiario(ctx) {
       ${cabecera(volver())}
       <main>
         <h1 tabindex="-1">Tu diario</h1>
-        <p class="suave">🔒 Solo tú lo lees. Ni tu terapeuta ni EJE pueden verlo.</p>
+        <p class="suave">${icono('candado')} Solo tú lo lees. Ni tu terapeuta ni EJE pueden verlo.</p>
         <h2 class="subtitulo">Escribir</h2>
         <ul class="lista-sesiones">
           ${DIARIOS.map((d) => `
@@ -232,10 +233,10 @@ export function crearDiario(ctx) {
         pintar(`
           ${cabecera('<button class="enlace" id="esc-salir" type="button">Salir</button>')}
           <main class="centro">
-            ${p.enfoque ? `<p class="progreso">${esc(p.enfoque)}</p>` : ''}
+            ${p.enfoque ? `<p class="etiqueta-pequena">${esc(p.enfoque)}</p>` : ''}
             <h1 tabindex="-1">${esc(p.titulo)}</h1>
             <p>${esc(p.intro)}</p>
-            <p class="suave">🔒 Solo tú vas a leer esto.</p>
+            <p class="suave">${icono('candado')} Solo tú vas a leer esto.</p>
             <button class="boton" id="esc-empezar" type="button">Empezar</button>
           </main>
           ${barraCrisis}`);
@@ -249,7 +250,7 @@ export function crearDiario(ctx) {
       pintar(`
         ${cabecera('<button class="enlace" id="esc-salir" type="button">Salir</button>')}
         <main class="centro">
-          <p class="progreso">${i + 1} de ${pasos.length}</p>
+          ${progreso(i + 1, pasos.length, p.enfoque || '')}
           <form id="f-paso" novalidate>
             ${renderPaso(paso, r[paso.clave])}
             <div data-aviso hidden></div>
@@ -298,9 +299,22 @@ export function crearDiario(ctx) {
             <ul>${paso.pistas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`;
       case 'emocion': {
         const v = valor || {};
+        const sel = v.palabras || [];
+        const activo = v.cuadrante || CUADRANTES.find((q) => q.palabras.some((w) => sel.includes(w)))?.clave || '';
         return `<p class="afirmacion" id="campo-titulo">${esc(paso.pregunta)}</p>
           ${paso.ayuda ? `<p class="suave">${esc(paso.ayuda)}</p>` : ''}
-          ${chips('palabras', EMOCIONES, v.palabras || [])}
+          <p class="sub">Primero, ¿cómo está tu energía y qué tan agradable se siente?</p>
+          <div class="mapa-emociones" role="group" aria-label="Cómo te sientes, en dos ejes">
+            ${CUADRANTES.map((q) => `
+              <button type="button" class="cuadrante ${q.clave}" data-cuadrante="${q.clave}" aria-pressed="${q.clave === activo}">
+                <strong>${esc(q.titulo)}</strong><span>${esc(q.ejes)}</span>
+              </button>`).join('')}
+          </div>
+          <div class="ejes" aria-hidden="true"><span>desagradable</span><span>agradable</span></div>
+          ${CUADRANTES.map((q) => `
+            <div data-palabras-de="${q.clave}" ${q.clave === activo ? '' : 'hidden'}>
+              ${chips('palabras', q.palabras, sel)}
+            </div>`).join('')}
           <label for="campo" class="sub">Con tus palabras</label>
           <input id="campo" type="text" maxlength="300" value="${esc(v.propia || '')}" placeholder="Si ninguna encaja, escribe la tuya">
           ${paso.intensidad ? `<p class="sub">${esc(paso.intensidad.pregunta)}</p>${deslizador('intensidad', paso.intensidad.max, v.intensidad)}` : ''}
@@ -331,6 +345,12 @@ export function crearDiario(ctx) {
   }
 
   function enlazarPaso(paso) {
+    // Mapa de emociones: al elegir un cuadrante aparecen sus palabras. Lo
+    // marcado en otro cuadrante se conserva.
+    $app.querySelectorAll('[data-cuadrante]').forEach((b) => b.addEventListener('click', () => {
+      $app.querySelectorAll('[data-cuadrante]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      $app.querySelectorAll('[data-palabras-de]').forEach((d) => { d.hidden = d.dataset.palabrasDe !== b.dataset.cuadrante; });
+    }));
     $app.querySelectorAll('.chips').forEach((grupo) => {
       const unico = grupo.dataset.unico === 'true';
       grupo.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -375,6 +395,7 @@ export function crearDiario(ctx) {
       case 'texto': r[paso.clave] = campo.value; break;
       case 'emocion':
         r[paso.clave] = {
+          cuadrante: $app.querySelector('[data-cuadrante][aria-pressed="true"]')?.dataset.cuadrante || null,
           palabras: elegidas('palabras'),
           propia: campo.value.trim(),
           intensidad: paso.intensidad ? valorRango('intensidad') : null,
@@ -431,7 +452,8 @@ export function crearDiario(ctx) {
     pintar(`
       ${cabecera()}
       <main class="centro">
-        <h1 tabindex="-1">Guardado 🔒</h1>
+        <h1 tabindex="-1">Guardado</h1>
+        <p class="suave">${icono('candado')} Solo tú lo puedes leer.</p>
         ${nombradas.length ? `<p>Hoy le pusiste nombre a: <strong>${esc(nombradas.join(', '))}</strong>.</p>` : ''}
         <p>${esc(cierre)}</p>
         ${p.cierre ? `<p class="suave">${esc(p.cierre)}</p>` : ''}
@@ -475,7 +497,7 @@ export function crearDiario(ctx) {
       ${cabecera(volver())}
       <main>
         <h1 tabindex="-1">${esc(p?.titulo || 'Entrada')}</h1>
-        <p class="suave">${esc(fechaHora(entrada.creado_en))} · 🔒 solo tú</p>
+        <p class="suave">${esc(fechaHora(entrada.creado_en))} · ${icono('candado')} solo tú</p>
         <section class="tarjeta resumen">
           ${entrada.contenido ? p.pasos.map(bloque).join('') : '<p>No se pudo leer esta entrada con tu código.</p>'}
         </section>

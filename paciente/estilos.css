@@ -1,0 +1,256 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   Dafne · app del paciente · estilos
+   ════════════════════════════════════════════════════════════════════════════
+   Colores del logo de Dafne: el anillo va de un verde oliva salvia (lo que
+   crece y se ve: el proceso, lo compartido con el terapeuta) a un azul
+   pizarra (lo profundo y lo propio: el diario). Fondo crema, no blanco
+   clínico. La terracota queda solo para la ayuda en crisis.
+
+   Dos tipografías: serif para lo que "habla" (saludo, preguntas, acuerdos, lo
+   que escribe el paciente) y sans para lo funcional. Son las del sistema: no
+   se descarga nada de terceros (ni la IP del paciente viaja a Google).
+
+   De noche (20:00–6:00, o si el teléfono está en modo oscuro) la app pasa a un
+   azul pizarra profundo: una pantalla blanca a las tres de la mañana es hostil.
+   ═════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --fondo: #F5F2EA;        --superficie: #FFFFFF;     --superficie-2: #FBF9F4;
+  --borde: #E4DFD3;        --borde-fuerte: #CFC8B8;
+  --tinta: #232A31;        --tinta-2: #4D5661;        --tinta-3: #717A86;
+
+  --oliva: #8E9668;        --oliva-titulo: #434A2E;   --oliva-tinte: #ECEEDF;
+  --accion: #5E6642;       --accion-hover: #4A5134;   --sobre-accion: #FFFFFF;
+
+  --pizarra: #3A5170;      --pizarra-tinte: #E6EBF1;
+  --accion-diario: #3A5170; --accion-diario-hover: #2E4260; --sobre-diario: #FFFFFF;
+
+  --crisis: #A9553A;       --peligro: #A8402F;        --peligro-tinte: #F6E2DC;
+
+  /* Mapa de emociones: cuatro cuadrantes apagados, ninguno "correcto". */
+  --q-agitado: #F4E4DA;    --q-agitado-t: #7A3A22;
+  --q-animado: #F2EDD3;    --q-animado-t: #5C5220;
+  --q-bajo: #E4E9F0;       --q-bajo-t: #2E4260;
+  --q-calma: #E8EDDD;      --q-calma-t: #434A2E;
+
+  --r-md: 13px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
+  --sombra: 0 1px 3px rgba(35, 42, 49, 0.07), 0 1px 2px rgba(35, 42, 49, 0.04);
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif;
+}
+
+:root[data-tema="noche"] {
+  --fondo: #17212C;        --superficie: #1F2B38;     --superficie-2: #243241;
+  --borde: #2F3E4F;        --borde-fuerte: #46576B;
+  --tinta: #EEF1EA;        --tinta-2: #BAC3CC;        --tinta-3: #8E99A5;
+
+  --oliva: #A7AE83;        --oliva-titulo: #D6DBBC;   --oliva-tinte: #283224;
+  --accion: #B3BA8E;       --accion-hover: #C3C9A2;   --sobre-accion: #17212C;
+
+  --pizarra: #9DB2CD;      --pizarra-tinte: #22303F;
+  --accion-diario: #9DB2CD; --accion-diario-hover: #B1C3DA; --sobre-diario: #17212C;
+
+  --crisis: #A9553A;       --peligro: #E6927F;        --peligro-tinte: #3A2622;
+
+  --q-agitado: #3A2A24;    --q-agitado-t: #F0C4AE;
+  --q-animado: #34321F;    --q-animado-t: #E6DCA4;
+  --q-bajo: #22303F;       --q-bajo-t: #B9C8DB;
+  --q-calma: #283224;      --q-calma-t: #CFD6B2;
+
+  --sombra: none;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--fondo); color: var(--tinta);
+  font: 17px/1.5 var(--sans);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  transition: background-color 0.4s ease;
+}
+#app { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+main { padding: 8px 0 24px; }
+.centro { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
+
+h1 { font-family: var(--serif); font-weight: 500; font-size: 1.7rem; line-height: 1.2; margin: 16px 0 8px; color: var(--oliva-titulo); outline: none; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; color: var(--oliva-titulo); }
+h3 { font-size: 0.95rem; margin: 14px 0 2px; color: var(--tinta); }
+p { margin: 0 0 12px; }
+.subtitulo { margin: 24px 0 10px; }
+.suave { color: var(--tinta-2); }
+.nota { color: var(--tinta-3); font-size: 0.9rem; margin-top: 16px; }
+.etiqueta-pequena { font-size: 0.8rem; color: var(--tinta-3); margin: 0 0 4px; }
+.icono { width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex-shrink: 0; }
+
+/* ── Cabecera ─────────────────────────────────────────────────────────── */
+.cabecera { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.marca { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 1.1rem; letter-spacing: 0.02em; color: var(--oliva-titulo); }
+.marca img { width: 26px; height: 26px; border-radius: 50%; background: #fff; }
+.entorno { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; background: var(--pizarra-tinte); color: var(--pizarra); padding: 2px 8px; border-radius: var(--r-pill); }
+.cabecera-der { margin-left: auto; }
+
+/* ── Piezas comunes ───────────────────────────────────────────────────── */
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-lg); padding: 16px; margin: 12px 0; box-shadow: var(--sombra); }
+.legal p { color: var(--tinta-2); font-size: 0.95rem; }
+.legal summary, .modulo summary { cursor: pointer; color: var(--accion); font-weight: 600; }
+details p { margin-top: 8px; color: var(--tinta-2); font-size: 0.95rem; }
+
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=email], input[type=text], textarea {
+  width: 100%; font: inherit; padding: 12px 14px; border-radius: var(--r-md);
+  border: 1px solid var(--borde-fuerte); background: var(--superficie-2); color: var(--tinta);
+}
+textarea { font-family: var(--serif); font-size: 1.05rem; line-height: 1.55; resize: vertical; }
+input::placeholder, textarea::placeholder { color: var(--tinta-3); }
+input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid var(--oliva); outline-offset: 2px; }
+.codigo { font-size: 1.6rem; letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; }
+
+.boton {
+  display: block; width: 100%; min-height: 48px; margin-top: 14px; border: 0; border-radius: var(--r-md);
+  background: var(--accion); color: var(--sobre-accion); font: inherit; font-weight: 600; cursor: pointer;
+}
+.boton:hover { background: var(--accion-hover); }
+.boton[disabled] { opacity: 0.55; cursor: progress; }
+.boton.secundario { background: var(--superficie); color: var(--oliva-titulo); border: 1px solid var(--borde-fuerte); }
+.boton.pequeno { width: auto; min-height: 44px; margin: 0; padding: 0 16px; flex-shrink: 0; }
+a.boton { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.enlace { background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; color: var(--accion); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.acciones { display: grid; gap: 4px; margin-top: 12px; }
+.peligro { color: var(--peligro); border-color: var(--peligro-tinte); }
+
+.interruptor, .confirmar { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; margin: 0; cursor: pointer; }
+.interruptor input, .confirmar input { width: 24px; height: 24px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--accion); }
+.confirmar { margin: 20px 0 4px; }
+.fila { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+
+.aviso { border-radius: var(--r-md); padding: 10px 12px; margin: 12px 0 0; font-size: 0.95rem; }
+.aviso-error { background: var(--peligro-tinte); color: var(--peligro); }
+.aviso-info { background: var(--oliva-tinte); color: var(--oliva-titulo); }
+
+/* Barra de progreso fina: se ve cuánto falta sin que parezca un examen. */
+.progreso { height: 4px; border-radius: var(--r-pill); background: var(--borde); overflow: hidden; margin: 4px 0 6px; }
+.progreso span { display: block; height: 100%; background: var(--oliva); border-radius: var(--r-pill); transition: width 0.3s ease; }
+.progreso-texto { color: var(--tinta-3); font-size: 0.8rem; margin: 0 0 14px; }
+
+/* ── Inicio: dos mitades visibles a la vez ────────────────────────────── */
+body.en-inicio { padding-bottom: 0; }
+.inicio {
+  display: flex; flex-direction: column; padding: 0;
+  height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom));
+}
+.saludo { font-family: var(--serif); font-weight: 500; font-size: 1.6rem; line-height: 1.2; margin: 14px 0 0; color: var(--tinta); }
+.fecha-hoy { color: var(--tinta-3); font-size: 0.85rem; margin: 2px 0 8px; }
+.proceso { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 0 12px; }
+.proxima { display: flex; align-items: center; gap: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; margin: 0 0 12px; }
+.proxima .icono { color: var(--oliva); }
+.proxima > span { display: flex; flex-direction: column; }
+.proxima .suave { font-size: 0.8rem; }
+.proxima strong { font-weight: 600; }
+.proxima .icono { width: 1.4em; height: 1.4em; }
+.semana { background: var(--oliva-tinte); border-radius: var(--r-lg); padding: 14px 16px; margin: 0 0 12px; }
+.semana .etiqueta-pequena { color: var(--oliva-titulo); opacity: 0.85; }
+.acuerdos { margin: 0; padding-left: 20px; }
+.acuerdos li { margin: 6px 0; font-family: var(--serif); font-size: 1.08rem; line-height: 1.4; color: var(--oliva-titulo); }
+.destacada { background: var(--oliva-tinte); border-color: var(--oliva-tinte); }
+.destacada h3 { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; color: var(--oliva-titulo); margin: 0 0 6px; }
+
+.diario {
+  flex: 0 0 38%; min-height: 190px; margin: 0 -16px; padding: 18px 16px 0;
+  background: var(--pizarra-tinte); border-top-left-radius: var(--r-xl); border-top-right-radius: var(--r-xl);
+}
+.diario .etiqueta-pequena { color: var(--pizarra); display: flex; align-items: center; gap: 6px; }
+.diario .invita { font-family: var(--serif); font-size: 1.3rem; line-height: 1.25; color: var(--tinta); margin: 4px 0 4px; }
+.diario .boton { background: var(--accion-diario); color: var(--sobre-diario); width: calc(100% - 96px); }
+.diario .boton:hover { background: var(--accion-diario-hover); }
+
+/* Dafne: el anillo del logo, no una cara. Cercana por cómo habla, no por
+   parecer una persona. */
+.fab {
+  position: fixed; z-index: 11; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom));
+  width: 78px; height: 78px; border-radius: 50%; border: 1px solid var(--borde); cursor: pointer;
+  background: #FFFFFF; color: #2E4260; box-shadow: 0 6px 18px rgba(23, 33, 44, 0.18);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; padding: 0;
+}
+.fab img { width: 40px; height: 40px; }
+.fab-texto { font-size: 0.68rem; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
+@media (min-width: 560px) { .fab { right: calc(50% - 260px + 16px); } }
+
+/* ── Parte de sesión ──────────────────────────────────────────────────── */
+.resumen p { color: var(--tinta); font-family: var(--serif); font-size: 1.05rem; line-height: 1.55; }
+.medida { display: grid; gap: 6px; margin: 12px 0; font-size: 0.92rem; color: var(--tinta-2); }
+.barra { display: block; height: 8px; border-radius: var(--r-pill); background: var(--borde); overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--oliva); }
+.cita { border-left: 3px solid var(--oliva-tinte); border-radius: 0; padding-left: 12px; color: var(--tinta-2); font-family: var(--serif); font-style: italic; }
+.lista-sesiones { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.lista-sesiones button {
+  width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-lg);
+  padding: 14px 16px; font: inherit; color: var(--tinta); cursor: pointer;
+}
+.lista-sesiones .nota { margin-top: 4px; font-family: var(--serif); }
+
+/* ── GPS y diario: una pregunta por pantalla ──────────────────────────── */
+.afirmacion { font-family: var(--serif); font-size: 1.35rem; line-height: 1.35; font-weight: 500; color: var(--tinta); margin: 0 0 16px; display: block; }
+.deslizador { margin: 8px 0 4px; }
+.valor { display: block; text-align: center; font-size: 2.2rem; font-weight: 700; color: var(--oliva-titulo); min-height: 3rem; line-height: 3rem; font-variant-numeric: tabular-nums; }
+.valor.pendiente { font-size: 0.95rem; font-weight: 400; color: var(--tinta-3); }
+/* Línea neutra, sin relleno: un relleno hasta la mitad se leería como "50". */
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--r-pill); background: var(--borde-fuerte); }
+input[type=range]::-moz-range-track { height: 6px; border-radius: var(--r-pill); background: var(--borde-fuerte); }
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%;
+  background: var(--accion); border: 3px solid var(--superficie); box-shadow: var(--sombra);
+}
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accion); border: 3px solid var(--superficie); }
+input[type=range].sin-tocar::-webkit-slider-thumb { opacity: 0; }
+input[type=range].sin-tocar::-moz-range-thumb { opacity: 0; }
+.marcas { display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.extremos { display: flex; justify-content: space-between; color: var(--tinta-3); font-size: 0.85rem; margin-top: 6px; }
+
+/* ── Diario ───────────────────────────────────────────────────────────── */
+.codigo-recuperacion {
+  font: 600 1.15rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 0.04em; text-align: center;
+  background: var(--superficie); border: 2px dashed var(--borde-fuerte); border-radius: var(--r-md); padding: 14px; word-break: break-word;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.chips button {
+  min-height: 40px; padding: 6px 14px; border-radius: var(--r-pill); border: 1px solid var(--borde-fuerte);
+  background: var(--superficie); color: var(--tinta); font: inherit; font-size: 0.95rem; cursor: pointer;
+}
+.chips button[aria-pressed="true"] { background: var(--accion); border-color: var(--accion); color: var(--sobre-accion); }
+.sub { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 0.95rem; }
+.botones-paso { display: flex; gap: 10px; }
+.botones-paso .boton { flex: 1; }
+.pistas { margin-top: 12px; }
+.pistas summary { cursor: pointer; color: var(--accion); font-weight: 600; }
+.pistas ul { margin: 8px 0 0; padding-left: 20px; color: var(--tinta-2); font-family: var(--serif); }
+.pistas li { margin: 6px 0; }
+.respira { width: 110px; height: 110px; margin: 20px auto; border-radius: 50%; background: var(--oliva-tinte); animation: respira 10s ease-in-out infinite; }
+@keyframes respira { 0%, 100% { transform: scale(0.75); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .respira { animation: none; } body { transition: none; } }
+
+/* Mapa de emociones: primero cómo está la energía y qué tan agradable se
+   siente; después, la palabra. */
+.mapa-emociones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 4px; }
+.cuadrante {
+  min-height: 78px; border-radius: var(--r-md); border: 2px solid transparent; padding: 10px 12px;
+  text-align: left; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+}
+.cuadrante strong { font-weight: 600; font-size: 0.98rem; }
+.cuadrante span { font-size: 0.8rem; opacity: 0.9; }
+.cuadrante[aria-pressed="true"] { border-color: currentColor; }
+.cuadrante.agitado { background: var(--q-agitado); color: var(--q-agitado-t); }
+.cuadrante.animado { background: var(--q-animado); color: var(--q-animado-t); }
+.cuadrante.bajo    { background: var(--q-bajo);    color: var(--q-bajo-t); }
+.cuadrante.calma   { background: var(--q-calma);   color: var(--q-calma-t); }
+.ejes { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--tinta-3); margin: 0 2px 12px; }
+
+/* ── Ayuda en crisis: siempre visible ─────────────────────────────────── */
+.crisis {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  display: flex; gap: 10px; align-items: center; justify-content: center;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--crisis); color: #fff; text-decoration: none; font-size: 0.95rem;
+}
+.crisis .icono { width: 1.3em; height: 1.3em; }

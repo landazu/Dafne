@@ -208,6 +208,31 @@ indirectas.
 completadas; mediciones semanales respondidas; progreso percibido cruzado con
 las curvas; activaciones del protocolo de crisis y tiempo de respuesta humana.
 
+## Identidad visual (23 sep 2026)
+
+Cercana como un cuaderno propio, seria como algo que se entrega en consulta.
+
+- **Colores del logo.** Oliva salvia (~`#8E9668`) para el proceso, lo que se
+  comparte con el terapeuta; azul pizarra (~`#3A5170`) para el diario, lo
+  propio. Fondo crema. Terracota solo para la ayuda en crisis.
+- **De noche** (20:00–6:00, o si el teléfono está en modo oscuro): azul
+  pizarra profundo, nunca blanco a las tres de la mañana.
+- **Dos tipografías del sistema**: serif para lo que habla (saludo, preguntas,
+  acuerdos, lo que escribe el paciente), sans para lo funcional. Nada se
+  descarga de terceros.
+- **Saludo según la hora** y la fecha de hoy.
+- **Íconos de línea**, no emojis.
+- **Dafne es el anillo del logo**, no una cara. Una foto de una mujer (aunque
+  la haya generado una IA) es la señal más fuerte de "hay una persona aquí" y
+  contradice que Dafne diga que es una IA y la advertencia de la APA sobre las
+  cualidades demasiado humanas. Esa imagen sirve como guía interna del equipo
+  para escribir su voz, no para el paciente.
+- **Nombrar emociones en dos ejes** (energía × agrado): primero el cuadrante,
+  después la palabra, o la propia.
+- **Sin gamificación**: nada de mascotas, rachas, confeti ni exclamaciones.
+  Referencias: Smashing Magazine, "Designing for distressed users" (jul 2026);
+  How We Feel (Yale); Finch y Rosebud como contraste.
+
 ## Panorama (23 sep 2026)
 
 Existen piezas sueltas: tareas asignadas por el terapeuta (Quenza, Therachat),
