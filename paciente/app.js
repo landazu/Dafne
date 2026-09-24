@@ -14,7 +14,7 @@
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
-import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoParaHuella } from './textos.js';
+import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, DIARIOS, textoCompleto } from './textos.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -39,6 +39,7 @@ const estado = {
   paciente: null,        // { id, nombre_visible, menor_de_15, representante }
   consentimientos: [],   // todas las filas, vigentes y revocadas
   partes: [],            // partes de sesión firmados, del más reciente al más antiguo
+  proxima: null,         // fecha de la próxima sesión programada, si hay
 };
 
 // ── Utilidades ──────────────────────────────────────────────────────────────
@@ -46,6 +47,7 @@ const estado = {
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function pintar(html, enfocar) {
+  document.body.classList.toggle('en-inicio', html.includes('class="inicio"'));
   $app.innerHTML = html;
   const f = enfocar && $app.querySelector(enfocar);
   (f || $app.querySelector('h1'))?.focus();
@@ -135,7 +137,7 @@ async function arrancar() {
 
   if (!(await cargarPaciente())) return pantallaSinVinculo();
   await cargarConsentimientos();
-  if (estado.consentimientos.length === 0) return pantallaConsentimiento();
+  if (!consentimientoVigente()) return pantallaConsentimiento();
   pantallaInicio();
 }
 
@@ -156,6 +158,9 @@ async function cargarConsentimientos() {
 }
 
 const vigente = (clave) => estado.consentimientos.find((c) => c.modulo === clave && !c.revocado_en);
+// El consentimiento es único (v0.2): se otorgan todos los módulos a la vez y
+// se retiran todos a la vez. Basta con que haya alguno vigente.
+const consentimientoVigente = () => MODULOS.some((m) => vigente(m.clave));
 
 // ── Pantalla: correo ────────────────────────────────────────────────────────
 
@@ -277,31 +282,30 @@ function bloqueGeneral() {
 function pantallaConsentimiento() {
   const p = estado.paciente;
   const porRepresentante = p.menor_de_15;
+  const retirado = estado.consentimientos.length > 0;
   pintar(`
     ${cabecera()}
     <main>
       <h1 tabindex="-1">Antes de empezar</h1>
-      <p class="suave">Lee con calma. Puedes activar solo lo que quieras y cambiarlo cuando quieras.</p>
-      ${porRepresentante ? `<p class="aviso aviso-info">Como tienes menos de 15 años, estos permisos los da tu representante legal, <strong>${esc(p.representante)}</strong> (art. 21 de la Ley de Protección de Datos).</p>` : ''}
+      <p class="suave">${retirado
+        ? 'Retiraste tu consentimiento. Para volver a usar Dafne, léelo de nuevo y acéptalo.'
+        : 'Lee con calma. Es lo que Dafne hace con lo que escribes y respondes.'}</p>
+      ${porRepresentante ? `<p class="aviso aviso-info">Como tienes menos de 15 años, este consentimiento lo da tu representante legal, <strong>${esc(p.representante)}</strong> (art. 21 de la Ley de Protección de Datos).</p>` : ''}
       ${bloqueGeneral()}
+      <section class="tarjeta legal" aria-labelledby="t-incluye">
+        <h2 id="t-incluye">Qué incluye Dafne</h2>
+        ${MODULOS.map((m) => `<h3>${esc(m.titulo)}</h3><p>${esc(m.texto)}</p>`).join('')}
+        <p class="nota">Tu terapeuta decide qué partes de Dafne usas y con qué límites.</p>
+      </section>
       <form id="f-consent" novalidate>
-        <h2 class="subtitulo">¿Qué quieres usar?</h2>
-        ${MODULOS.map((m) => `
-          <div class="modulo tarjeta">
-            <label class="interruptor">
-              <input type="checkbox" name="modulo" value="${m.clave}">
-              <span><strong>${esc(m.titulo)}</strong><br><span class="suave">${esc(m.resumen)}</span></span>
-            </label>
-            <details><summary>Qué implica</summary><p>${esc(m.texto)}</p></details>
-          </div>`).join('')}
         <label class="confirmar">
           <input type="checkbox" id="leido" required>
           <span>${porRepresentante
-            ? `Soy ${esc(p.representante)}, representante legal, leí esta información y autorizo lo que marqué.`
-            : 'Leí esta información y autorizo lo que marqué.'}</span>
+            ? `Soy ${esc(p.representante)}, representante legal. Leí esta información y doy mi consentimiento.`
+            : 'Leí esta información y doy mi consentimiento.'}</span>
         </label>
         <div data-aviso hidden></div>
-        <button class="boton" type="submit">Continuar</button>
+        <button class="boton" type="submit">Aceptar y continuar</button>
         <p class="nota">Versión del texto: ${esc(VERSION)}</p>
       </form>
     </main>
@@ -310,11 +314,9 @@ function pantallaConsentimiento() {
   document.getElementById('f-consent').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!document.getElementById('leido').checked) return aviso('Confirma que leíste la información para continuar.');
-    const elegidos = [...e.target.querySelectorAll('input[name=modulo]:checked')].map((i) => i.value);
-    if (!elegidos.length) return aviso('Activa al menos una función. Podrás cambiarlo después.');
     const boton = e.submitter; ocupado(boton, true); aviso('');
     try {
-      for (const clave of elegidos) await otorgar(clave, porRepresentante);
+      await otorgarTodo(porRepresentante);
       await cargarConsentimientos();
       pantallaInicio();
     } catch (err) {
@@ -324,15 +326,17 @@ function pantallaConsentimiento() {
   });
 }
 
-async function otorgar(clave, porRepresentante) {
-  const modulo = MODULOS.find((m) => m.clave === clave);
-  const { error } = await sb.rpc('otorgar_consentimiento', {
-    p_modulo: clave,
-    p_version: VERSION,
-    p_sha256: await sha256(textoParaHuella(modulo)),
-    p_por: porRepresentante ? 'representante' : 'titular',
-  });
-  if (error) throw error;
+// Una fila por módulo, todas con la misma versión y la huella del texto
+// completo: así la base conserva el detalle aunque el paciente acepte una vez.
+async function otorgarTodo(porRepresentante) {
+  const huella = await sha256(textoCompleto());
+  for (const m of MODULOS) {
+    const { error } = await sb.rpc('otorgar_consentimiento', {
+      p_modulo: m.clave, p_version: VERSION, p_sha256: huella,
+      p_por: porRepresentante ? 'representante' : 'titular',
+    });
+    if (error) throw error;
+  }
 }
 
 // ── Partes de sesión ────────────────────────────────────────────────────────
@@ -359,64 +363,85 @@ function parrafos(texto) {
     .map((t) => `<p>${esc(t.trim())}</p>`).join('');
 }
 
-// ── Pantalla: hoy ───────────────────────────────────────────────────────────
-// Una cosa a la vez: si hay un parte nuevo, eso primero. Si no, el acuerdo de
-// la semana arriba. Nada que regañe por no haber entrado.
+// ── Pantalla: inicio ────────────────────────────────────────────────────────
+// Dividida en dos (decisión de David, 23 sep):
+//   arriba, TU PROCESO: próxima sesión, parte nuevo y GPS, acuerdos de la
+//     semana; más adelante, tareas y cuestionarios. Una cosa a la vez.
+//   abajo, TU DIARIO: privado, para escribir o dictar.
+// Flotando, el botón para conversar con Dafne. Nada regaña por no haber entrado.
+
+async function cargarProximaSesion() {
+  // Viene de las sesiones programadas del caso; más adelante, de eholo.
+  const { data, error } = await sb.rpc('mi_proxima_sesion');
+  estado.proxima = error ? null : data;
+}
 
 async function pantallaInicio() {
-  try { await cargarPartes(); } catch (err) { return pantallaError(mensajeDe(err)); }
+  try { await Promise.all([cargarPartes(), cargarProximaSesion()]); }
+  catch (err) { return pantallaError(mensajeDe(err)); }
   const nombre = primerNombre(estado.paciente.nombre_visible);
   const ultimo = estado.partes[0];
   const nuevo = ultimo && !ultimo.visto;
   const vigenteAcuerdos = estado.partes.find((p) => p.visto) || ultimo;
 
+  const proxima = estado.proxima ? `
+    <p class="proxima"><span class="suave">Próxima sesión</span>
+      <strong>${esc(fechaSesion(estado.proxima))}</strong></p>` : '';
+
   let destacado = '';
   if (nuevo) {
     destacado = `
       <section class="tarjeta destacada" aria-labelledby="t-nuevo">
-        <h2 id="t-nuevo">Tu sesión del ${esc(fechaSesion(ultimo.fecha))}</h2>
+        <h3 id="t-nuevo">Tu sesión del ${esc(fechaSesion(ultimo.fecha))}</h3>
         <p>${esc(primerNombre(ultimo.terapeuta) || 'Tu terapeuta')} te dejó el resumen y lo que acordaron.</p>
         <button class="boton" type="button" data-abrir="${ultimo.id}">
           ${gpsPendiente(ultimo) ? 'Cuéntame cómo te fue' : 'Ver lo que acordamos'}</button>
       </section>`;
   } else if (ultimo && gpsPendiente(ultimo)) {
     destacado = `
-      <p class="nota">Todavía puedes contar cómo te fue en tu última sesión.
-        <button class="enlace" type="button" data-gps="${ultimo.id}">Responder ahora</button></p>`;
+      <section class="tarjeta">
+        <p>Todavía puedes contar cómo te fue en tu última sesión.</p>
+        <button class="enlace" type="button" data-gps="${ultimo.id}">Responder ahora</button>
+      </section>`;
   }
 
   const acuerdos = vigenteAcuerdos && !nuevo && vigenteAcuerdos.acuerdos?.length ? `
     <section class="tarjeta" aria-labelledby="t-semana">
-      <h2 id="t-semana">Esta semana</h2>
+      <h3 id="t-semana">Esta semana</h3>
       <ul class="acuerdos">${vigenteAcuerdos.acuerdos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
       <p class="nota">De tu sesión del ${esc(fechaSesion(vigenteAcuerdos.fecha))} ·
         <button class="enlace" type="button" data-abrir="${vigenteAcuerdos.id}">ver la sesión</button></p>
     </section>` : '';
 
   const vacio = !ultimo ? `
-    <section class="tarjeta">
-      <p>Después de tu próxima sesión, aquí vas a encontrar lo que conversaron y lo que acordaron para la semana.</p>
-    </section>` : '';
+    <p class="suave">Después de tu próxima sesión, aquí vas a encontrar lo que conversaron, lo que acordaron y lo que tu terapeuta te pida para la semana.</p>` : '';
 
   pintar(`
     ${cabecera('<button class="enlace" id="ir-privacidad" type="button">Mi privacidad</button>')}
-    <main>
+    <main class="inicio">
       <h1 tabindex="-1">Hola${nombre ? ', ' + esc(nombre) : ''}</h1>
-      ${destacado}${acuerdos}${vacio}
-      ${estado.partes.length ? '<p><button class="enlace" id="ir-sesiones" type="button">Mis sesiones</button></p>' : ''}
-      <section class="pronto" aria-labelledby="t-pronto">
-        <h2 id="t-pronto" class="subtitulo">Muy pronto</h2>
-        <ul>
-          <li><strong>Hojas de trabajo</strong> <span class="suave">las que te asigne tu terapeuta</span></li>
-          <li><strong>Momento difícil</strong> <span class="suave">recursos para cuando lo necesites</span></li>
-          <li><strong>Hablar con Dafne</strong> <span class="suave">un espacio para escribir lo que te pasa</span></li>
-        </ul>
+
+      <section class="mitad proceso" aria-labelledby="t-proceso">
+        <h2 id="t-proceso">Tu proceso</h2>
+        ${proxima}${destacado}${acuerdos}${vacio}
+        ${estado.partes.length ? '<p><button class="enlace" id="ir-sesiones" type="button">Mis sesiones</button></p>' : ''}
+      </section>
+
+      <section class="mitad diario" aria-labelledby="t-diario">
+        <h2 id="t-diario">Tu diario</h2>
+        <p class="suave">🔒 Solo tú lo lees. Escribe o dicta lo que te pasa, libre o con una guía.</p>
+        <button class="boton" id="ir-diario" type="button">Abrir mi diario</button>
       </section>
     </main>
+    <button class="fab" id="ir-chat" type="button" aria-label="Chatea con Dafne">
+      <span aria-hidden="true">💬</span><span class="fab-texto">Chatea con Dafne</span>
+    </button>
     ${barraCrisis}`);
 
   document.getElementById('ir-privacidad').addEventListener('click', pantallaPrivacidad);
   document.getElementById('ir-sesiones')?.addEventListener('click', pantallaSesiones);
+  document.getElementById('ir-diario').addEventListener('click', pantallaDiario);
+  document.getElementById('ir-chat').addEventListener('click', pantallaChat);
   $app.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => {
     const p = estado.partes.find((x) => x.id === b.dataset.abrir);
     gpsPendiente(p) && !p.visto ? pantallaGps(p) : pantallaParte(p);
@@ -424,6 +449,46 @@ async function pantallaInicio() {
   $app.querySelectorAll('[data-gps]').forEach((b) => b.addEventListener('click', () => {
     pantallaGps(estado.partes.find((x) => x.id === b.dataset.gps));
   }));
+}
+
+// ── Pantalla: diario (entrada; la escritura viene en la próxima entrega) ───
+// Privado y sin IA que interprete. Puede ayudar a nombrar lo que se siente
+// ("¿cómo dirías que te sientes?"), no pone las emociones ni resuelve nada.
+
+function pantallaDiario() {
+  pintar(`
+    ${cabecera('<button class="enlace" id="diario-volver" type="button">Volver</button>')}
+    <main>
+      <h1 tabindex="-1">Tu diario</h1>
+      <p class="suave">🔒 Solo tú lo lees. Ni tu terapeuta ni EJE pueden verlo.</p>
+      <ul class="lista-sesiones">
+        ${DIARIOS.map((d) => `
+          <li><button type="button" data-diario="${d.clave}">
+            <strong>${esc(d.titulo)}</strong><span class="suave">${esc(d.texto)}</span>
+          </button></li>`).join('')}
+      </ul>
+      <p class="nota">Puedes dictar con el micrófono del teclado de tu teléfono.</p>
+      <div data-aviso hidden></div>
+    </main>
+    ${barraCrisis}`);
+  document.getElementById('diario-volver').addEventListener('click', pantallaInicio);
+  $app.querySelectorAll('[data-diario]').forEach((b) => b.addEventListener('click', () => {
+    aviso('Estamos terminando de construir el diario. Muy pronto vas a poder escribir aquí.', 'info');
+  }));
+}
+
+// ── Pantalla: chat con Dafne (en construcción) ─────────────────────────────
+
+function pantallaChat() {
+  pintar(`
+    ${cabecera('<button class="enlace" id="chat-volver" type="button">Volver</button>')}
+    <main class="centro">
+      <h1 tabindex="-1">Chatea con Dafne</h1>
+      <p>Dafne te va a ayudar a tener presente lo que trabajas con tu terapeuta: tus objetivos, tus valores, lo que acordaron.</p>
+      <p class="aviso aviso-info">Estamos terminando de construirla. Muy pronto.</p>
+    </main>
+    ${barraCrisis}`);
+  document.getElementById('chat-volver').addEventListener('click', pantallaInicio);
 }
 
 // ── Pantalla: GPS conversado ────────────────────────────────────────────────
@@ -522,7 +587,7 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
       p_parte: parte.id,
       p_escuchado: respuestas.escuchado, p_importante: respuestas.importante,
       p_relacion: respuestas.relacion, p_avance: respuestas.avance,
-      p_llevo: respuestas.llevo || null, p_semana: respuestas.semana || null,
+      p_llevo: respuestas.llevo?.trim() || null, p_semana: respuestas.semana?.trim() || null,
     });
     if (error) { ocupado(boton, false); return aviso(mensajeDe(error)); }
     await cargarPartes();
@@ -601,58 +666,42 @@ function pantallaSesiones() {
 // ── Pantalla: mi privacidad ─────────────────────────────────────────────────
 
 function pantallaPrivacidad() {
-  const porRep = estado.paciente.menor_de_15;
+  const c = MODULOS.map((m) => vigente(m.clave)).find(Boolean);
   pintar(`
     ${cabecera('<button class="enlace" id="volver" type="button">Volver</button>')}
     <main>
       <h1 tabindex="-1">Mi privacidad</h1>
-      <p class="suave">Puedes activar o retirar cada permiso cuando quieras, sin dar explicaciones.</p>
+      <p class="suave">Diste tu consentimiento el ${esc(new Date(c.otorgado_en).toLocaleDateString('es-EC'))}${c.otorgado_por === 'representante' ? ', por medio de tu representante' : ''}. Versión ${esc(c.version_texto)}.</p>
       <div data-aviso hidden></div>
-      ${MODULOS.map((m) => {
-        const c = vigente(m.clave);
-        return `
-          <div class="modulo tarjeta">
-            <div class="fila">
-              <div><strong>${esc(m.titulo)}</strong><br>
-                <span class="suave">${c ? 'Activo desde el ' + new Date(c.otorgado_en).toLocaleDateString('es-EC') : 'Sin activar'}</span></div>
-              <button class="boton ${c ? 'secundario' : ''} pequeno" type="button" data-accion="${c ? 'retirar' : 'activar'}" data-modulo="${m.clave}">
-                ${c ? 'Retirar' : 'Activar'}</button>
-            </div>
-            <details><summary>Qué implica</summary><p>${esc(m.texto)}</p></details>
-          </div>`;
-      }).join('')}
       <details class="tarjeta legal"><summary>${esc(GENERAL.titulo)}</summary>
-        ${GENERAL.secciones.map((s) => `<h3>${esc(s.t)}</h3><p>${esc(s.p)}</p>`).join('')}
+        ${GENERAL.secciones.map((x) => `<h3>${esc(x.t)}</h3><p>${esc(x.p)}</p>`).join('')}
+      </details>
+      <details class="tarjeta legal"><summary>Qué incluye Dafne</summary>
+        ${MODULOS.map((m) => `<h3>${esc(m.titulo)}</h3><p>${esc(m.texto)}</p>`).join('')}
       </details>
       <div class="acciones">
         <button class="boton secundario" id="descargar" type="button">Descargar mis datos</button>
         <button class="boton secundario" id="salir" type="button">Cerrar sesión</button>
+        <button class="boton secundario peligro" id="retirar" type="button">Retirar mi consentimiento</button>
       </div>
-      <p class="nota">Para corregir o eliminar tus datos escribe a ${esc(CONTACTO_DATOS)}.</p>
+      <p class="nota">Si lo retiras, dejas de usar Dafne hasta que lo vuelvas a dar. Lo que ya compartiste con tu terapeuta queda en tu historia clínica. Para corregir o eliminar tus datos escribe a ${esc(CONTACTO_DATOS)}.</p>
     </main>
     ${barraCrisis}`);
 
   document.getElementById('volver').addEventListener('click', pantallaInicio);
   document.getElementById('salir').addEventListener('click', salir);
   document.getElementById('descargar').addEventListener('click', descargarMisDatos);
-
-  $app.querySelectorAll('[data-accion]').forEach((b) => b.addEventListener('click', async () => {
-    const clave = b.dataset.modulo;
-    const modulo = MODULOS.find((m) => m.clave === clave);
-    if (b.dataset.accion === 'retirar') {
-      if (!confirm(`¿Retirar el permiso para "${modulo.titulo}"? Dejarás de poder usarlo hasta que lo actives de nuevo.`)) return;
-    } else {
-      const quien = porRep ? `Yo, ${estado.paciente.representante}, representante legal, autorizo` : 'Autorizo';
-      if (!confirm(`${quien} "${modulo.titulo}".\n\n${modulo.texto}`)) return;
+  document.getElementById('retirar').addEventListener('click', async (e) => {
+    if (!confirm('¿Retirar tu consentimiento? Dejarás de usar Dafne hasta que lo vuelvas a dar. No tienes que explicar por qué.')) return;
+    ocupado(e.currentTarget, true);
+    for (const m of MODULOS) {
+      if (!vigente(m.clave)) continue;
+      const { error } = await sb.rpc('revocar_consentimiento', { p_modulo: m.clave });
+      if (error) { ocupado(e.currentTarget, false); return aviso(mensajeDe(error)); }
     }
-    ocupado(b, true);
-    const { error } = b.dataset.accion === 'retirar'
-      ? await sb.rpc('revocar_consentimiento', { p_modulo: clave })
-      : await otorgar(clave, porRep).then(() => ({}), (err) => ({ error: err }));
-    if (error) { ocupado(b, false); return aviso(mensajeDe(error)); }
     await cargarConsentimientos();
-    pantallaPrivacidad();
-  }));
+    pantallaConsentimiento();
+  });
 }
 
 // Derecho de acceso y portabilidad (arts. 13 y 17): todo lo que la base

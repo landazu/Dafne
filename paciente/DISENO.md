@@ -39,17 +39,21 @@ hojas de trabajo y la lista de valores. El ritmo de la app es el del cuaderno.
 | Grupo | Funcionalidad | Estado |
 |---|---|---|
 | Entrar | Invitación de un solo uso (enlace o QR) | Hecho |
-| | Consentimiento por módulo, revocable | Hecho; acortar la primera pantalla (tres frases + texto completo desplegable) |
+| | Consentimiento **único**: el paciente acepta todo una vez; el terapeuta decide qué usa y con qué límites. Se retira todo a la vez | Hecho (v0.2). Falta el video explicativo de David |
 | | Mi pacto, firma con el dedo | Por hacer |
 | | Carta a quien voy a ser: sellada hasta la última sesión | Por hacer |
 | Parte de sesión | GPS conversado: una afirmación por pantalla, deslizador 0–100 que arranca sin valor | Hecho (app y base) |
 | | Resumen y acuerdos: IA redacta desde la transcripción, terapeuta firma | Paciente: hecho. Dafne-terapeuta: falta la pantalla para redactar y firmar |
 | | Tareas de la semana | Por hacer |
 | | Historial de partes = bitácora de proceso | Hecho |
-| Día a día | *Hoy*: el acuerdo arriba, lo que toca hoy, nada más | Hecho (con partes; sin hojas aún) |
+| Inicio | Pantalla en dos mitades visibles a la vez: **arriba, tu proceso** (próxima sesión, parte nuevo y GPS, acuerdos de la semana; después tareas y cuestionarios); **abajo, tu diario** | Hecho (sin tareas aún) |
+| | Próxima sesión: de las sesiones `programada` del caso; más adelante, de eholo | Hecho |
+| | Botón flotante circular "Chatea con Dafne" | Hecho (lleva a una pantalla en construcción) |
 | | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | Por hacer |
 | | Momento difícil: 3–5 recursos elegidos por el terapeuta desde los kernels, plan de crisis, sin internet | Por hacer |
-| | Diario con Dafne: conversación privada y cifrada | Por hacer, al final |
+| | Diario: página propia para escribir o dictar. Abierto, TCC, CFT o EFT (guías del cuaderno). Ayuda a nombrar ("¿cómo dirías que te sientes?"), no pone las emociones ni resuelve nada; da algo de contención | Entrada hecha; escritura por hacer |
+| | Chat con Dafne por texto | Por hacer |
+| | Llamada con Dafne por voz (ElevenLabs) | Después del chat de texto |
 | Medir | PBAT semanal · evaluaciones asignadas · MAPA al cierre del ciclo | Por hacer |
 | | *Mi proceso*: curvas, valores, plan vigente, mapa, carta | Por hacer |
 | Seguridad | Botón al ECU 911 en todas las pantallas | Hecho |
@@ -216,6 +220,20 @@ Señales: Woebot cerró su app en junio de 2025; Illinois prohibió en agosto de
 2025 la terapia hecha por IA y permite la IA como apoyo bajo responsabilidad
 del profesional. Dafne cae del lado permitido.
 
+## Decisiones del 23 de sep
+
+- **Consentimiento único.** El paciente no elige qué usar: usa todo, con los
+  límites que pone su terapeuta. El texto nombra cada uso (en especial la IA y
+  el envío fuera del país) y dice que usar Dafne es opcional. David agregará un
+  video para hacerlo digerible.
+- **Dictado.** Por ahora, el micrófono del teclado del teléfono (no agrega
+  proveedores). Transcribir en servidor (Whisper, o ElevenLabs Scribe si se usa
+  ElevenLabs también para voz) es un proveedor más que recibe datos de salud
+  fuera del país: decisión con Gaby.
+- **Llamada de voz con Dafne:** después del chat de texto. Una voz que conversa
+  aumenta el apego (advertencia de la APA) y una crisis por voz es más difícil
+  de manejar.
+
 ## Pendiente de decidir
 
 | Decisión | Dueño |
@@ -228,6 +246,9 @@ del profesional. Dafne cae del lado permitido.
 | Retención de las conversaciones | Gaby y Landa |
 | El saludo de Dafne la primera vez | Landa |
 | Largo del resumen de sesión: tres párrafos o solo los acuerdos | Landa |
+| **Terapia de pareja**: un caso con dos pacientes, qué ve cada uno, GPS por persona, diarios separados. También cambia Dafne-terapeuta | Landa |
+| Integración con **eholo** para la próxima sesión: documentación del API y acceso | Landa |
+| Proveedor de transcripción (Whisper, ElevenLabs u otro) y de voz | Landa y Gaby |
 
 Fuente de varias de estas decisiones: *Especificación — Bot de acompañamiento
 entre sesiones*, v0.1, julio 2026, de Landa.

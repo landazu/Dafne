@@ -5,10 +5,13 @@
 //
 // Cada vez que cambie una sola palabra hay que subir VERSION: el consentimiento
 // guardado en la base apunta a la versión y a la huella SHA-256 del texto
-// exacto que el paciente vio (general + módulo). Si el texto cambia y la
+// completo que el paciente vio (textoCompleto). Si el texto cambia y la
 // versión no, esa prueba deja de valer.
+//
+// v0.2 (23 sep 2026): consentimiento único. El paciente acepta todo una vez;
+// qué usa y con qué límites lo decide su terapeuta (decisión de David).
 
-export const VERSION = 'v0.1-borrador';
+export const VERSION = 'v0.2-borrador';
 
 // Pendiente de EJE: correo donde el paciente ejerce sus derechos.
 export const CONTACTO_DATOS = '[correo de protección de datos de EJE — pendiente]';
@@ -18,11 +21,11 @@ export const GENERAL = {
   secciones: [
     {
       t: 'Qué es Dafne',
-      p: 'Dafne es una app para acompañarte entre sesiones. No reemplaza tu terapia y no es un servicio de emergencias: nadie la está mirando en tiempo real.',
+      p: 'Dafne es una app para acompañarte entre sesiones. No reemplaza tu terapia y no es un servicio de emergencias: nadie la está mirando en tiempo real. Usarla es opcional: si no la usas, tu terapia sigue igual.',
     },
     {
       t: 'Si estás en peligro',
-      p: 'Llama al ECU 911. Dafne siempre tendrá un botón para hacerlo.',
+      p: 'Llama al ECU 911 o a la línea 171, opción 6. Dafne siempre tendrá un botón para hacerlo.',
     },
     {
       t: 'Quién es responsable de tus datos',
@@ -38,43 +41,52 @@ export const GENERAL = {
     },
     {
       t: 'Tus derechos',
-      p: 'Puedes pedir acceso a tus datos, corregirlos, eliminarlos, llevártelos, oponerte a su uso o suspenderlo. Puedes retirar cualquier permiso cuando quieras desde "Mi privacidad", sin dar explicaciones. Lo que se hizo antes de retirarlo sigue siendo válido. Contacto: ' + CONTACTO_DATOS + '.',
+      p: 'Puedes pedir acceso a tus datos, corregirlos, eliminarlos, llevártelos, oponerte a su uso o suspenderlo. Puedes retirar tu consentimiento cuando quieras desde "Mi privacidad", sin dar explicaciones; lo que se hizo antes sigue siendo válido. Contacto: ' + CONTACTO_DATOS + '.',
     },
   ],
 };
 
-// Orden en que se muestran. `clave` coincide con el enum modulo_app.
+// Lo que incluye Dafne. El paciente consiente una sola vez a todo; qué partes
+// usa y con qué límites lo decide su terapeuta. `clave` coincide con el enum
+// modulo_app: se guarda una fila de consentimiento por módulo, todas a la vez.
 export const MODULOS = [
   {
     clave: 'evaluaciones',
-    titulo: 'Evaluaciones',
-    resumen: 'Responder cuestionarios que te envíe tu terapeuta.',
-    texto: 'Responderás cuestionarios como PHQ-9, GAD-7, RUMBO, MAPA o GPS. Los resultados llegan a tu terapeuta y quedan en tu historia clínica. Si una respuesta indica riesgo, por ejemplo pensamientos de hacerte daño, tu terapeuta recibe un aviso con esa respuesta.',
+    titulo: 'Tu sesión y tus cuestionarios',
+    texto: 'Después de cada sesión recibes un resumen con lo que acordaron, que tu terapeuta revisa y firma. Te preguntaremos cómo te fue (GPS) y a veces te enviaremos cuestionarios como PHQ-9, GAD-7, RUMBO o MAPA. Tus respuestas llegan a tu terapeuta y quedan en tu historia clínica. Si una respuesta indica riesgo, tu terapeuta recibe un aviso con esa respuesta.',
   },
   {
     clave: 'tareas',
     titulo: 'Tareas entre sesiones',
-    resumen: 'Recibir ejercicios de tu terapeuta y entregarle tus respuestas.',
-    texto: 'Tu terapeuta podrá enviarte ejercicios, lecturas o registros para hacer entre sesiones. Lo que entregues lo ve tu terapeuta y queda en tu historia clínica.',
+    texto: 'Tu terapeuta podrá enviarte hojas de trabajo, lecturas o registros para hacer entre sesiones. Lo que entregues lo ve tu terapeuta y queda en tu historia clínica. Lo que dejes a medias no lo ve hasta que lo entregues.',
   },
   {
     clave: 'diario',
-    titulo: 'Diario',
-    resumen: 'Escribir o dictar un diario que solo lees tú.',
-    texto: 'Tu diario se cifra en tu propio teléfono: ni tu terapeuta ni EJE pueden leerlo. Si activas las sugerencias de emociones, el texto viaja cifrado a la inteligencia artificial, que lo procesa sin guardarlo. Si lo que escribes muestra una señal de riesgo, la app te ofrecerá ayuda y tu terapeuta recibirá un aviso sin el contenido. Si pierdes tu teléfono y tu código de recuperación, el diario no se puede recuperar.',
+    titulo: 'Tu diario',
+    texto: 'Un diario que solo lees tú: ni tu terapeuta ni EJE pueden leerlo. Puedes escribir libre o seguir una guía. Puede ayudarte a ponerle nombre a lo que sientes, pero no te dice qué sentir. Si dictas en vez de escribir, el audio se convierte en texto en servidores externos y no se guarda. Si lo que escribes muestra una señal de riesgo, te mostraremos a quién llamar y tu terapeuta recibirá un aviso sin el contenido.',
   },
   {
     clave: 'chat',
     titulo: 'Conversar con Dafne',
-    resumen: 'Hablar con Dafne, una inteligencia artificial de acompañamiento.',
-    texto: 'Dafne es una inteligencia artificial. No es tu terapeuta ni lo reemplaza, y puede equivocarse. Para acompañarte conoce tu plan de tratamiento y la parte de tu historia que tu terapeuta decida compartir; puedes ver qué sabe en "Mi privacidad". Tus conversaciones son privadas: tu terapeuta no las lee. Al final de una conversación, Dafne puede proponerte temas para tu próxima sesión, y solo se envían si tú los apruebas. Si detecta una señal de riesgo, te pedirá que llames al ECU 911 y tu terapeuta recibirá un aviso sin el contenido.',
+    texto: 'Dafne es una inteligencia artificial. No es tu terapeuta ni lo reemplaza, y puede equivocarse. Conoce tu plan de tratamiento, tus objetivos, tus valores y el mapa que armaste con tu terapeuta, y te ayuda a tenerlos presentes. Tus conversaciones son privadas: tu terapeuta no las lee. Si detecta una señal de riesgo, te mostrará a quién llamar, tu terapeuta recibirá un aviso sin el contenido y, solo si tú aceptas en ese momento, un resumen de la conversación.',
   },
 ];
 
-export function textoParaHuella(modulo) {
-  const g = GENERAL.secciones.map((s) => s.t + '\n' + s.p).join('\n\n');
-  return VERSION + '\n\n' + GENERAL.titulo + '\n\n' + g + '\n\n' + modulo.titulo + '\n' + modulo.texto;
+// Todo el consentimiento en un solo texto: lo que el paciente leyó y aceptó.
+export function textoCompleto() {
+  const g = GENERAL.secciones.map((x) => x.t + '\n' + x.p).join('\n\n');
+  const m = MODULOS.map((x) => x.titulo + '\n' + x.texto).join('\n\n');
+  return VERSION + '\n\n' + GENERAL.titulo + '\n\n' + g + '\n\nQué incluye Dafne\n\n' + m;
 }
+
+// Tipos de diario. Los guiados salen de las hojas del Cuaderno EJE.
+export const DIARIOS = [
+  { clave: 'abierto', titulo: 'Diario abierto', texto: 'Escribe lo que quieras, como te salga.' },
+  { clave: 'tcc', titulo: 'Diario TCC', texto: 'Qué pasó, qué pensaste, qué sentiste y qué hiciste.' },
+  { clave: 'cft', titulo: 'Diario compasivo (CFT)', texto: 'Lo que te dijo tu voz crítica y cómo te respondería alguien que te quiere.' },
+  { clave: 'eft', titulo: 'Diario emocional (EFT)', texto: 'Qué sentiste, dónde lo sentiste en el cuerpo y qué necesitabas.' },
+];
+
 
 // ── GPS de la sesión ────────────────────────────────────────────────────────
 // Las cuatro afirmaciones y las dos preguntas abiertas son las del Cuaderno

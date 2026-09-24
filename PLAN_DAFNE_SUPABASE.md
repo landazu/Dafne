@@ -151,6 +151,16 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
     resumen ligado a la alerta, visible solo para el terapeuta tratante. El
     canal de urgencia humano de EJE está pendiente de definir (Gaby).
 
+11. **Límites por paciente** (propuesta, 23 sep). El consentimiento del
+    paciente pasó a ser único: acepta todo, y **el terapeuta decide qué usa y
+    con qué límites** (p. ej. chat sí o no, minutos diarios de chat, diario
+    sí o no). Hace falta una tabla que escribe el terapeuta desde la pestaña
+    Paciente y que la app del paciente lee con una función.
+12. **Próxima sesión** (hecho por la app del paciente: `db/10_proxima_sesion.sql`).
+    `mi_proxima_sesion()` devuelve la fecha mínima de las sesiones con estado
+    `programada` desde hoy. Si Dafne agenda sesiones, basta con guardarlas con
+    ese estado. Más adelante podría venir de eholo.
+
 ## Abierto
 
 - **Hecho por la app del paciente (23 sep): `db/08_parte_sesion.sql`**, aplicado en
