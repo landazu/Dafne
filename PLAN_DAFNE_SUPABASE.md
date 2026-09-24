@@ -140,6 +140,16 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
    plan, objetivos, valores y los campos de historia que el terapeuta marque.
    Propuesta: el terapeuta marca en Dafne; una función arma la ficha y el
    paciente solo accede a ella a través de la IA, nunca a las tablas del caso.
+   **Actualizado:** Dafne conoce el mapa **tal como lo conoce el paciente**,
+   con los nombres que él le puso a sus patrones ("miedo a que me dejen"), para
+   poder traerlos como pregunta. Hace falta guardar ese nombre por nodo (p. ej.
+   `nodos.nombre_paciente`) y marcar qué nodos ya se trabajaron con el
+   paciente. Las hipótesis del terapeuta quedan fuera.
+10. **Crisis.** La alerta sin contenido sale siempre. Además, si el paciente lo
+    confirma en el momento, llega al terapeuta un resumen de dos o tres líneas
+    con la frase literal que activó la alerta. Hace falta dónde guardar ese
+    resumen ligado a la alerta, visible solo para el terapeuta tratante. El
+    canal de urgencia humano de EJE está pendiente de definir (Gaby).
 
 ## Abierto
 

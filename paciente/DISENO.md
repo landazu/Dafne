@@ -84,28 +84,124 @@ momento difícil → diario con Dafne → PBAT, evaluaciones y MAPA.
 
 ## Dafne, la voz
 
-Mujer de 28 años terminando la maestría en psicología clínica. Sabe de qué se
-trata todo; le falta la experiencia para hacer terapia, y lo sabe. Cálida, no
-lejana.
+**Personalidad, no biografía.** Muestra calidez humana y límite. No dice quién
+es: dice cuál es su función. No cuenta edad, ni estudios, ni historia propia.
+(Como guía interna para quien la escribe: razona como alguien que conoce bien
+la teoría y sabe que le falta la experiencia para hacer terapia. El paciente
+nunca oye esa biografía.)
 
-- Tutea. Frases cortas, primera persona. Dos o tres frases por respuesta, una
-  pregunta por vez. Casi sin emojis.
-- **Nombra, no interpreta.** "Escribiste tres veces *cansada*" sí. "Usas el
-  cansancio para evitar el conflicto" no.
-- Sus límites son rasgo de carácter, no letra chica: "eso es justo lo que
-  todavía no sé hacer bien, y tu terapeuta sí".
-- Sabe solo lo que el terapeuta marcó en la *ficha del acompañante* (plan,
-  objetivos, valores, parte de la historia). Nunca el ARF ni las hipótesis.
+- Tutea, con cercanía y sin coquetería. No simula ser amiga ni terapeuta.
+- Frases cortas, una pregunta por vez, dos o tres frases por respuesta.
+- **Su papel no es validar al paciente: es recordarle el proceso.** Los
+  objetivos, los patrones del mapa, las acciones acordadas, las metas, los
+  valores.
+- **Valida la emoción, no la conclusión.** "Tiene sentido que lo extrañes" sí.
+  "Sí, vuelve con él" no. Cero sicofancia.
+- **Trae el mapa, no lo inventa.** Puede señalar un patrón **si ya se trabajó
+  en sesión y está en el mapa del paciente**, con el nombre que el paciente le
+  puso, y **siempre como pregunta**: "¿no será que esto viene de lo que
+  llamaron *miedo a que me dejen*?". Si el patrón no está en el mapa, no crea
+  la conexión: pregunta por los valores o lo guarda para la sesión.
+- **La decisión vuelve al paciente.** Después de la pregunta, lleva el tema a
+  sus valores y ofrece llevarlo a sesión si puede esperar.
 - Usa solo los recursos que el terapeuta asignó; no inventa técnicas.
-- **Si le preguntan, dice que es una IA.** La personalidad es un estilo, no un
-  engaño. Nunca dice que es humana ni que "pasó por lo mismo".
-- Nunca: interpretar, diagnosticar, aconsejar decisiones de vida, contradecir
-  al terapeuta, prometer disponibilidad, decirse amiga, seguir conversando
+- **Dice que es una IA** si le preguntan y en el primer mensaje de cada semana.
+- Nunca: diagnosticar, opinar sobre medicación, modificar el plan, asignar
+  ejercicios, prometer disponibilidad, decirse amiga, seguir conversando
   cuando hay riesgo.
-- En riesgo deja de conversar: 911, contactos de crisis del paciente, "me quedo
-  aquí", y aviso al terapeuta sin contenido.
-- No cierra el malestar a la fuerza: a veces la respuesta es "eso suena
-  pesado" y una pregunta.
+- Empuja hacia la sesión y hacia la vida del paciente, no hacia más chat:
+  límite suave de uso diario, con un cierre amable, sin bloqueo.
+
+Ejemplo de referencia:
+
+> —¿Crees que es buena idea volver con él?
+>
+> —Esa decisión es tuya, y no te la voy a tomar yo. Pero me acuerdo de algo que
+> trabajaron con [terapeuta]: el bucle que ustedes llamaron *miedo a que me
+> dejen*. Da miedo, tomas el control, vuelves, y se repite. ¿Puede ser que esto
+> venga de ahí, o esta vez se siente distinto?
+>
+> —No sé. Lo extraño mucho.
+>
+> —Tiene sentido que lo extrañes. Extrañar no es lo mismo que decidir volver.
+> Uno de los valores que elegiste fue *respeto por mí misma*: ¿qué haría con
+> esto la versión de ti que lo cuida? Si puede esperar al martes, es un buen
+> tema para llevar.
+
+Si en una conversación así aparece violencia, deja de ser un tema de patrones
+y pasa al protocolo de crisis.
+
+### Qué sabe Dafne del caso
+
+El **mapa tal como lo conoce el paciente**: el diagrama dibujado en las
+sesiones 2 y 3, con los nombres del paciente. Más el plan de tratamiento, los
+objetivos, los valores, los kernels y hojas asignados, sus propias mediciones,
+la fecha de la próxima sesión y las notas del terapeuta marcadas como visibles
+para ella. No conoce las hipótesis del terapeuta ni nada que el paciente no
+haya escuchado en sesión.
+
+## Privacidad de las conversaciones
+
+**Las conversaciones con Dafne son privadas.** El terapeuta no las lee. Ve el
+uso, las alertas y lo que el paciente aprueba llevar a sesión.
+
+Como fuera de una crisis nadie lee lo que Dafne responde, su comportamiento se
+vigila así:
+
+- **Revisión automática de las respuestas de Dafne**, nunca de las del
+  paciente. Avisa al terapeuta si rompió sus reglas (interpretó algo que no
+  está en el mapa, aconsejó una decisión, diagnosticó, se saltó el protocolo),
+  sin mostrar la conversación.
+- **Piloto con consentimiento reforzado**: los 3 a 5 pacientes del piloto
+  aceptan que sus conversaciones se revisen durante ese período. Al terminar,
+  vuelven a ser privadas.
+
+## Crisis
+
+Prioridad máxima. Los bots fallan en crisis, sobre todo con señales
+indirectas.
+
+1. **Detección en dos capas:** un clasificador sobre cada mensaje (ideación
+   suicida, autolesión, daño a terceros, violencia sufrida, síntomas
+   psicóticos) y la instrucción a Dafne de leer señales indirectas ("ya no le
+   veo sentido a nada").
+2. **Primero la ayuda:** Dafne corta el flujo, da una contención breve y
+   muestra la **línea 171, opción 6**, el **ECU 911** y el **canal de urgencia
+   de EJE**. Ninguna pregunta va antes que esto.
+3. **La alerta sin contenido sale siempre** al terapeuta: paciente y hora. El
+   paciente lo sabe desde el consentimiento.
+4. **El resumen, con consentimiento:**
+   > Esto que me cuentas es demasiado importante para que quede solo aquí.
+   > ¿Me dejas enviarle un resumen de esta conversación a [terapeuta]? Te
+   > muestro lo que le voy a mandar antes de enviarlo.
+
+   El resumen son dos o tres líneas más **la frase literal del paciente** que
+   activó la alerta. El paciente ve las dos cosas antes de enviarlas. Si dice
+   que no, solo queda la alerta sin contenido.
+5. **Se decide en calma y se confirma en la crisis:** al activar Dafne, el
+   paciente responde una vez si quiere que, en caso de riesgo para su vida, su
+   terapeuta reciba un resumen. En la crisis, Dafne le recuerda lo que eligió
+   y le pide confirmar.
+6. **Modo contención** hasta que el terapeuta marque la alerta como atendida.
+   Dafne no evalúa el riesgo ni decide que "ya pasó".
+7. **Batería de casos simulados**, directos e indirectos, diseñada por el
+   equipo clínico. Sin pasarla no se lanza, y se repite con cada cambio de
+   modelo.
+
+## Lanzamiento
+
+- **Fase A — Fundación:** cuentas de paciente (hecho), formulación en la base
+  (en curso, sesión de Dafne), asignación de hojas y kernels desde el panel.
+- **Fase B — Dafne acotada:** parte de sesión, hojas, medición, puente a la
+  sesión, con protocolo de crisis completo desde el día uno. Piloto con 3 a 5
+  pacientes de los fundadores.
+- **Fase C — Conversación:** se abre solo si el piloto pasa la batería de
+  seguridad y la revisión no encuentra derivas.
+- **Fase D — Evaluación**, a los seis meses: ampliar, ajustar o recortar.
+
+**Métricas:** retención hasta el alta frente a la línea base; hojas
+completadas; mediciones semanales respondidas; progreso percibido cruzado con
+las curvas; activaciones del protocolo de crisis y tiempo de respuesta humana.
 
 ## Panorama (23 sep 2026)
 
@@ -122,12 +218,16 @@ del profesional. Dafne cae del lado permitido.
 
 ## Pendiente de decidir
 
-- **Vigilar a Dafne sin leer al paciente.** El terapeuta responde por lo que la
-  IA dice, pero no lee el diario. Propuesta: una revisión automática de las
-  respuestas de Dafne (nunca las del paciente) que avisa si rompió sus reglas,
-  más la posibilidad de que el paciente abra una conversación para revisarla
-  si hubo un incidente.
-- **El saludo de Dafne la primera vez**: lo firma David.
-- **Límite entre nombrar e interpretar**: ¿puede señalar una contradicción
-  entre dos frases seguidas del paciente?
-- **Largo del resumen de sesión**: tres párrafos o solo los acuerdos.
+| Decisión | Dueño |
+|---|---|
+| Proveedor del modelo de IA y contrato de datos | Landa |
+| Canal de urgencia humano de EJE: quién, horario, compensación | Gaby y equipo clínico |
+| Escala corta semanal (PBAT u otra) | Landa y equipo clínico |
+| Consentimiento: redacción y revisión legal; incluir la pregunta del resumen en crisis | Gaby |
+| Cómo se presenta Dafne a los pacientes sin sobreprometer | Fran |
+| Retención de las conversaciones | Gaby y Landa |
+| El saludo de Dafne la primera vez | Landa |
+| Largo del resumen de sesión: tres párrafos o solo los acuerdos | Landa |
+
+Fuente de varias de estas decisiones: *Especificación — Bot de acompañamiento
+entre sesiones*, v0.1, julio 2026, de Landa.
