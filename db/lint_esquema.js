@@ -19,7 +19,8 @@
 ObjC.import('Foundation');
 
 var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',
-                'db/05_fundamentos_caso.sql', 'db/06_guardar_cargar_caso.sql'];
+                'db/05_fundamentos_caso.sql', 'db/06_guardar_cargar_caso.sql',
+                'db/08_parte_sesion.sql'];
 
 function run() {
   var sql = '';

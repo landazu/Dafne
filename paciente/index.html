@@ -77,13 +77,53 @@
   .modulo details { margin-top: 10px; }
   .fila { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
 
-  .rejilla { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
-  .mosaico { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px; display: flex; flex-direction: column; gap: 6px; min-height: 140px; }
-  .mosaico .suave { font-size: 0.88rem; }
-  .mosaico.apagado { background: var(--surface-2); color: var(--ink-3); }
-  .etiqueta { margin-top: auto; align-self: flex-start; font-size: 0.75rem; padding: 2px 10px; border-radius: var(--r-pill); background: var(--brand-tint); color: var(--brand-800); }
-  .apagado .etiqueta { background: var(--border); color: var(--ink-2); }
-  @media (max-width: 360px) { .rejilla { grid-template-columns: 1fr; } }
+  /* Hoy */
+  .destacada { background: var(--brand-tint); border-color: var(--brand-tint); }
+  .acuerdos { margin: 0; padding-left: 20px; }
+  .acuerdos li { margin: 6px 0; font-weight: 600; color: var(--brand-800); }
+  .pronto ul { list-style: none; margin: 0; padding: 0; }
+  .pronto li { padding: 10px 0; border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+  .pronto li .suave { font-size: 0.9rem; }
+
+  /* GPS */
+  .progreso { color: var(--ink-3); font-size: 0.9rem; margin: 0 0 8px; }
+  .afirmacion { font-size: 1.3rem; line-height: 1.35; font-weight: 600; color: var(--ink); margin: 0 0 20px; display: block; }
+  .deslizador { margin: 8px 0 4px; }
+  .valor { display: block; text-align: center; font-size: 2.2rem; font-weight: 700; color: var(--brand-800); min-height: 3rem; font-variant-numeric: tabular-nums; }
+  .valor { line-height: 3rem; }
+  .valor.pendiente { font-size: 0.95rem; font-weight: 400; color: var(--ink-3); }
+  /* Línea neutra, sin relleno: un relleno hasta la mitad se leería como "50". */
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: transparent; cursor: pointer; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: var(--r-pill); background: var(--border-strong); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: var(--r-pill); background: var(--border-strong); }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 30px; height: 30px; margin-top: -12px; border-radius: 50%;
+    background: var(--brand-600); border: 3px solid #fff; box-shadow: var(--shadow-sm);
+  }
+  input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--brand-600); border: 3px solid #fff; }
+  /* Sin respuesta todavía: la línea se ve, el punto no. */
+  input[type=range].sin-tocar::-webkit-slider-thumb { opacity: 0; }
+  input[type=range].sin-tocar::-moz-range-thumb { opacity: 0; }
+  .marcas { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+  .extremos { display: flex; justify-content: space-between; color: var(--ink-3); font-size: 0.85rem; margin-top: 6px; }
+  textarea {
+    width: 100%; font: inherit; padding: 12px 14px; border-radius: var(--r-md);
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--ink); resize: vertical;
+  }
+
+  /* Parte */
+  .resumen p { color: var(--ink); }
+  .medida { display: grid; gap: 6px; margin: 12px 0; font-size: 0.92rem; color: var(--ink-2); }
+  .barra { display: block; height: 8px; border-radius: var(--r-pill); background: var(--border); overflow: hidden; }
+  .barra span { display: block; height: 100%; background: var(--brand-500); }
+  .cita { border-left: 3px solid var(--brand-tint); padding-left: 12px; color: var(--ink-2); font-style: italic; }
+  .lista-sesiones { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+  .lista-sesiones button {
+    width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 14px 16px; font: inherit; color: var(--ink); cursor: pointer;
+  }
+  .lista-sesiones .nota { margin-top: 4px; }
 
   .aviso { border-radius: var(--r-md); padding: 10px 12px; margin: 12px 0 0; font-size: 0.95rem; }
   .aviso-error { background: #F8E3DF; color: var(--danger); }

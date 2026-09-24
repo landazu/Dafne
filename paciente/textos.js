@@ -75,3 +75,26 @@ export function textoParaHuella(modulo) {
   const g = GENERAL.secciones.map((s) => s.t + '\n' + s.p).join('\n\n');
   return VERSION + '\n\n' + GENERAL.titulo + '\n\n' + g + '\n\n' + modulo.titulo + '\n' + modulo.texto;
 }
+
+// ── GPS de la sesión ────────────────────────────────────────────────────────
+// Las cuatro afirmaciones y las dos preguntas abiertas son las del Cuaderno
+// EJE, palabra por palabra: la medida tiene que ser la misma en papel y en la
+// app. Lo que cambia es el marco: Dafne las presenta una por una.
+// `clave` coincide con las columnas gps_* de `sesiones`.
+
+// Se responde con un deslizador de 0 a 100, como la línea del cuaderno, con
+// marcas cada 25.
+export const GPS = {
+  marcas: [0, 25, 50, 75, 100],
+  extremos: ['Nada', 'Totalmente'],
+  afirmaciones: [
+    { clave: 'escuchado',  texto: 'Me sentí escuchado/a y comprendido/a en esta sesión.' },
+    { clave: 'importante', texto: 'Siento que trabajamos en lo que realmente es importante para mí.' },
+    { clave: 'relacion',   texto: 'Siento que, poco a poco, estoy relacionándome de forma diferente con lo que me pasa.' },
+    { clave: 'avance',     texto: 'A pesar de las dificultades, siento que estoy avanzando hacia la vida que quiero.' },
+  ],
+  abiertas: [
+    { clave: 'llevo',  texto: '¿Qué me llevo de hoy?' },
+    { clave: 'semana', texto: 'Esta semana, yo…' },
+  ],
+};

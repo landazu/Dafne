@@ -153,6 +153,21 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **Hecho por la app del paciente (23 sep): `db/08_parte_sesion.sql`**, aplicado en
+  `dafne-pruebas`, con su prueba `db/09_prueba_parte.sql` (14/14). Crea
+  `partes_sesion` según el punto 5: el terapeuta escribe (política igual a las
+  tablas del caso), la firma (`firmado_por`, `firmado_en`) la pone un trigger y
+  un parte firmado no se puede editar. El paciente solo lee lo firmado con
+  `mis_partes()` y responde el GPS con `responder_gps()` en las columnas `gps_*`.
+  **Falta del lado de Dafne:** la pantalla para redactar el parte (IA desde las
+  notas o la transcripción) y firmarlo: `update partes_sesion set estado =
+  'firmado'`.
+- **Hallazgo de `03_verificacion.sql` (23 sep):** el rol anónimo puede ejecutar
+  `guardar_caso`, `cargar_caso`, `exportar_caso`, `importar_caso`,
+  `app.escribir_caso` y `app.tocar_caso`. Son `security invoker` y el anónimo no
+  ve tablas, así que no filtran datos, pero conviene cerrarlas como las demás:
+  `revoke execute … from public, anon`.
+
 - **Pacientes sin la app** (sin smartphone, o en la primera sesión antes de
   instalarla). Recomendación: en consulta el paciente responde en su propio
   teléfono —la invitación se canjea en la sesión 1—, y el modo paciente de Dafne

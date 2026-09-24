@@ -42,11 +42,11 @@ hojas de trabajo y la lista de valores. El ritmo de la app es el del cuaderno.
 | | Consentimiento por módulo, revocable | Hecho; acortar la primera pantalla (tres frases + texto completo desplegable) |
 | | Mi pacto, firma con el dedo | Por hacer |
 | | Carta a quien voy a ser: sellada hasta la última sesión | Por hacer |
-| Parte de sesión | GPS conversado: Dafne pregunta una cosa por vez | Por hacer |
-| | Resumen y acuerdos: IA redacta desde la transcripción, terapeuta firma | Por hacer (Dafne-terapeuta) |
+| Parte de sesión | GPS conversado: una afirmación por pantalla, deslizador 0–100 que arranca sin valor | Hecho (app y base) |
+| | Resumen y acuerdos: IA redacta desde la transcripción, terapeuta firma | Paciente: hecho. Dafne-terapeuta: falta la pantalla para redactar y firmar |
 | | Tareas de la semana | Por hacer |
-| | Historial de partes = bitácora de proceso | Por hacer |
-| Día a día | *Hoy*: el acuerdo arriba, lo que toca hoy, nada más | Por hacer |
+| | Historial de partes = bitácora de proceso | Hecho |
+| Día a día | *Hoy*: el acuerdo arriba, lo que toca hoy, nada más | Hecho (con partes; sin hojas aún) |
 | | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | Por hacer |
 | | Momento difícil: 3–5 recursos elegidos por el terapeuta desde los kernels, plan de crisis, sin internet | Por hacer |
 | | Diario con Dafne: conversación privada y cifrada | Por hacer, al final |
