@@ -26,6 +26,7 @@
   --accion-diario: #3A5170; --accion-diario-hover: #2E4260; --sobre-diario: #FFFFFF;
 
   --crisis: #A9553A;       --peligro: #A8402F;        --peligro-tinte: #F6E2DC;
+  --fondo-chat: #EFEBE1;   --burbuja-mia: #DDE3C6;
 
   /* Mapa de emociones: cuatro cuadrantes apagados, ninguno "correcto". */
   --q-agitado: #F4E4DA;    --q-agitado-t: #7A3A22;
@@ -51,6 +52,7 @@
   --accion-diario: #9DB2CD; --accion-diario-hover: #B1C3DA; --sobre-diario: #17212C;
 
   --crisis: #A9553A;       --peligro: #E6927F;        --peligro-tinte: #3A2622;
+  --fondo-chat: #121A23;   --burbuja-mia: #33402B;
 
   --q-agitado: #3A2A24;    --q-agitado-t: #F0C4AE;
   --q-animado: #34321F;    --q-animado-t: #E6DCA4;
@@ -133,71 +135,87 @@ a.boton { display: flex; align-items: center; justify-content: center; gap: 8px;
 .progreso span { display: block; height: 100%; background: var(--oliva); border-radius: var(--r-pill); transition: width 0.3s ease; }
 .progreso-texto { color: var(--tinta-3); font-size: 0.8rem; margin: 0 0 14px; }
 
-/* ── Inicio: dos mitades visibles a la vez ────────────────────────────── */
-body.en-inicio { padding-bottom: 0; }
-.inicio {
-  display: flex; flex-direction: column; padding: 0;
-  height: calc(100dvh - 56px - 64px - env(safe-area-inset-bottom));
-}
-.saludo { font-family: var(--serif); font-weight: 500; font-size: 1.6rem; line-height: 1.2; margin: 14px 0 0; color: var(--tinta); }
-.fecha-hoy { color: var(--tinta-3); font-size: 0.85rem; margin: 2px 0 8px; }
-.proceso { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 0 12px; }
-/* Si no cabe, el borde inferior se desvanece: se nota que sigue más abajo. */
-.proceso.desborda {
-  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
-          mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
-}
-.pendiente-gps {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md);
-  padding: 4px 14px; margin: 0 0 12px; font-size: 0.95rem; color: var(--tinta-2);
-}
-.pendiente-gps .enlace { flex-shrink: 0; }
-.proxima { display: flex; align-items: center; gap: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; margin: 0 0 12px; }
-.proxima .icono { color: var(--oliva); }
-.proxima > span { display: flex; flex-direction: column; }
-.proxima .suave { font-size: 0.8rem; }
-.proxima strong { font-weight: 600; }
-.proxima .icono { width: 1.4em; height: 1.4em; }
-.semana { background: var(--oliva-tinte); border-radius: var(--r-lg); padding: 14px 16px; margin: 0 0 12px; }
-.semana .etiqueta-pequena { color: var(--oliva-titulo); opacity: 0.85; }
+/* ── Inicio: la conversación con Dafne (aspecto de WhatsApp) ─────────── */
+/* El hilo ocupa la pantalla; arriba Dafne, abajo donde se escribe. Las
+   burbujas de Dafne son blancas a la izquierda; las del paciente, oliva a la
+   derecha. La ayuda urgente vive en la cabecera: la barra fija de abajo
+   chocaría con el compositor. */
 .acuerdos { margin: 0; padding-left: 20px; }
 .acuerdos li { margin: 6px 0; font-family: var(--serif); font-size: 1.08rem; line-height: 1.4; color: var(--oliva-titulo); }
 .destacada { background: var(--oliva-tinte); border-color: var(--oliva-tinte); }
 .destacada h3 { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; color: var(--oliva-titulo); margin: 0 0 6px; }
-
-.diario {
-  flex: 0 0 auto; min-height: 28%; margin: 0 -16px; padding: 18px 16px 20px;
-  background: var(--pizarra-tinte); border-top-left-radius: var(--r-xl); border-top-right-radius: var(--r-xl);
-}
-.diario .etiqueta-pequena { color: var(--pizarra); display: flex; align-items: center; gap: 6px; }
-.diario .invita { font-family: var(--serif); font-size: 1.3rem; line-height: 1.25; color: var(--tinta); margin: 4px 0 4px; }
-.diario .boton { background: var(--accion-diario); color: var(--sobre-diario); }
-.diario.con-fab .boton { width: calc(100% - 96px); }   /* deja lugar al botón de Dafne */
-.diario .boton:hover { background: var(--accion-diario-hover); }
-
-/* Dafne: el anillo del logo, no una cara. Cercana por cómo habla, no por
-   parecer una persona. */
-.fab {
-  position: fixed; z-index: 11; right: 16px; bottom: calc(78px + env(safe-area-inset-bottom));
-  width: 78px; height: 78px; border-radius: 50%; border: 1px solid var(--borde); cursor: pointer;
-  background: #FFFFFF; color: #2E4260; box-shadow: 0 6px 18px rgba(23, 33, 44, 0.18);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: inherit; padding: 0;
-}
-.fab img { width: 40px; height: 40px; }
-.fab-texto { font-size: 0.68rem; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
-@media (min-width: 560px) { .fab { right: calc(50% - 260px + 16px); } }
-
-/* Accesos a lo anterior y lo que hay por hacer. */
-.atajos { display: flex; gap: 8px; margin: 0 0 12px; }
-.atajos button {
-  flex: 1; min-height: 40px; border-radius: var(--r-pill); border: 1px solid var(--borde-fuerte);
-  background: var(--superficie); color: var(--oliva-titulo); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
-}
-.por-hacer { margin: 0 0 12px; }
-.por-hacer .pendiente-gps { margin-bottom: 8px; }
 .lista-sesiones.compacta { margin: 0; gap: 8px; }
 .lista-sesiones.compacta button { padding: 10px 14px; border-radius: var(--r-md); }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+body.en-chat { padding-bottom: 0; background: var(--fondo-chat); }
+.chat { display: flex; flex-direction: column; height: 100dvh; margin: 0 -16px; }
+.chat-cabecera {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+}
+.chat-avatar { width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 1px solid var(--borde); }
+.chat-quien { flex: 1; min-width: 0; }
+.chat-quien h1 { font: 600 1.05rem/1.2 var(--sans); margin: 0; color: var(--tinta); }
+.chat-quien p { margin: 0; font-size: 0.78rem; color: var(--tinta-3); }
+.chat-urgente {
+  display: flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: var(--r-pill);
+  background: var(--crisis); color: #fff; text-decoration: none; font-size: 0.85rem; font-weight: 600;
+}
+.chat-menu { position: relative; }
+.chat-menu summary { list-style: none; cursor: pointer; width: 40px; height: 40px; display: grid; place-items: center; font-size: 1.4rem; color: var(--tinta-2); border-radius: 50%; }
+.chat-menu summary::-webkit-details-marker { display: none; }
+.chat-menu nav {
+  position: absolute; right: 0; top: 44px; z-index: 20; min-width: 190px; display: grid;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(23, 33, 44, 0.18); overflow: hidden;
+}
+.chat-menu nav button { text-align: left; padding: 12px 16px; background: none; border: 0; font: inherit; color: var(--tinta); cursor: pointer; }
+.chat-menu nav button + button { border-top: 1px solid var(--borde); }
+
+.hilo { flex: 1; overflow-y: auto; padding: 14px 12px 8px; display: flex; flex-direction: column; gap: 6px; }
+.burbuja {
+  max-width: 86%; padding: 8px 12px; border-radius: 16px; line-height: 1.45; font-size: 1rem;
+  box-shadow: 0 1px 1px rgba(35, 42, 49, 0.08); overflow-wrap: anywhere;
+}
+.burbuja p { margin: 0 0 8px; }
+.burbuja p:last-child { margin-bottom: 0; }
+.de-dafne { align-self: flex-start; background: var(--superficie); color: var(--tinta); border-top-left-radius: 4px; }
+.mia { align-self: flex-end; background: var(--burbuja-mia); color: var(--tinta); border-top-right-radius: 4px; white-space: pre-wrap; }
+.burbuja.suave { color: var(--tinta-2); font-size: 0.92rem; }
+.burbuja.control, .burbuja.tarjeta-parte, .burbuja.crisis-chat { max-width: 100%; width: 100%; }
+.burbuja .afirmacion { font-size: 1.15rem; margin-bottom: 8px; }
+.burbuja .boton { margin-top: 8px; }
+.burbuja.apoyo { background: var(--pizarra-tinte); }
+.burbuja.crisis-chat { border-left: 4px solid var(--crisis); }
+.tarjeta-parte .resumen p { font-family: var(--serif); font-size: 1.02rem; }
+.tarjeta-parte .sub { margin-top: 10px; }
+.lista-chat { margin: 0; padding-left: 18px; }
+.botones-control { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 10px; }
+.botones-control .boton { margin: 0; }
+.escribiendo { display: flex; gap: 4px; padding: 12px 14px; }
+.escribiendo span { width: 7px; height: 7px; border-radius: 50%; background: var(--tinta-3); animation: punto 1s infinite ease-in-out; }
+.escribiendo span:nth-child(2) { animation-delay: 0.15s; }
+.escribiendo span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes punto { 0%, 80%, 100% { opacity: 0.3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.respuestas-rapidas { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 12px; }
+.respuestas-rapidas:not(:empty) { padding-bottom: 8px; }
+.respuestas-rapidas button {
+  min-height: 40px; padding: 6px 14px; border-radius: var(--r-pill); border: 1.5px solid var(--accion);
+  background: var(--superficie); color: var(--accion); font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer;
+}
+.compositor {
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+  background: var(--fondo-chat); border-top: 1px solid var(--borde);
+}
+.compositor textarea {
+  flex: 1; resize: none; max-height: 160px; border-radius: 22px; padding: 10px 16px;
+  font: inherit; font-family: var(--sans); line-height: 1.35; background: var(--superficie);
+}
+.enviar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 0; background: var(--accion); color: var(--sobre-accion); display: grid; place-items: center; cursor: pointer; }
+.enviar .icono { width: 1.25em; height: 1.25em; }
+@media (prefers-reduced-motion: reduce) { .escribiendo span { animation: none; } }
 
 /* Acuerdos que se marcan: la casilla grande, el texto como siempre. */
 .acuerdos.marcables { list-style: none; padding-left: 0; }

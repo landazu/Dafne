@@ -17,8 +17,8 @@ import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
 import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoCompleto } from './textos.js';
 import { crearDiario } from './diario.js';
 import { crearTareas } from './tareas.js';
-import { icono, saludo, fechaDeHoy, aplicarTema, progreso } from './ui.js';
-import { chatDisponible } from './ia.js';
+import { icono, aplicarTema } from './ui.js';
+import { crearChat } from './chat.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -54,7 +54,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 function pintar(html, enfocar) {
   aplicarTema();
-  document.body.classList.toggle('en-inicio', html.includes('class="inicio"'));
+  document.body.classList.toggle('en-chat', html.includes('class="chat"'));
   $app.innerHTML = html;
   const f = enfocar && $app.querySelector(enfocar);
   (f || $app.querySelector('h1'))?.focus();
@@ -372,30 +372,15 @@ function parrafos(texto) {
     .map((t) => `<p>${esc(t.trim())}</p>`).join('');
 }
 
-// ── Pantalla: inicio ────────────────────────────────────────────────────────
-// Dividida en dos (decisión de David, 23 sep):
-//   arriba, TU PROCESO: próxima sesión, accesos a sesiones y tareas, lo que
-//     hay POR HACER (GPS, tareas) y los acuerdos de la semana, que el
-//     paciente marca como hechos. Más adelante, cuestionarios.
-//   abajo, TU DIARIO: privado, para escribir o dictar.
-// Flotando, el botón para conversar con Dafne. Nada regaña por no haber entrado.
+// ── Inicio: la conversación con Dafne ───────────────────────────────────────
+// Desde el 28 sep el inicio es un chat con aspecto de WhatsApp (chat.js): Dafne
+// guía con lo que hay (resumen y GPS, tareas, diario). Nada regaña por no
+// haber entrado.
 
 async function cargarProximaSesion() {
   // Viene de las sesiones programadas del caso; más adelante, de eholo.
   const { data, error } = await sb.rpc('mi_proxima_sesion');
   estado.proxima = error ? null : data;
-}
-
-// Si lo de arriba no cabe, se nota que sigue más abajo: un borde que se
-// desvanece mientras quede algo por ver (QA del 25 sep: los acuerdos quedaban
-// ocultos sin que nada lo indicara).
-function marcarDesborde() {
-  const zona = $app.querySelector('.proceso');
-  if (!zona) return;
-  const revisar = () => zona.classList.toggle('desborda',
-    zona.scrollHeight - zona.scrollTop - zona.clientHeight > 4);
-  zona.addEventListener('scroll', revisar, { passive: true });
-  revisar();
 }
 
 // ── Acuerdos marcables ──────────────────────────────────────────────────────
@@ -416,8 +401,8 @@ const acuerdosMarcables = (parte) => `
     </label></li>`).join('')}
   </ul>`;
 
-function enlazarAcuerdos() {
-  $app.querySelectorAll('[data-acuerdo]').forEach((c) => c.addEventListener('change', async () => {
+function enlazarAcuerdos(raiz = $app) {
+  raiz.querySelectorAll('[data-acuerdo]').forEach((c) => c.addEventListener('change', async () => {
     const [parteId, i] = c.dataset.acuerdo.split(':');
     const indice = Number(i);
     const { error } = c.checked
@@ -428,98 +413,11 @@ function enlazarAcuerdos() {
   }));
 }
 
-async function pantallaInicio() {
-  try { await Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos()]); }
-  catch (err) { return pantallaError(mensajeDe(err)); }
-  const nombre = primerNombre(estado.paciente.nombre_visible);
-  const ultimo = estado.partes[0];
-  const nuevo = ultimo && !ultimo.visto;
-  const vigenteAcuerdos = estado.partes.find((p) => p.visto) || ultimo;
+// Todo lo del proceso del paciente, de una vez.
+const cargarTodo = () => Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos()]);
 
-  const proxima = estado.proxima ? `
-    <p class="proxima">${icono('calendario')}
-      <span><span class="suave">Próxima sesión</span><strong>${esc(fechaSesion(estado.proxima))}</strong></span></p>` : '';
-
-  let destacado = '';
-  if (nuevo) {
-    destacado = `
-      <section class="tarjeta destacada" aria-labelledby="t-nuevo">
-        <h3 id="t-nuevo">Tu sesión del ${esc(fechaSesion(ultimo.fecha))}</h3>
-        <p>${esc(primerNombre(ultimo.terapeuta) || 'Tu terapeuta')} te dejó el resumen y lo que acordaron.</p>
-        <button class="boton" type="button" data-abrir="${ultimo.id}">
-          ${gpsPendiente(ultimo) ? 'Cuéntame cómo te fue' : 'Ver lo que acordamos'}</button>
-      </section>`;
-  }
-
-  // Por hacer: el GPS pendiente y las tareas, lo más próximo primero.
-  const gpsFila = !nuevo && ultimo && gpsPendiente(ultimo) ? `
-    <p class="pendiente-gps">
-      <span>¿Cómo te fue en tu sesión del ${esc(fechaSesion(ultimo.fecha))}?</span>
-      <button class="enlace" type="button" data-gps="${ultimo.id}">Contar</button>
-    </p>` : '';
-  const pendientes = tareas.pendientes();
-  const porHacer = gpsFila || pendientes.length ? `
-    <section class="por-hacer" aria-labelledby="t-por-hacer">
-      <p class="etiqueta-pequena" id="t-por-hacer">Por hacer</p>
-      ${gpsFila}
-      ${pendientes.length ? `<ul class="lista-sesiones compacta">${pendientes.map(tareas.fila).join('')}</ul>` : ''}
-    </section>` : '';
-
-  const atajos = estado.partes.length || estado.tareas.length ? `
-    <nav class="atajos" aria-label="Ver lo anterior">
-      ${estado.partes.length ? '<button type="button" id="ir-sesiones">Mis sesiones</button>' : ''}
-      ${estado.tareas.length ? '<button type="button" id="ir-tareas">Mis tareas</button>' : ''}
-    </nav>` : '';
-
-  const acuerdos = vigenteAcuerdos && !nuevo && vigenteAcuerdos.acuerdos?.length ? `
-    <section class="semana" aria-labelledby="t-semana">
-      <p class="etiqueta-pequena" id="t-semana">Esta semana acordamos</p>
-      ${acuerdosMarcables(vigenteAcuerdos)}
-      <p class="nota">Márcalos cuando los hagas. Solo tú ves lo que marcas.</p>
-      <p class="nota">De tu sesión del ${esc(fechaSesion(vigenteAcuerdos.fecha))} ·
-        <button class="enlace" type="button" data-abrir="${vigenteAcuerdos.id}">ver la sesión</button></p>
-    </section>` : '';
-
-  const vacio = !ultimo ? `
-    <p class="suave">Después de tu próxima sesión, aquí vas a encontrar lo que conversaron, lo que acordaron y lo que tu terapeuta te pida para la semana.</p>` : '';
-
-  pintar(`
-    ${cabecera('<button class="enlace" id="ir-privacidad" type="button">Mi privacidad</button>')}
-    <main class="inicio">
-      <h1 tabindex="-1" class="saludo">${saludo()}${nombre ? ', ' + esc(nombre) : ''}</h1>
-      <p class="fecha-hoy">${esc(fechaDeHoy())}</p>
-
-      <section class="mitad proceso" aria-label="Tu proceso">
-        ${proxima}${atajos}${destacado}${porHacer}${acuerdos}${vacio}
-        <div data-aviso hidden></div>
-      </section>
-
-      <section class="mitad diario ${chatDisponible ? 'con-fab' : ''}" aria-labelledby="t-diario">
-        <p class="etiqueta-pequena">${icono('candado')}<span id="t-diario">Tu diario · solo tú lo lees</span></p>
-        <p class="invita">¿Qué quieres contar hoy?</p>
-        <button class="boton" id="ir-diario" type="button">Escribir o dictar</button>
-      </section>
-    </main>
-    ${chatDisponible ? `<button class="fab" id="ir-chat" type="button" aria-label="Chatea con Dafne">
-      <img src="anillo.png" alt="" width="40" height="40"><span class="fab-texto">Dafne</span>
-    </button>` : ''}
-    ${barraCrisis}`);
-
-  document.getElementById('ir-privacidad').addEventListener('click', pantallaPrivacidad);
-  document.getElementById('ir-sesiones')?.addEventListener('click', pantallaSesiones);
-  document.getElementById('ir-tareas')?.addEventListener('click', tareas.pantallaLista);
-  tareas.enlazarFilas(pantallaInicio);
-  enlazarAcuerdos();
-  document.getElementById('ir-diario').addEventListener('click', pantallaDiario);
-  document.getElementById('ir-chat')?.addEventListener('click', pantallaChat);
-  marcarDesborde();
-  $app.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => {
-    const p = estado.partes.find((x) => x.id === b.dataset.abrir);
-    gpsPendiente(p) && !p.visto ? pantallaGps(p) : pantallaParte(p);
-  }));
-  $app.querySelectorAll('[data-gps]').forEach((b) => b.addEventListener('click', () => {
-    pantallaGps(estado.partes.find((x) => x.id === b.dataset.gps));
-  }));
+function pantallaInicio() {
+  return chat.volverAlChat().catch((err) => pantallaError(mensajeDe(err)));
 }
 
 // ── Diario ──────────────────────────────────────────────────────────────────
@@ -530,7 +428,6 @@ const diario = crearDiario({
   volverAlInicio: () => pantallaInicio(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
 });
-function pantallaDiario() { diario.abrir(); }
 
 // ── Tareas ──────────────────────────────────────────────────────────────────
 // Viven en tareas.js.
@@ -541,150 +438,42 @@ const tareas = crearTareas({
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
 });
 
+const chat = crearChat({
+  sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
+  gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
+  pantallaSesiones: () => pantallaSesiones(),
+  pantallaPrivacidad: () => pantallaPrivacidad(),
+  pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+});
+
 // ── Pantalla: crisis ────────────────────────────────────────────────────────
 // Primero la ayuda, sin preguntas antes (paciente/DISENO.md, "Crisis"). La
 // alerta sin contenido ya salió al terapeuta antes de llegar aquí; si no hubo
 // alerta (una tarea entregada), `nota` dice qué va a pasar en su lugar. Si el
-// paciente escribió su plan de crisis, se le muestra aquí.
+// paciente escribió su plan de crisis, se le muestra aquí. Con `manual`, la
+// abrió el paciente desde el botón de ayuda: no hubo ninguna alerta.
 
-function pantallaCrisis({ alContinuar, nota } = {}) {
+function pantallaCrisis({ alContinuar, nota, manual = false } = {}) {
   pintar(`
     ${cabecera()}
     <main class="centro">
-      <h1 tabindex="-1">Esto es importante</h1>
-      <p>Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
+      <h1 tabindex="-1">${manual ? 'Ayuda ahora' : 'Esto es importante'}</h1>
+      <p>${manual ? 'Si estás en peligro o en crisis, llama ahora. No tienes que sostenerlo en soledad.'
+        : 'Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.'}</p>
       <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
       <a class="boton" href="tel:911">Llamar al ECU 911</a>
       <p class="suave">Si puedes, busca a alguien de confianza para que te acompañe ahora.</p>
       ${tareas.planDeCrisis()}
-      <p class="aviso aviso-info">${esc(nota || 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.')}</p>
-      <p><button class="enlace" id="crisis-seguir" type="button">Continuar</button></p>
+      ${manual ? '' : `<p class="aviso aviso-info">${esc(nota || 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.')}</p>`}
+      <p><button class="enlace" id="crisis-seguir" type="button">${manual ? 'Volver' : 'Continuar'}</button></p>
     </main>
     ${barraCrisis}`);
   document.getElementById('crisis-seguir').addEventListener('click', () => (alContinuar || pantallaInicio)());
 }
 
-// ── Pantalla: chat con Dafne (en construcción) ─────────────────────────────
-
-function pantallaChat() {
-  pintar(`
-    ${cabecera('<button class="enlace" id="chat-volver" type="button">Volver</button>')}
-    <main class="centro">
-      <h1 tabindex="-1">Chatea con Dafne</h1>
-      <p>Dafne te va a ayudar a tener presente lo que trabajas con tu terapeuta: tus objetivos, tus valores, lo que acordaron.</p>
-      <p class="aviso aviso-info">Estamos terminando de construirla. Muy pronto.</p>
-    </main>
-    ${barraCrisis}`);
-  document.getElementById('chat-volver').addEventListener('click', pantallaInicio);
-}
-
-// ── Pantalla: GPS conversado ────────────────────────────────────────────────
-// Una afirmación por pantalla, con las palabras exactas del cuaderno. Dafne
-// solo pone el marco. Antes de empezar, el paciente sabe que esto SÍ lo lee su
-// terapeuta: es lo contrario de sus conversaciones con Dafne.
-
-function pantallaGps(parte, paso = 0, respuestas = {}) {
-  const terapeuta = primerNombre(parte.terapeuta) || 'tu terapeuta';
-  const total = GPS.afirmaciones.length + GPS.abiertas.length;
-  const volver = `<button class="enlace" id="gps-atras" type="button">${paso === 0 ? 'Ahora no' : 'Atrás'}</button>`;
-
-  if (paso === 0) {
-    pintar(`
-      ${cabecera(volver)}
-      <main class="centro">
-        <h1 tabindex="-1">¿Cómo te fue en tu sesión del ${esc(fechaSesion(parte.fecha))}?</h1>
-        <p>Antes de ver lo que acordaron, cuéntame cómo te fue. Son cuatro frases para marcar y dos preguntas para escribir, si quieres.</p>
-        <p class="aviso aviso-info">${icono('ojo')} Esto sí lo lee ${esc(terapeuta)}. Puedes responder con total sinceridad, también si algo no funcionó: le sirve para acompañarte mejor.</p>
-        <button class="boton" id="gps-empezar" type="button">Empezar</button>
-      </main>
-      ${barraCrisis}`);
-    document.getElementById('gps-empezar').addEventListener('click', () => pantallaGps(parte, 1, respuestas));
-    document.getElementById('gps-atras').addEventListener('click', () => pantallaParte(parte));
-    return;
-  }
-
-  const atras = () => pantallaGps(parte, paso - 1, respuestas);
-
-  if (paso <= GPS.afirmaciones.length) {
-    const item = GPS.afirmaciones[paso - 1];
-    const previo = respuestas[item.clave];
-    const tocado = previo !== undefined;
-    pintar(`
-      ${cabecera(volver)}
-      <main class="centro">
-        ${progreso(paso, total)}
-        <h1 tabindex="-1" class="afirmacion" id="gps-afirmacion">${esc(item.texto)}</h1>
-        <div class="deslizador">
-          <output id="gps-valor" class="valor ${tocado ? '' : 'pendiente'}" for="gps-rango">${tocado ? previo : 'Desliza o toca la línea'}</output>
-          <input type="range" id="gps-rango" min="0" max="100" step="1" value="${tocado ? previo : 50}"
-                 class="${tocado ? '' : 'sin-tocar'}" aria-labelledby="gps-afirmacion"
-                 aria-valuetext="${tocado ? previo + ' de 100' : 'sin responder'}">
-          <div class="marcas" aria-hidden="true">${GPS.marcas.map((m) => `<span>${m}</span>`).join('')}</div>
-          <div class="extremos" aria-hidden="true"><span>${GPS.extremos[0]}</span><span>${GPS.extremos[1]}</span></div>
-        </div>
-        <button class="boton" id="gps-siguiente" type="button" ${tocado ? '' : 'disabled'}>Siguiente</button>
-      </main>
-      ${barraCrisis}`);
-    document.getElementById('gps-atras').addEventListener('click', atras);
-    const rango = document.getElementById('gps-rango');
-    const valor = document.getElementById('gps-valor');
-    const siguiente = document.getElementById('gps-siguiente');
-    // El deslizador arranca sin valor visible: si arrancara marcado en 50, mucha
-    // gente pasaría sin moverlo y la medida registraría una respuesta que nadie
-    // dio. Cuenta como respuesta solo cuando el paciente lo toca.
-    const marcar = () => {
-      respuestas[item.clave] = Number(rango.value);
-      rango.classList.remove('sin-tocar');
-      rango.setAttribute('aria-valuetext', `${rango.value} de 100`);
-      valor.textContent = rango.value;
-      valor.classList.remove('pendiente');
-      siguiente.disabled = false;
-    };
-    ['input', 'change', 'pointerup', 'keyup'].forEach((ev) => rango.addEventListener(ev, marcar));
-    siguiente.addEventListener('click', () => pantallaGps(parte, paso + 1, respuestas));
-    return;
-  }
-
-  const k = paso - GPS.afirmaciones.length - 1;
-  const abierta = GPS.abiertas[k];
-  const ultima = k === GPS.abiertas.length - 1;
-  pintar(`
-    ${cabecera(volver)}
-    <main class="centro">
-      ${progreso(paso, total)}
-      <form id="f-abierta" novalidate>
-        <label for="abierta" class="afirmacion">${esc(abierta.texto)}</label>
-        <textarea id="abierta" rows="4" maxlength="1000">${esc(respuestas[abierta.clave] || '')}</textarea>
-        <p class="nota">Puedes dictarlo con el micrófono del teclado. También puedes dejarlo en blanco.</p>
-        <div data-aviso hidden></div>
-        <button class="boton" type="submit">${ultima ? 'Enviar' : 'Siguiente'}</button>
-      </form>
-    </main>
-    ${barraCrisis}`, '#abierta');
-  document.getElementById('gps-atras').addEventListener('click', () => {
-    respuestas[abierta.clave] = document.getElementById('abierta').value;
-    atras();
-  });
-  document.getElementById('f-abierta').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    respuestas[abierta.clave] = document.getElementById('abierta').value;
-    if (!ultima) return pantallaGps(parte, paso + 1, respuestas);
-    const boton = e.submitter; ocupado(boton, true); aviso('');
-    const { error } = await sb.rpc('responder_gps', {
-      p_parte: parte.id,
-      p_escuchado: respuestas.escuchado, p_importante: respuestas.importante,
-      p_relacion: respuestas.relacion, p_avance: respuestas.avance,
-      p_llevo: respuestas.llevo?.trim() || null, p_semana: respuestas.semana?.trim() || null,
-    });
-    if (error) { ocupado(boton, false); return aviso(mensajeDe(error)); }
-    await cargarPartes();
-    pantallaParte(estado.partes.find((p) => p.id === parte.id) || parte, true);
-  });
-}
-
 // ── Pantalla: el parte ──────────────────────────────────────────────────────
 
-async function pantallaParte(parte, recienGps = false, volver = pantallaInicio) {
+async function pantallaParte(parte, volver = pantallaInicio) {
   const terapeuta = primerNombre(parte.terapeuta) || 'tu terapeuta';
   const suyas = estado.tareas.filter((t) => t.parte_id === parte.id);
   const gps = parte.gps ? `
@@ -704,7 +493,6 @@ async function pantallaParte(parte, recienGps = false, volver = pantallaInicio) 
   pintar(`
     ${cabecera('<button class="enlace" id="parte-volver" type="button">Volver</button>')}
     <main>
-      ${recienGps ? `<p class="aviso aviso-info">Gracias. Esto le va a llegar a ${esc(terapeuta)}. Ahora, lo que acordaron:</p>` : ''}
       <h1 tabindex="-1">Sesión ${esc(parte.numero)}</h1>
       <p class="suave">${esc(fechaSesion(parte.fecha))} · con ${esc(parte.terapeuta || 'tu terapeuta')}</p>
       ${parte.acuerdos?.length ? `
@@ -728,9 +516,9 @@ async function pantallaParte(parte, recienGps = false, volver = pantallaInicio) 
     ${barraCrisis}`);
 
   document.getElementById('parte-volver').addEventListener('click', volver);
-  document.getElementById('parte-gps')?.addEventListener('click', () => pantallaGps(parte));
+  document.getElementById('parte-gps')?.addEventListener('click', () => chat.contarGps(parte));
   enlazarAcuerdos();
-  tareas.enlazarFilas(() => pantallaParte(parte, false, volver));
+  tareas.enlazarFilas(() => pantallaParte(parte, volver));
   if (!parte.visto) {
     const { error } = await sb.rpc('marcar_parte_visto', { p_parte: parte.id });
     if (!error) parte.visto = true;
@@ -759,7 +547,7 @@ function pantallaSesiones() {
     ${barraCrisis}`);
   document.getElementById('ses-volver').addEventListener('click', pantallaInicio);
   $app.querySelectorAll('[data-parte]').forEach((b) => b.addEventListener('click', () => {
-    pantallaParte(estado.partes.find((p) => p.id === b.dataset.parte), false, pantallaSesiones);
+    pantallaParte(estado.partes.find((p) => p.id === b.dataset.parte), pantallaSesiones);
   }));
 }
 

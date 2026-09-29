@@ -250,5 +250,5 @@ export function crearTareas(ctx) {
       <h2>Tu plan de crisis</h2>${bloques}</section>` : '';
   }
 
-  return { cargar, pendientes, fila, enlazarFilas, abrir, pantallaLista, planDeCrisis };
+  return { cargar, pendientes, cuando, fila, enlazarFilas, abrir, pantallaLista, planDeCrisis };
 }

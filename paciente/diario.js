@@ -40,25 +40,34 @@ export function crearDiario(ctx) {
 
   // ── Abrir: desbloquear o crear el código ──────────────────────────────────
 
+  // Deja la clave lista para escribir, sin pintar nada (lo usa también la
+  // conversación con Dafne). Devuelve 'lista', o 'recuperar' si en este
+  // teléfono falta el código. Si el paciente no tiene diario, lo crea.
+  let verificador = null;
+  async function prepararClave() {
+    if (clave) return 'lista';
+    const { data: ver, error } = await sb.from('diario_claves').select('verificador, iv').maybeSingle();
+    if (error) throw error;
+    if (!ver) { await crearClaveNueva(); return 'lista'; }
+    verificador = ver;
+    const guardado = almacen.getItem(CLAVE_CODIGO);
+    if (!guardado) return 'recuperar';
+    const k = await claveDesdeCodigo(guardado);
+    // Si el código guardado ya no abre el diario (lo reiniciaron desde otro
+    // teléfono), se descarta y se pide el nuevo.
+    if (!(await codigoCorrecto(k, { cifrado: ver.verificador, iv: ver.iv }))) {
+      almacen.removeItem(CLAVE_CODIGO);
+      return 'recuperar';
+    }
+    clave = k;
+    await cargarEntradas();
+    return 'lista';
+  }
+
   async function abrir() {
     pintar(`${cabecera()}<main class="centro"><p class="suave" role="status">Abriendo tu diario…</p></main>${barraCrisis}`);
     try {
-      const { data: ver, error } = await sb.from('diario_claves').select('verificador, iv').maybeSingle();
-      if (error) throw error;
-      if (!ver) return crearDiarioNuevo();
-      if (!clave) {
-        const guardado = almacen.getItem(CLAVE_CODIGO);
-        if (!guardado) return pantallaRecuperar(ver);
-        const k = await claveDesdeCodigo(guardado);
-        // Si el código guardado ya no abre el diario (lo reiniciaron desde otro
-        // teléfono), se descarta y se pide el nuevo.
-        if (!(await codigoCorrecto(k, { cifrado: ver.verificador, iv: ver.iv }))) {
-          almacen.removeItem(CLAVE_CODIGO);
-          return pantallaRecuperar(ver);
-        }
-        clave = k;
-      }
-      await cargarEntradas();
+      if ((await prepararClave()) === 'recuperar') return pantallaRecuperar(verificador);
       pantallaLista();
     } catch (err) {
       pintar(`${cabecera(volver())}<main class="centro"><h1 tabindex="-1">No pudimos abrir tu diario</h1>
@@ -75,7 +84,7 @@ export function crearDiario(ctx) {
   // escribir, a veces en un mal momento (QA del 25 sep). El código de
   // recuperación se genera y queda en este teléfono; se le pide guardarlo
   // después de su primera entrada, y el diario se lo recuerda hasta que lo haga.
-  async function crearDiarioNuevo() {
+  async function crearClaveNueva() {
     const codigo = generarCodigo();
     const k = await claveDesdeCodigo(codigo);
     const v = await crearVerificador(k);
@@ -85,7 +94,6 @@ export function crearDiario(ctx) {
     almacen.setItem(CLAVE_CODIGO, codigo);
     almacen.removeItem(CLAVE_CONFIRMADO);
     clave = k; entradas = [];
-    pantallaLista();
   }
 
   const codigoConfirmado = () => almacen.getItem(CLAVE_CONFIRMADO) === '1';
@@ -115,7 +123,8 @@ export function crearDiario(ctx) {
     });
   }
 
-  function pantallaCodigo() {
+  function pantallaCodigo(destino = pantallaLista) {
+    if (typeof destino !== 'function') destino = pantallaLista;   // si llega un evento de clic
     const codigo = almacen.getItem(CLAVE_CODIGO);
     pintar(`
       ${cabecera(volver())}
@@ -126,8 +135,8 @@ export function crearDiario(ctx) {
         ${codigo ? `<button class="boton" id="listo" type="button">${codigoConfirmado() ? 'Volver' : 'Listo'}</button>` : ''}
       </main>
       ${barraCrisis}`);
-    enlazarVolver(pantallaLista);
-    if (codigo) enlazarCodigo(codigo, pantallaLista);
+    enlazarVolver(destino);
+    if (codigo) enlazarCodigo(codigo, destino);
   }
 
   function pantallaRecuperar(ver) {
@@ -175,7 +184,7 @@ export function crearDiario(ctx) {
       almacen.removeItem(CLAVE_CODIGO);
       almacen.removeItem(CLAVE_BORRADOR);
       clave = null; entradas = [];
-      try { await crearDiarioNuevo(); } catch (err) { aviso(mensajeDe(err)); }
+      try { await crearClaveNueva(); pantallaLista(); } catch (err) { aviso(mensajeDe(err)); }
     });
   }
 
@@ -378,22 +387,30 @@ export function crearDiario(ctx) {
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
+  // Cifra y guarda una entrada. Sin pantallas: lo usan este módulo y la
+  // conversación con Dafne. Lanza si no se pudo (el borrador sigue a salvo).
+  async function insertarEntrada(tipo, r, inicio) {
+    const entrada = { version: 1, tipo, respuestas: r, escrito_en: new Date().toISOString() };
+    const { cifrado, iv } = await cifrar(clave, entrada);
+    const { data, error } = await sb.from('diario_entradas')
+      .insert({ paciente_id: estado.paciente.id, tipo, cifrado, iv })
+      .select('id, tipo, creado_en').single();
+    if (error) throw error;
+    entradas.unshift({ ...data, contenido: entrada });
+    descartarBorrador();
+    // Estadística de uso: lo único del diario que ve el terapeuta.
+    const minutos = Math.max(1, Math.round((Date.now() - inicio) / 60000));
+    sb.rpc('sumar_uso', { p_modulo: 'diario', p_eventos: 1, p_minutos: minutos });
+    return entrada;
+  }
+
   // Devuelve false si no se pudo guardar (el borrador sigue a salvo).
   async function guardar(p, r, inicio, boton) {
     ocupado(boton, true); aviso('');
-    const entrada = { version: 1, tipo: p.clave, respuestas: r, escrito_en: new Date().toISOString() };
+    let entrada;
     try {
-      const { cifrado, iv } = await cifrar(clave, entrada);
-      const { data, error } = await sb.from('diario_entradas')
-        .insert({ paciente_id: estado.paciente.id, tipo: p.clave, cifrado, iv })
-        .select('id, tipo, creado_en').single();
-      if (error) throw error;
-      entradas.unshift({ ...data, contenido: entrada });
-      descartarBorrador();
+      entrada = await insertarEntrada(p.clave, r, inicio);
       anotarPantalla = null;
-      // Estadística de uso: lo único del diario que ve el terapeuta.
-      const minutos = Math.max(1, Math.round((Date.now() - inicio) / 60000));
-      sb.rpc('sumar_uso', { p_modulo: 'diario', p_eventos: 1, p_minutos: minutos });
     } catch (err) {
       ocupado(boton, false);
       aviso(mensajeDe(err) + ' Lo que escribiste quedó guardado en este teléfono.');
@@ -521,5 +538,10 @@ export function crearDiario(ctx) {
     }));
   }
 
-  return { abrir, exportar };
+  return {
+    abrir, exportar, pantallaCodigo,
+    // Para la conversación con Dafne:
+    prepararClave, insertarEntrada, leerBorrador, guardarBorrador, descartarBorrador,
+    codigoPendiente: () => !codigoConfirmado() && !!almacen.getItem(CLAVE_CODIGO) && entradas.length > 0,
+  };
 }

@@ -253,5 +253,24 @@ export function crearFormulario({ esc }) {
     return cuerpo ? `<h3>${esc(paso.pregunta)}</h3>${cuerpo}` : '';
   }
 
-  return { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, bloqueLectura };
+  // La respuesta en una línea, como la diría el paciente (burbuja del chat).
+  function resumenCorto(paso, v) {
+    if (v == null || v === '') return '';
+    switch (paso.tipo) {
+      case 'texto': return String(v).trim();
+      case 'emocion': {
+        const partes = [...(v.palabras || []), v.propia].filter(Boolean);
+        const q = CUADRANTES.find((x) => x.clave === v.cuadrante);
+        return [partes.join(', ') || q?.titulo || '', v.intensidad != null ? `intensidad ${v.intensidad}` : '',
+          v.cuerpo ? `en el cuerpo: ${v.cuerpo}` : ''].filter(Boolean).join(' · ');
+      }
+      case 'marcas': return [...(v.opciones || []), v.otro].filter(Boolean).join(', ');
+      case 'eleccion': return String(v);
+      case 'escala': return `${v} de ${paso.max}`;
+      case 'filas': return v.length === 1 ? '1 registro' : `${v.length} registros`;
+      default: return '';
+    }
+  }
+
+  return { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, bloqueLectura, resumenCorto };
 }
