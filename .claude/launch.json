@@ -20,6 +20,16 @@
         "/private/tmp/claude-501/-Users-davidlandazuri-Library-CloudStorage-GoogleDrive-davidlandazuri-gmail-com-Mi-unidad-Psicoterapia-EJE-HUMANO-Software-Dafne/7b138fc1-b685-4cb6-b296-97b34f4d1ed9/scratchpad/sitio"
       ],
       "port": 8778
+    },
+    {
+      "name": "paciente-prueba",
+      "runtimeExecutable": "/bin/sh",
+      "runtimeArgs": [
+        "-c",
+        "cd \"$0\" && exec python3 -m http.server 8779 --bind 127.0.0.1",
+        "/private/tmp/claude-501/-Users-davidlandazuri-Library-CloudStorage-GoogleDrive-davidlandazuri-gmail-com-Mi-unidad-Psicoterapia-EJE-HUMANO-Software-Dafne/7b138fc1-b685-4cb6-b296-97b34f4d1ed9/scratchpad/sitio"
+      ],
+      "port": 8779
     }
   ]
 }
