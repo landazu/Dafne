@@ -15,8 +15,9 @@ window.DAFNE_CONFIG = {
   entorno: 'pruebas',                                   // 'pruebas' | 'produccion'
   supabaseUrl: 'https://bljubzuciobpxcduyrip.supabase.co',
   supabaseKey: 'sb_publishable_f8gRHRfp6BYi6Am2fmBakg_3q33ni_k',
-  // Minutos sin tocar la pantalla antes de cerrar la sesión.
-  inactividadMin: 30,
+  // Minutos sin usar Dafne antes de pedir contraseña y código otra vez (aunque se
+  // cierre el navegador). Decisión de David: al menos dos horas.
+  inactividadMin: 120,
   // Segundos entre el último cambio y el guardado automático.
   autoguardadoSeg: 5,
 };

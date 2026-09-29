@@ -108,10 +108,11 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
 
 - **Acceso**: correo + contraseña + TOTP. `mi_perfil()` decide si la cuenta es de
   terapeuta *antes* de pedir el segundo factor; una cuenta de paciente o inactiva
-  se cierra sin inscribirla. Recuperar contraseña por enlace. La sesión vive en
-  `sessionStorage` (al cerrar la pestaña hay que entrar de nuevo) y se cierra a
-  los 30 min sin actividad; si un guardado pendiente no llegó, la pantalla queda
-  tapada pero el caso sigue en memoria y se guarda al volver a entrar.
+  se cierra sin inscribirla. Recuperar contraseña por enlace. La sesión persiste
+  en el navegador (decisión de David, 28 sep) y se cierra tras **2 horas sin usar
+  Dafne**, aunque se cierre y reabra el navegador (`inactividadMin` en
+  `dafne-config.js`). Si un guardado pendiente no llegó, la pantalla queda tapada
+  pero el caso sigue en memoria y se guarda al volver a entrar.
 - **Casos**: *Mis pacientes* (solo los propios), paciente nuevo = `crear_paciente`
   + `importar_caso` en blanco, autoguardado a los 5 s, un guardado a la vez,
   reintento con espera creciente si no hay red, conflicto (`P0409`) → diálogo que
@@ -129,6 +130,42 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
   (etapa 5), sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con
   sesión (etapa 7), y una prueba real de primer ingreso con cuenta de David.
+
+## Mapa para después (decisiones de David, 28 sep 2026)
+
+- **Segundo factor exigido por la base (`aal2`)**. Hoy solo lo exige la pantalla
+  de Dafne. Migración coordinada con la sesión del paciente: las pruebas 07, 12 y
+  14 usan claims sin `aal`; hay que añadirlo y comprobar que el paciente no se ve
+  afectado (la exigencia es solo para terapeutas). Antes de producción.
+- **Seudónimo hacia la IA**. A la IA solo debe viajar el código del paciente
+  (`pacientes.seudonimo`); la relación código ↔ nombre real ya vive en la base
+  (`pacientes.nombre_visible`, solo el terapeuta la ve). Falta: (1) sustituir
+  `patient.name` por el seudónimo en lo que sale al proxy; (2) enmascarar en el
+  texto de las notas el nombre del paciente y los nombres que el terapeuta
+  registre para el caso (familia, pareja, escuela, lugar de trabajo), y
+  devolverlos al mostrar la respuesta; (3) el proxy rechaza un envío que aún
+  contenga el nombre real. Límite honesto: un nombre no registrado o una
+  descripción identificadora pueden escapar; por eso la lista de nombres del
+  caso y una vista previa "esto es lo que sale" antes de enviar.
+- **Más pruebas psicométricas** (además de PHQ-9 y GAD-7): catálogo de
+  instrumentos con sus ítems, puntaje y punto de corte; el paciente los responde
+  en su app y Dafne los grafica en solo lectura. Hoy PHQ-9/GAD-7 pueden
+  escribirse como "medidas breves" de la sesión (las edita el terapeuta): al
+  existir el catálogo se retira esa vía para que cada dato tenga un solo escritor.
+  Candidatos con uso libre: PHQ-9, GAD-7, PCL-5, AAQ-II, ISI, CORE-10, DASS-21,
+  PSS-10; revisar licencia de cada uno antes (p. ej. OQ-45 es de pago).
+- **Proteger el parte firmado**. Eliminar una sesión en Dafne borra en cascada su
+  parte ya firmado (`partes_sesion.sesion_id … on delete cascade`), aunque el
+  paciente ya lo recibió. Solución prevista: que Dafne sepa qué sesiones tienen
+  parte firmado y no deje eliminarlas (ofrecer "anular"), y que la base también
+  lo impida.
+- **Camino a producción** (nada sube sin que David lo decida): 1) `aal2` en la
+  base; 2) SMTP propio y plantillas; 3) rotar claves (F0.5) y activar la
+  protección de contraseñas filtradas; 4) dispositivo de respaldo de TOTP para
+  cada terapeuta; 5) seudónimo hacia la IA; 6) ensayo en `Dafne` con un paciente
+  ficticio y solo la cuenta de David, sin borrar nada de pruebas; 7) subir los
+  casos reales de a uno, con la verificación de recuento, empezando por el de
+  menor riesgo. Hasta entonces se sigue en `dafne-pruebas`.
 
 ## Contrato con la app del paciente
 

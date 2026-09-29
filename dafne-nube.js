@@ -13,8 +13,11 @@
 //   · Cada dato tiene un solo escritor. Dafne NUNCA escribe RUMBO, MAPA ni GPS:
 //     los responde el paciente. `guardar_caso` tampoco los toca.
 //   · Un guardado nunca pisa en silencio: si la versión cambió, se avisa.
-//   · La sesión de acceso vive en sessionStorage: al cerrar la pestaña se pide
-//     iniciar sesión otra vez.
+//   · La sesión de acceso persiste en el navegador (localStorage) para no pedir
+//     la contraseña y el código cada vez que se abre Dafne. Lo que caduca es la
+//     INACTIVIDAD: pasado el plazo sin usar Dafne, hay que entrar otra vez. Lo
+//     único que queda en el disco es el token de acceso y el id del último caso
+//     abierto; ningún dato clínico.
 //
 // Depende de: vendor/supabase-js (global `supabase`), dafne-config.js y de
 // funciones globales de index.html (`state`, `buildCaseJSON`,
@@ -25,10 +28,11 @@
   'use strict';
 
   var CFG = window.DAFNE_CONFIG || {};
-  var INACTIVIDAD_MS = (CFG.inactividadMin || 30) * 60 * 1000;
+  var INACTIVIDAD_MS = (CFG.inactividadMin || 120) * 60 * 1000;
   var AUTOGUARDADO_MS = (CFG.autoguardadoSeg || 5) * 1000;
   var REINTENTOS_MS = [5000, 15000, 30000, 60000];
-  var CLAVE_ULTIMO = 'dafne_ultimo_caso';   // sessionStorage: solo ids opacos, sin datos clínicos
+  var CLAVE_ULTIMO = 'dafne_ultimo_caso';   // localStorage: solo ids opacos, sin datos clínicos
+  var CLAVE_ACTIVIDAD = 'dafne_ultima_actividad';   // localStorage: marca de tiempo del último uso
 
   var S = {
     sb: null,
@@ -94,10 +98,10 @@
     if (S.sb) return S.sb;
     if (typeof supabase === 'undefined' || !supabase.createClient) throw new Error('No se cargó la librería de Supabase.');
     var almacen;
-    try { almacen = window.sessionStorage; almacen.getItem('x'); } catch (e) { almacen = undefined; }
+    try { almacen = window.localStorage; almacen.getItem('x'); } catch (e) { almacen = undefined; }
     S.sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
       auth: {
-        storage: almacen,           // se pierde al cerrar la pestaña, a propósito
+        storage: almacen,           // persiste entre cierres; la inactividad la corta (ver revisarInactividad)
         persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
         storageKey: 'dafne-auth',
       },
@@ -367,7 +371,7 @@
     if (typeof updateWelcomeLsCount === 'function') updateWelcomeLsCount();
     // Si se recargó la página con un caso abierto, se reabre.
     var u = null;
-    try { u = JSON.parse(sessionStorage.getItem(CLAVE_ULTIMO) || 'null'); } catch (e) {}
+    try { u = JSON.parse(localStorage.getItem(CLAVE_ULTIMO) || 'null'); } catch (e) {}
     if (u && u.casoId) {
       // La bienvenida solo se oculta si el caso realmente abre (lo hace abrirCaso).
       await abrirCaso(u.casoId, u.pacienteId, u.nombre, { silencioso: true, sinConfirmar: true });
@@ -405,21 +409,35 @@
     clearInterval(S.vigilante);
     S.activa = false;      // el SIGNED_OUT que sigue no debe abrir la pantalla de "sesión vencida"
     state.dirty = false;   // para que beforeunload no proteste: ya se decidió
-    try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
+    try { localStorage.removeItem(CLAVE_ULTIMO); localStorage.removeItem(CLAVE_ACTIVIDAD); } catch (e) {}
     try { await cliente().auth.signOut(); } catch (e) {}
     location.reload();     // vacía la memoria: el caso no queda en la pestaña
   }
 
   // ── Inactividad ──────────────────────────────────────────────────────────
 
+  // La marca de actividad se comparte entre pestañas y sobrevive al cierre del
+  // navegador: así, "dos horas sin usar Dafne" cuenta aunque se cierre y se reabra.
+  function leerActividad() {
+    try { return Number(localStorage.getItem(CLAVE_ACTIVIDAD)) || 0; } catch (e) { return 0; }
+  }
+  function anotarActividad(forzar) {
+    var ahora = Date.now();
+    S.ultimaActividad = ahora;
+    if (forzar || ahora - (anotarActividad.ultima || 0) > 30000) {
+      anotarActividad.ultima = ahora;
+      try { localStorage.setItem(CLAVE_ACTIVIDAD, String(ahora)); } catch (e) {}
+    }
+  }
+
   function iniciarVigilante() {
-    S.ultimaActividad = Date.now();
+    anotarActividad(true);
     clearInterval(S.vigilante);
     S.vigilante = setInterval(revisarInactividad, 20000);
     if (!iniciarVigilante.enlazado) {
       iniciarVigilante.enlazado = true;
       ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(function (ev) {
-        document.addEventListener(ev, function () { if (S.activa === true) S.ultimaActividad = Date.now(); }, { passive: true, capture: true });
+        document.addEventListener(ev, function () { if (S.activa === true) anotarActividad(false); }, { passive: true, capture: true });
       });
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') revisarInactividad();
@@ -432,7 +450,8 @@
 
   async function revisarInactividad() {
     if (S.activa !== true) return;
-    if (Date.now() - S.ultimaActividad < INACTIVIDAD_MS) return;
+    // Cuenta el uso en cualquier pestaña de Dafne, no solo en esta.
+    if (Date.now() - Math.max(S.ultimaActividad, leerActividad()) < INACTIVIDAD_MS) return;
     // Primero se intenta guardar; solo se vacía la pantalla si quedó a salvo.
     var ok = true;
     if (S.caso && state.dirty) ok = await guardar({ manual: true });
@@ -604,7 +623,7 @@
       clearTimeout(S.timer);
       state.dirty = false;
       fijarEstado('guardado');
-      try { sessionStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ casoId: casoId, pacienteId: pacienteId, nombre: nombre })); } catch (e) {}
+      try { localStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ casoId: casoId, pacienteId: pacienteId, nombre: nombre })); } catch (e) {}
       if (typeof updatePatientQuick === 'function') updatePatientQuick();
       ocultarPanel();
       var ws = $('welcome-screen'); if (ws) ws.style.display = 'none';
@@ -613,7 +632,7 @@
     } catch (e) {
       if (esSesion(e)) { sesionPerdida('Tu sesión venció.'); return false; }
       var msg = 'No se pudo abrir el caso: ' + traducirError(e);
-      if (op.silencioso) { try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (x) {} aviso(msg); } else alert(msg);
+      if (op.silencioso) { try { localStorage.removeItem(CLAVE_ULTIMO); } catch (x) {} aviso(msg); } else alert(msg);
       return false;
     }
   }
@@ -969,7 +988,16 @@
     // Si llegó por el enlace de recuperación, onAuthStateChange muestra el formulario.
     var ses = await S.sb.auth.getSession();
     if (S.recuperando) return;
-    if (ses.data.session) await continuar(); else pantalla('ingreso');
+    if (ses.data.session) {
+      // Sesión que quedó guardada de otro día: si pasó el plazo sin uso, se cierra.
+      var ultima = leerActividad();
+      if (ultima && Date.now() - ultima > INACTIVIDAD_MS) {
+        try { localStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
+        await S.sb.auth.signOut();
+        return pantalla('ingreso', { nota: 'Por seguridad cerré tu sesión después de un rato sin usar Dafne.' });
+      }
+      await continuar();
+    } else pantalla('ingreso');
   }
 
   window.Nube = {
@@ -987,7 +1015,7 @@
     // El caso en pantalla deja de estar ligado a la base (p. ej. se abrió un archivo).
     desvincular: function () {
       clearTimeout(S.timer); S.caso = null; S.ediciones = 0; S.reintento = 0;
-      try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
+      try { localStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
       fijarEstado('ninguno');
     },
     descargarCopia: descargarCopia,
