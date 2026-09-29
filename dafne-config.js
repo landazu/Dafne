@@ -1,0 +1,22 @@
+// ════════════════════════════════════════════════════════════════════════════
+// Configuración de la conexión de Dafne con Supabase
+// ════════════════════════════════════════════════════════════════════════════
+//
+// La clave "publishable" está hecha para viajar en el navegador: por sí sola no
+// abre nada. Lo que protege los datos es el inicio de sesión y las políticas RLS
+// de la base. NUNCA pongas aquí la clave `service_role` ni la `secret`.
+//
+// Este archivo apunta al proyecto de PRUEBAS (`dafne-pruebas`). Para producción
+// se cambia URL y clave por las del proyecto `Dafne`, y `entorno` a 'produccion'.
+// Ese cambio lo hace David a mano, después de aprobar lo probado en pruebas.
+// ════════════════════════════════════════════════════════════════════════════
+
+window.DAFNE_CONFIG = {
+  entorno: 'pruebas',                                   // 'pruebas' | 'produccion'
+  supabaseUrl: 'https://bljubzuciobpxcduyrip.supabase.co',
+  supabaseKey: 'sb_publishable_f8gRHRfp6BYi6Am2fmBakg_3q33ni_k',
+  // Minutos sin tocar la pantalla antes de cerrar la sesión.
+  inactividadMin: 30,
+  // Segundos entre el último cambio y el guardado automático.
+  autoguardadoSeg: 5,
+};

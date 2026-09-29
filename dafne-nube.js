@@ -1,0 +1,1002 @@
+// ════════════════════════════════════════════════════════════════════════════
+// Dafne · conexión con la base (Supabase)
+// ════════════════════════════════════════════════════════════════════════════
+//
+// Etapas 2 y 3 de PLAN_DAFNE_SUPABASE.md:
+//   · inicio de sesión: correo + contraseña + código TOTP (sin enlace mágico),
+//     solo cuentas de terapeuta, cierre por inactividad;
+//   · el caso vive en la base: "Mis pacientes", autoguardado, conflicto de
+//     versión, indicador de estado;
+//   · nada clínico en el disco del equipo: el caso está solo en memoria.
+//
+// Reglas que este archivo respeta (ver el plan):
+//   · Cada dato tiene un solo escritor. Dafne NUNCA escribe RUMBO, MAPA ni GPS:
+//     los responde el paciente. `guardar_caso` tampoco los toca.
+//   · Un guardado nunca pisa en silencio: si la versión cambió, se avisa.
+//   · La sesión de acceso vive en sessionStorage: al cerrar la pestaña se pide
+//     iniciar sesión otra vez.
+//
+// Depende de: vendor/supabase-js (global `supabase`), dafne-config.js y de
+// funciones globales de index.html (`state`, `buildCaseJSON`,
+// `loadCaseFromJSON`, `newCase`, `toast`, `updatePatientQuick`, `renderAll`…).
+// ════════════════════════════════════════════════════════════════════════════
+
+(function () {
+  'use strict';
+
+  var CFG = window.DAFNE_CONFIG || {};
+  var INACTIVIDAD_MS = (CFG.inactividadMin || 30) * 60 * 1000;
+  var AUTOGUARDADO_MS = (CFG.autoguardadoSeg || 5) * 1000;
+  var REINTENTOS_MS = [5000, 15000, 30000, 60000];
+  var CLAVE_ULTIMO = 'dafne_ultimo_caso';   // sessionStorage: solo ids opacos, sin datos clínicos
+
+  var S = {
+    sb: null,
+    perfil: null,          // fila de mi_perfil()
+    activa: false,         // sesión completa (aal2) y app desbloqueada
+    recuperando: false,    // llegó por el enlace de "olvidé mi contraseña"
+    caso: null,            // { id, pacienteId, version, nombre } — el caso abierto en la base
+    estado: 'ninguno',     // ninguno | guardado | pendiente | guardando | sinred | error | conflicto
+    detalle: '',
+    ultimoGuardado: null,
+    ediciones: 0,          // contador de cambios: detecta cambios ocurridos durante un guardado
+    guardando: false,
+    timer: null,
+    reintento: 0,
+    ultimaActividad: Date.now(),
+    vigilante: null,
+    prefs: { config: {}, biblioteca: null, cargadas: false },
+    prefsTimer: null,
+  };
+
+  // ── Utilidades ────────────────────────────────────────────────────────────
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function aviso(m) { if (typeof toast === 'function') toast(m); }
+
+  function traducirError(e) {
+    var m = (e && (e.message || e.error_description)) || String(e || '');
+    var code = e && (e.code || e.error_code);
+    if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+    if (/email not confirmed/i.test(m)) return 'Esta cuenta aún no confirmó su correo.';
+    if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || /rate limit|too many/i.test(m) || (e && e.status === 429))
+      return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+    if (/invalid.*(totp|code)|code.*(invalid|expired)|mfa.*verif/i.test(m) || code === 'mfa_verification_failed')
+      return 'Código incorrecto o vencido. Escribe el que muestra tu app ahora.';
+    if (/same password|different from the old/i.test(m)) return 'La contraseña nueva debe ser distinta de la anterior.';
+    if (/password.*(weak|short|least|known|pwned|compromis)|weak_password/i.test(m) || code === 'weak_password')
+      return 'Esa contraseña no es aceptable: usa al menos 10 caracteres y que no sea una contraseña conocida.';
+    if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'Sin conexión con el servidor.';
+    return m || 'Ocurrió un error inesperado.';
+  }
+  function esRed(e) {
+    if (!e) return false;
+    if (e.status === 0 || e.status === 502 || e.status === 503 || e.status === 504) return true;
+    // Un error con código (Postgres/PostgREST: 57014 statement timeout, 42501…) llegó
+    // del servidor: la red funcionó, y decir "sin conexión" despistaría.
+    if (e.code) return false;
+    var m = e.message || '';
+    return e.name === 'TypeError' || /failed to fetch|networkerror|load failed|network request failed|aborted/i.test(m);
+  }
+  function esSesion(e) {
+    var m = (e && e.message) || '';
+    return (e && (e.status === 401 || e.code === 'PGRST301' || e.code === 'PGRST303')) || /jwt|not authenticated|refresh token/i.test(m);
+  }
+
+  // ── Cliente ───────────────────────────────────────────────────────────────
+
+  function cliente() {
+    if (S.sb) return S.sb;
+    if (typeof supabase === 'undefined' || !supabase.createClient) throw new Error('No se cargó la librería de Supabase.');
+    var almacen;
+    try { almacen = window.sessionStorage; almacen.getItem('x'); } catch (e) { almacen = undefined; }
+    S.sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
+      auth: {
+        storage: almacen,           // se pierde al cerrar la pestaña, a propósito
+        persistSession: true, autoRefreshToken: true, detectSessionInUrl: true,
+        storageKey: 'dafne-auth',
+      },
+    });
+    S.sb.auth.onAuthStateChange(function (evento) {
+      // Sin `await` de llamadas a supabase dentro del callback (bloquea el cliente).
+      setTimeout(function () {
+        if (evento === 'PASSWORD_RECOVERY') { S.recuperando = true; pantalla('nueva-clave'); }
+        else if (evento === 'SIGNED_OUT' && S.activa === true) { sesionPerdida('Tu sesión venció.'); }
+      }, 0);
+    });
+    return S.sb;
+  }
+
+  // ── Superposición de acceso ──────────────────────────────────────────────
+
+  function raiz() {
+    var el = $('nube-login');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'nube-login';
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Acceso a Dafne');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function mostrarAcceso() { raiz().classList.add('visible'); }
+  function ocultarAcceso() { raiz().classList.remove('visible'); raiz().innerHTML = ''; }
+
+  function mensaje(tipo, texto) {
+    var m = $('nube-msg');
+    if (!m) return;
+    m.className = 'nube-msg' + (texto ? ' ' + tipo : '');
+    m.textContent = texto || '';
+  }
+  function ocupado(btn, si, textoBusy) {
+    if (!btn) return;
+    if (si) { btn.dataset.txt = btn.textContent; btn.textContent = textoBusy || 'Un momento…'; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.txt || btn.textContent; btn.disabled = false; }
+  }
+
+  function tarjeta(titulo, sub, cuerpo) {
+    var entorno = CFG.entorno === 'produccion' ? '' : '<div class="nube-entorno">Entorno de ' + esc(CFG.entorno || 'pruebas') + '</div>';
+    return '<div class="nube-card">' + entorno + '<h2>' + esc(titulo) + '</h2>' +
+      (sub ? '<p class="nube-sub">' + sub + '</p>' : '') + cuerpo + '<div id="nube-msg" class="nube-msg" role="alert"></div></div>';
+  }
+
+  function pantalla(nombre, datos) {
+    datos = datos || {};
+    var r = raiz();
+    mostrarAcceso();
+    var html = '', enlazar = function () {};
+
+    if (nombre === 'ingreso') {
+      html = tarjeta('DAFNE', datos.nota ? esc(datos.nota) : 'EJE — Procesos de Cambio Humano. Ingresa con tu cuenta de terapeuta.',
+        '<form id="nube-f" autocomplete="on">' +
+        '<label for="nube-correo">Correo</label><input id="nube-correo" type="email" autocomplete="username" required value="' + esc(datos.correo || '') + '">' +
+        '<label for="nube-clave">Contraseña</label><input id="nube-clave" type="password" autocomplete="current-password" required>' +
+        '<button class="nube-btn" type="submit">Continuar</button></form>' +
+        '<p style="margin:14px 0 0;text-align:center"><button class="nube-link" id="nube-olvide" type="button">Olvidé mi contraseña</button></p>' +
+        (datos.copia ? '<button class="nube-btn sec" id="nube-copia" type="button">Descargar copia del caso en pantalla (.json)</button>' : ''));
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); ingresar(); });
+        $('nube-olvide').addEventListener('click', function () { pantalla('recuperar', { correo: $('nube-correo').value }); });
+        if ($('nube-copia')) $('nube-copia').addEventListener('click', descargarCopia);
+        (datos.correo ? $('nube-clave') : $('nube-correo')).focus();
+      };
+    } else if (nombre === 'recuperar') {
+      html = tarjeta('Recuperar contraseña', 'Te enviaremos un enlace al correo de tu cuenta. Ábrelo en este mismo navegador.',
+        '<form id="nube-f"><label for="nube-correo">Correo</label><input id="nube-correo" type="email" required value="' + esc(datos.correo || '') + '">' +
+        '<button class="nube-btn" type="submit">Enviar enlace</button></form>' +
+        '<button class="nube-btn sec" id="nube-volver" type="button">Volver</button>');
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); enviarRecuperacion(); });
+        $('nube-volver').addEventListener('click', function () { pantalla('ingreso', { correo: $('nube-correo').value }); });
+        $('nube-correo').focus();
+      };
+    } else if (nombre === 'nueva-clave') {
+      html = tarjeta('Elige tu contraseña', 'Mínimo 10 caracteres. Úsala solo para Dafne.',
+        '<form id="nube-f"><label for="nube-c1">Contraseña nueva</label><input id="nube-c1" type="password" autocomplete="new-password" minlength="10" required>' +
+        '<label for="nube-c2">Repítela</label><input id="nube-c2" type="password" autocomplete="new-password" minlength="10" required>' +
+        '<button class="nube-btn" type="submit">Guardar contraseña</button></form>');
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); guardarClaveNueva(); });
+        $('nube-c1').focus();
+      };
+    } else if (nombre === 'mfa-verificar') {
+      html = tarjeta('Código de verificación', 'Abre tu app de autenticación y escribe el código de 6 dígitos de Dafne.',
+        '<form id="nube-f"><input id="nube-cod" class="nube-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="Código de 6 dígitos">' +
+        '<button class="nube-btn" type="submit">Verificar</button></form>' +
+        '<button class="nube-btn sec" id="nube-salir" type="button">Salir</button>');
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); verificarCodigo(datos.factorId, false); });
+        $('nube-cod').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); if (this.value.length === 6) verificarCodigo(datos.factorId, false); });
+        $('nube-salir').addEventListener('click', function () { cerrarSesion(true); });
+        $('nube-cod').focus();
+      };
+    } else if (nombre === 'mfa-inscribir') {
+      html = tarjeta(datos.respaldo ? 'Agregar dispositivo de respaldo' : 'Activa la verificación en dos pasos',
+        datos.respaldo ? 'Si pierdes tu teléfono no hay códigos de recuperación: un segundo dispositivo evita que quedes fuera.' :
+        'Tu cuenta maneja información clínica. Además de la contraseña, Dafne pide un código de tu teléfono.',
+        '<ol class="nube-pasos"><li>Instala una app de autenticación (Google Authenticator, Authy, 1Password…).</li>' +
+        '<li>Escanea este código o escribe la clave a mano.</li><li>Escribe aquí el código de 6 dígitos que muestre.</li></ol>' +
+        '<img class="nube-qr" alt="Código QR para la app de autenticación" src="' + esc(datos.qr) + '">' +
+        '<div class="nube-secreto" aria-label="Clave manual">' + esc(datos.secreto) + '</div>' +
+        '<form id="nube-f"><label for="nube-cod">Código de 6 dígitos</label>' +
+        '<input id="nube-cod" class="nube-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>' +
+        '<button class="nube-btn" type="submit">Activar</button></form>' +
+        '<button class="nube-btn sec" id="nube-salir" type="button">' + (datos.respaldo ? 'Cancelar' : 'Salir') + '</button>');
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); verificarCodigo(datos.factorId, !!datos.respaldo); });
+        $('nube-cod').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
+        $('nube-salir').addEventListener('click', function () {
+          if (datos.respaldo) { S.sb.auth.mfa.unenroll({ factorId: datos.factorId }); ocultarAcceso(); }
+          else cerrarSesion(true);
+        });
+        $('nube-cod').focus();
+      };
+    } else if (nombre === 'mensaje') {
+      html = tarjeta(datos.titulo || 'Dafne', datos.texto || '',
+        '<button class="nube-btn" id="nube-ok" type="button">' + esc(datos.boton || 'Entendido') + '</button>');
+      enlazar = function () { $('nube-ok').addEventListener('click', datos.alAceptar || function () { pantalla('ingreso'); }); };
+    }
+
+    r.innerHTML = html;
+    enlazar();
+    if (datos.error) mensaje('error', datos.error);
+  }
+
+  // ── Flujo de acceso ──────────────────────────────────────────────────────
+
+  async function ingresar() {
+    var btn = document.querySelector('#nube-f .nube-btn');
+    var correo = $('nube-correo').value.trim();
+    var clave = $('nube-clave').value;
+    mensaje('', ''); ocupado(btn, true, 'Entrando…');
+    try {
+      var r = await cliente().auth.signInWithPassword({ email: correo, password: clave });
+      if (r.error) throw r.error;
+      await continuar();
+    } catch (e) {
+      ocupado(btn, false);
+      mensaje('error', traducirError(e));
+    }
+  }
+
+  async function enviarRecuperacion() {
+    var btn = document.querySelector('#nube-f .nube-btn');
+    var correo = $('nube-correo').value.trim();
+    mensaje('', ''); ocupado(btn, true, 'Enviando…');
+    try {
+      var destino = location.origin + location.pathname;
+      var r = await cliente().auth.resetPasswordForEmail(correo, { redirectTo: destino });
+      if (r.error) throw r.error;
+      ocupado(btn, false);
+      // Mensaje idéntico exista o no la cuenta: no revela quién tiene cuenta.
+      mensaje('info', 'Si ese correo pertenece a una cuenta, recibirás un enlace en unos minutos. Revisa también el spam.');
+    } catch (e) {
+      ocupado(btn, false);
+      mensaje('error', traducirError(e));
+    }
+  }
+
+  async function guardarClaveNueva() {
+    var btn = document.querySelector('#nube-f .nube-btn');
+    var c1 = $('nube-c1').value, c2 = $('nube-c2').value;
+    if (c1.length < 10) return mensaje('error', 'Usa al menos 10 caracteres.');
+    if (c1 !== c2) return mensaje('error', 'Las dos contraseñas no coinciden.');
+    mensaje('', ''); ocupado(btn, true, 'Guardando…');
+    try {
+      var r = await cliente().auth.updateUser({ password: c1 });
+      if (r.error) throw r.error;
+      S.recuperando = false;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      await continuar();
+    } catch (e) {
+      ocupado(btn, false);
+      mensaje('error', traducirError(e));
+    }
+  }
+
+  // Tras cualquier paso de acceso: ¿qué falta?
+  async function continuar() {
+    var sb = cliente();
+    var ses = await sb.auth.getSession();
+    if (!ses.data.session) return pantalla('ingreso');
+
+    var p = await sb.rpc('mi_perfil');
+    if (p.error) {
+      if (esRed(p.error)) return pantalla('ingreso', { error: 'Sin conexión con el servidor.' });
+      await sb.auth.signOut();
+      return pantalla('ingreso', { error: 'No se pudo leer tu perfil: ' + traducirError(p.error) });
+    }
+    var perfil = Array.isArray(p.data) ? p.data[0] : p.data;
+    if (!perfil) {
+      // Cuenta válida pero no es de terapeuta (p. ej. un paciente): no se le pide MFA ni entra.
+      await sb.auth.signOut();
+      return pantalla('mensaje', { titulo: 'Esta cuenta no puede usar Dafne',
+        texto: 'Dafne es la herramienta de los terapeutas. Si eres paciente, usa la app del paciente. Si eres terapeuta y ves este mensaje, pide a un administrador que revise tu cuenta.' });
+    }
+    if (!perfil.activo) {
+      await sb.auth.signOut();
+      return pantalla('mensaje', { titulo: 'Cuenta desactivada', texto: 'Tu cuenta de terapeuta está desactivada. Contacta a un administrador.' });
+    }
+    S.perfilPendiente = perfil;
+
+    var aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.error) return pantalla('ingreso', { error: traducirError(aal.error) });
+    if (aal.data.currentLevel === 'aal2') return entrar(perfil);
+
+    var f = await sb.auth.mfa.listFactors();
+    if (f.error) return pantalla('ingreso', { error: traducirError(f.error) });
+    var verificados = (f.data.totp || []).filter(function (x) { return x.status === 'verified'; });
+    if (verificados.length) return pantalla('mfa-verificar', { factorId: verificados[0].id });
+    return inscribir(false);
+  }
+
+  async function inscribir(respaldo) {
+    var sb = cliente();
+    // Un intento anterior abandonado deja un factor sin verificar que estorba.
+    var f = await sb.auth.mfa.listFactors();
+    var sobras = ((f.data && f.data.all) || []).filter(function (x) { return x.factor_type === 'totp' && x.status !== 'verified'; });
+    for (var i = 0; i < sobras.length; i++) await sb.auth.mfa.unenroll({ factorId: sobras[i].id });
+
+    var r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Dafne ' + new Date().toISOString().slice(0, 16).replace('T', ' ') });
+    if (r.error) return pantalla('ingreso', { error: traducirError(r.error) });
+    pantalla('mfa-inscribir', { factorId: r.data.id, qr: r.data.totp.qr_code, secreto: r.data.totp.secret, respaldo: respaldo });
+  }
+
+  async function verificarCodigo(factorId, respaldo) {
+    var codigo = ($('nube-cod').value || '').trim();
+    if (!/^\d{6}$/.test(codigo)) return mensaje('error', 'Escribe los 6 dígitos.');
+    var btn = document.querySelector('#nube-f .nube-btn');
+    mensaje('', ''); ocupado(btn, true, 'Verificando…');
+    try {
+      var r = await cliente().auth.mfa.challengeAndVerify({ factorId: factorId, code: codigo });
+      if (r.error) throw r.error;
+      if (respaldo) { ocultarAcceso(); aviso('Dispositivo de respaldo activado ✓'); return; }
+      await continuar();
+    } catch (e) {
+      ocupado(btn, false);
+      mensaje('error', traducirError(e));
+      var c = $('nube-cod'); if (c) { c.value = ''; c.focus(); }
+    }
+  }
+
+  // ── Entrada y salida ─────────────────────────────────────────────────────
+
+  async function entrar(perfil) {
+    var reingreso = S.activa === 'reingreso';
+    if (reingreso && S.perfil && S.perfil.id !== perfil.id) {
+      // Otra persona entró en un equipo con el caso de la anterior en memoria.
+      location.reload();
+      return;
+    }
+    S.perfil = perfil; S.activa = true; S.perfilPendiente = null;
+    ocultarAcceso();
+    document.body.classList.add('nube-activa');
+    pintarUsuario();
+    iniciarVigilante();
+    if (reingreso) {
+      aviso('Sesión reanudada');
+      if (state.dirty) programarGuardado(0);
+      return;
+    }
+    await cargarPreferencias();
+    if (typeof updateWelcomeLsCount === 'function') updateWelcomeLsCount();
+    // Si se recargó la página con un caso abierto, se reabre.
+    var u = null;
+    try { u = JSON.parse(sessionStorage.getItem(CLAVE_ULTIMO) || 'null'); } catch (e) {}
+    if (u && u.casoId) {
+      // La bienvenida solo se oculta si el caso realmente abre (lo hace abrirCaso).
+      await abrirCaso(u.casoId, u.pacienteId, u.nombre, { silencioso: true, sinConfirmar: true });
+    }
+  }
+
+  function sesionPerdida(texto) {
+    // La sesión de acceso se perdió con un caso abierto: el caso sigue en memoria
+    // (tapado por la pantalla de acceso) y se guarda al volver a entrar.
+    S.activa = 'reingreso';
+    clearInterval(S.vigilante);
+    pantalla('ingreso', {
+      nota: texto + ' Tus cambios siguen en pantalla y se guardarán al volver a entrar.',
+      correo: S.perfil ? S.perfil.correo : '',
+      copia: !!S.caso && state.dirty,
+    });
+  }
+
+  function descargarCopia() {
+    try {
+      var blob = new Blob([buildCaseJSON()], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'copia-' + (S.caso ? S.caso.id.slice(0, 8) : 'caso') + '.json';
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    } catch (e) { alert('No se pudo generar la copia: ' + e.message); }
+  }
+
+  async function cerrarSesion(forzar) {
+    if (!forzar && S.caso && state.dirty) {
+      var ok = await guardar({ manual: true });
+      if (!ok && !confirm('No se pudo guardar el último cambio. Si sales, se pierde.\n\n¿Salir de todos modos?')) return;
+    }
+    clearInterval(S.vigilante);
+    S.activa = false;      // el SIGNED_OUT que sigue no debe abrir la pantalla de "sesión vencida"
+    state.dirty = false;   // para que beforeunload no proteste: ya se decidió
+    try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
+    try { await cliente().auth.signOut(); } catch (e) {}
+    location.reload();     // vacía la memoria: el caso no queda en la pestaña
+  }
+
+  // ── Inactividad ──────────────────────────────────────────────────────────
+
+  function iniciarVigilante() {
+    S.ultimaActividad = Date.now();
+    clearInterval(S.vigilante);
+    S.vigilante = setInterval(revisarInactividad, 20000);
+    if (!iniciarVigilante.enlazado) {
+      iniciarVigilante.enlazado = true;
+      ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mousemove'].forEach(function (ev) {
+        document.addEventListener(ev, function () { if (S.activa === true) S.ultimaActividad = Date.now(); }, { passive: true, capture: true });
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') revisarInactividad();
+        else if (S.caso && state.dirty) guardar({});   // al ocultar la pestaña, guarda ya
+      });
+      window.addEventListener('pagehide', function () { if (S.caso && state.dirty) guardar({}); });
+      window.addEventListener('online', function () { if (S.caso && state.dirty) programarGuardado(0); });
+    }
+  }
+
+  async function revisarInactividad() {
+    if (S.activa !== true) return;
+    if (Date.now() - S.ultimaActividad < INACTIVIDAD_MS) return;
+    // Primero se intenta guardar; solo se vacía la pantalla si quedó a salvo.
+    var ok = true;
+    if (S.caso && state.dirty) ok = await guardar({ manual: true });
+    if (ok) return cerrarSesion(true);
+    S.activa = 'reingreso';
+    clearInterval(S.vigilante);
+    try { await cliente().auth.signOut({ scope: 'local' }); } catch (e) {}
+    sesionPerdida('Cerré tu sesión por inactividad, pero el último cambio no se pudo guardar.');
+  }
+
+  // ── Encabezado: usuario e indicador de estado ────────────────────────────
+
+  function pintarUsuario() {
+    var cont = $('nube-usuario');
+    if (!cont) {
+      cont = document.createElement('span');
+      cont.id = 'nube-usuario';
+      var ref = $('patient-quick');
+      if (ref && ref.parentNode) ref.parentNode.insertBefore(cont, ref.nextSibling);
+    }
+    cont.innerHTML = '<span class="nube-nombre-u">' + esc(S.perfil.nombre || S.perfil.correo) + '</span>' +
+      ' <button class="hdr-btn ghost" id="nube-btn-respaldo" title="Agregar otro dispositivo de verificación">🔐</button>' +
+      ' <button class="hdr-btn ghost" id="nube-btn-salir" title="Cerrar sesión">Salir</button>';
+    $('nube-btn-salir').onclick = function () { cerrarSesion(false); };
+    $('nube-btn-respaldo').onclick = function () { inscribir(true); };
+    pintarEstado();
+  }
+
+  var TEXTOS = {
+    ninguno:   function () { return 'Sin caso en la base'; },
+    guardado:  function () { return '✓ Guardado' + (S.ultimoGuardado ? ' · ' + hora(S.ultimoGuardado) : ''); },
+    pendiente: function () { return '● Cambios sin guardar…'; },
+    guardando: function () { return 'Guardando…'; },
+    sinred:    function () { return '⚠ Sin conexión — reintentando. No cierres esta pestaña'; },
+    error:     function () { return '⚠ No se pudo guardar' + (S.detalle ? ': ' + S.detalle : ''); },
+    conflicto: function () { return '⚠ Conflicto de versión'; },
+  };
+  function hora(d) { return d.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }); }
+
+  function fijarEstado(est, detalle) {
+    S.estado = est; S.detalle = detalle || '';
+    pintarEstado();
+  }
+  function pintarEstado() {
+    var el = $('save-status');
+    if (!el) {
+      el = document.createElement('span');
+      el.id = 'save-status';
+      el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+      var ref = $('patient-quick');
+      if (ref && ref.parentNode) ref.parentNode.insertBefore(el, ref);
+    }
+    el.className = S.estado;
+    el.textContent = TEXTOS[S.estado]();
+    el.title = S.detalle || '';
+  }
+
+  // ── Guardado ─────────────────────────────────────────────────────────────
+
+  // La llama markDirty() de index.html en cada cambio.
+  function marcar() {
+    if (!S.caso || S.activa === false) return;
+    S.ediciones++;
+    if (S.estado === 'conflicto') return;          // no se sigue intentando sobre una versión vencida
+    fijarEstado('pendiente');
+    programarGuardado(AUTOGUARDADO_MS);
+  }
+
+  function programarGuardado(ms) {
+    clearTimeout(S.timer);
+    S.timer = setTimeout(function () { guardar({}); }, ms);
+  }
+
+  // Devuelve true si el caso quedó guardado en la base.
+  async function guardar(op) {
+    op = op || {};
+    if (!S.caso) return false;
+    if (S.activa === 'reingreso') return false;
+    if (S.estado === 'conflicto') { mostrarConflicto(); return false; }
+    if (S.guardando) {
+      // Ya hay un guardado en vuelo: se espera y, si quedó algo nuevo, se guarda otra vez.
+      try { await S.promesa; } catch (e) {}
+      if (!state.dirty) return S.estado === 'guardado';
+      return guardar(op);
+    }
+    clearTimeout(S.timer);
+
+    var caso = S.caso;   // por si, durante el guardado, se abre otro caso o un archivo
+    var edicionesAlEnviar = S.ediciones;
+    var carga;
+    try { carga = JSON.parse(buildCaseJSON()); }
+    catch (e) { fijarEstado('error', 'no se pudo preparar el caso (' + e.message + ')'); return false; }
+
+    S.guardando = true; fijarEstado('guardando');
+    var terminar; S.promesa = new Promise(function (res) { terminar = res; });
+    try {
+      var r = await cliente().rpc('guardar_caso', { p_caso: caso.id, p_json: carga, p_version: caso.version });
+      if (r.error) throw r.error;
+      caso.version = r.data;
+      if (S.caso !== caso) return true;   // se cambió de caso mientras tanto: ya no toca la pantalla
+      S.ultimoGuardado = new Date(); S.reintento = 0;
+      if (S.ediciones === edicionesAlEnviar) {
+        state.dirty = false;
+        fijarEstado('guardado');
+        if (typeof updatePatientQuick === 'function') updatePatientQuick();
+      } else {
+        // Se editó mientras se guardaba: lo nuevo aún no está en la base.
+        fijarEstado('pendiente');
+        programarGuardado(1000);
+      }
+      return true;
+    } catch (e) {
+      if (S.caso !== caso) return false;
+      if (e && e.code === 'P0409') { fijarEstado('conflicto'); mostrarConflicto(); return false; }
+      if (esSesion(e)) {
+        var rr = await cliente().auth.refreshSession();
+        if (!rr.error && rr.data && rr.data.session) { programarGuardado(500); fijarEstado('pendiente'); return false; }
+        sesionPerdida('Tu sesión venció.');
+        return false;
+      }
+      var red = esRed(e);
+      fijarEstado(red ? 'sinred' : 'error', red ? '' : traducirError(e));
+      var espera = REINTENTOS_MS[Math.min(S.reintento, REINTENTOS_MS.length - 1)];
+      S.reintento++;
+      programarGuardado(espera);
+      return false;
+    } finally {
+      S.guardando = false;
+      terminar();
+    }
+  }
+
+  function mostrarConflicto() {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card" role="alertdialog" aria-label="Conflicto de versión">' +
+      '<h3>Este caso cambió en otro lugar</h3>' +
+      '<p class="nube-sub">Otra pestaña, otro equipo o la app del paciente guardaron una versión más nueva que la que tú abriste. ' +
+      'No guardé nada para no borrar lo de allá.</p>' +
+      '<div class="nube-barra" style="flex-direction:column;align-items:stretch">' +
+      '<button class="nube-btn" id="nube-c-recargar">Cargar la versión de la base (descarta lo que cambié aquí)</button>' +
+      '<button class="nube-btn sec" id="nube-c-copia">Primero descargar mi versión (.json)</button>' +
+      '<button class="nube-btn sec" id="nube-c-cerrar">Seguir viendo mi versión sin guardar</button></div></div>';
+    mostrarPanel();
+    $('nube-c-copia').onclick = descargarCopia;
+    $('nube-c-cerrar').onclick = ocultarPanel;
+    $('nube-c-recargar').onclick = async function () {
+      state.dirty = false;
+      var c = S.caso;
+      S.estado = 'ninguno';
+      await abrirCaso(c.id, c.pacienteId, c.nombre, { sinConfirmar: true });
+      ocultarPanel();
+    };
+  }
+
+  // ── Abrir, crear e importar casos ────────────────────────────────────────
+
+  async function abrirCaso(casoId, pacienteId, nombre, op) {
+    op = op || {};
+    if (!op.sinConfirmar && state.dirty) {
+      var ok = S.caso ? await guardar({ manual: true }) : false;
+      if (!ok && !confirm('Hay cambios sin guardar en el caso abierto. ¿Descartarlos y abrir otro?')) return false;
+    }
+    try {
+      var r = await cliente().rpc('cargar_caso', { p_caso: casoId });
+      if (r.error) throw r.error;
+      cargarEnPantalla(r.data.caso);
+      S.caso = { id: casoId, pacienteId: pacienteId, version: r.data.version, nombre: nombre || '' };
+      S.ediciones = 0; S.reintento = 0; S.ultimoGuardado = new Date();
+      clearTimeout(S.timer);
+      state.dirty = false;
+      fijarEstado('guardado');
+      try { sessionStorage.setItem(CLAVE_ULTIMO, JSON.stringify({ casoId: casoId, pacienteId: pacienteId, nombre: nombre })); } catch (e) {}
+      if (typeof updatePatientQuick === 'function') updatePatientQuick();
+      ocultarPanel();
+      var ws = $('welcome-screen'); if (ws) ws.style.display = 'none';
+      if (!op.silencioso) { aviso('Caso abierto: ' + (nombre || 'sin nombre')); if (typeof switchTab === 'function') switchTab('patient'); }
+      return true;
+    } catch (e) {
+      if (esSesion(e)) { sesionPerdida('Tu sesión venció.'); return false; }
+      var msg = 'No se pudo abrir el caso: ' + traducirError(e);
+      if (op.silencioso) { try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (x) {} aviso(msg); } else alert(msg);
+      return false;
+    }
+  }
+
+  function cargarEnPantalla(caso) {
+    loadCaseFromJSON(JSON.stringify(caso), null, null);
+    state.lsCaseId = null;
+  }
+
+  // Caso vacío para un paciente nuevo. Se arma aparte, SIN tocar lo que hay en
+  // pantalla: si la creación falla, el caso abierto sigue intacto y no se puede
+  // sobrescribir con uno en blanco.
+  function casoEnBlanco(nombre) {
+    return {
+      version: DAFNE_SCHEMA_VERSION, app: 'DAFNE', exported_at: new Date().toISOString(),
+      patient: { name: nombre || '', age: '', modality: '', therapist: '', reason: '', notes: '' },
+      nodes: [], edges: [], mainCycle: [], eemm: {},
+      formulation: { modelTemplate: '', model: '', development: '', maintenance: '', strengths: '', goals: '', questions: '', objectives: [] },
+      caseProtocols: {}, sessions: [], measureLinks: [], historia: {}, pbat: [], mapa: [], compuertas: [], arfVersions: [], sessionNotes: [],
+    };
+  }
+
+  // Crea el caso (fila en `casos`) de un paciente que aún no lo tiene.
+  // `jsonStr` = caso a importar; si no viene, se parte de uno en blanco.
+  async function crearCaso(pacienteId, nombre, jsonStr) {
+    var carga = jsonStr ? JSON.parse(jsonStr) : casoEnBlanco(nombre);
+    var r = await cliente().rpc('importar_caso', { p_paciente: pacienteId, p_json: carga });
+    if (r.error) throw r.error;
+    return r.data;   // id del caso
+  }
+
+  async function nuevoPaciente(datos) {
+    var r = await cliente().rpc('crear_paciente', {
+      p_nombre_visible: datos.nombre, p_seudonimo: datos.seudonimo,
+      p_menor_de_15: !!datos.menor, p_representante: datos.menor ? datos.representante : null,
+    });
+    if (r.error) throw r.error;
+    return r.data;   // id del paciente
+  }
+
+  // ── Panel genérico ───────────────────────────────────────────────────────
+
+  function panel() {
+    var p = $('nube-panel');
+    if (!p) {
+      p = document.createElement('div');
+      p.id = 'nube-panel';
+      p.addEventListener('mousedown', function (ev) { if (ev.target === p && p.dataset.cerrable === '1') ocultarPanel(); });
+      document.body.appendChild(p);
+    }
+    return p;
+  }
+  function mostrarPanel(cerrable) { var p = panel(); p.dataset.cerrable = cerrable ? '1' : ''; p.classList.add('visible'); }
+  function ocultarPanel() { var p = panel(); p.classList.remove('visible'); p.innerHTML = ''; }
+
+  async function listarPacientes() {
+    var r = await cliente().from('pacientes')
+      .select('id,nombre_visible,seudonimo,menor_de_15,activo,usuario_id,casos(id,version,actualizado_en,creado_en,activo,nombre_caso)')
+      .eq('activo', true).order('nombre_visible', { ascending: true });
+    if (r.error) throw r.error;
+    return (r.data || []).map(function (p) {
+      var casos = (p.casos || []).filter(function (c) { return c.activo; })
+        .sort(function (a, b) { return String(b.actualizado_en || b.creado_en).localeCompare(String(a.actualizado_en || a.creado_en)); });
+      return { id: p.id, nombre: p.nombre_visible, seudonimo: p.seudonimo, menor: p.menor_de_15, app: !!p.usuario_id, caso: casos[0] || null };
+    });
+  }
+
+  function fechaCorta(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  async function abrirPacientes() {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>Mis pacientes</h3><p class="nube-sub">Cargando…</p></div>';
+    mostrarPanel(true);
+    var lista;
+    try { lista = await listarPacientes(); }
+    catch (e) {
+      if (esSesion(e)) return sesionPerdida('Tu sesión venció.');
+      p.innerHTML = '<div class="nube-panel-card"><h3>Mis pacientes</h3><div class="nube-msg error">' + esc(traducirError(e)) +
+        '</div><div class="nube-barra"><button class="nube-btn mini" id="nube-reint">Reintentar</button><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+      $('nube-reint').onclick = abrirPacientes; $('nube-x').onclick = ocultarPanel;
+      return;
+    }
+    pintarLista(lista, '');
+  }
+
+  function pintarLista(lista, filtro) {
+    var p = panel();
+    var f = filtro.trim().toLowerCase();
+    var vis = lista.filter(function (x) { return !f || x.nombre.toLowerCase().indexOf(f) >= 0 || (x.seudonimo || '').toLowerCase().indexOf(f) >= 0; });
+    var filas = vis.map(function (x) {
+      var activo = S.caso && x.caso && S.caso.id === x.caso.id;
+      return '<div class="nube-fila' + (activo ? ' activa' : '') + '"><div class="nube-fila-txt">' +
+        '<div class="nube-nombre">' + esc(x.nombre) + (activo ? '<span class="nube-etiqueta">abierto</span>' : '') +
+        (x.app ? '<span class="nube-etiqueta">app activada</span>' : '') + '</div>' +
+        '<div class="nube-meta">' + esc(x.seudonimo || '') + (x.caso ? ' · actualizado ' + esc(fechaCorta(x.caso.actualizado_en || x.caso.creado_en)) : ' · sin caso todavía') + '</div></div>' +
+        (x.caso ? '<button class="nube-btn mini" data-abrir="' + esc(x.id) + '">Abrir</button>'
+                : '<button class="nube-btn mini" data-crear="' + esc(x.id) + '">Crear caso</button>') + '</div>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>Mis pacientes</h3>' +
+      '<p class="nube-sub">Solo ves a los pacientes que atiendes tú. El caso se guarda solo, en la base, mientras trabajas.</p>' +
+      '<input type="search" id="nube-buscar" placeholder="Buscar por nombre o seudónimo…" aria-label="Buscar paciente" value="' + esc(filtro) + '">' +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">' + (lista.length ? 'Ningún paciente coincide.' : 'Aún no tienes pacientes. Crea el primero.') + '</div>') + '</div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" id="nube-nuevo">＋ Nuevo paciente</button>' +
+      '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+    var b = $('nube-buscar'); b.oninput = function () { var pos = b.selectionStart; pintarLista(lista, b.value); var n = $('nube-buscar'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
+    $('nube-x').onclick = ocultarPanel;
+    $('nube-nuevo').onclick = function () { formularioPaciente(function (id, nombre) { return crearYAbrir(id, nombre); }); };
+    p.querySelectorAll('[data-abrir]').forEach(function (btn) {
+      btn.onclick = function () {
+        var x = lista.filter(function (y) { return y.id === btn.dataset.abrir; })[0];
+        abrirCaso(x.caso.id, x.id, x.nombre);
+      };
+    });
+    p.querySelectorAll('[data-crear]').forEach(function (btn) {
+      btn.onclick = function () {
+        var x = lista.filter(function (y) { return y.id === btn.dataset.crear; })[0];
+        crearYAbrir(x.id, x.nombre);
+      };
+    });
+  }
+
+  async function crearYAbrir(pacienteId, nombre, jsonStr) {
+    if (state.dirty && S.caso) {
+      var ok = await guardar({ manual: true });
+      if (!ok && !confirm('Hay cambios sin guardar en el caso abierto. ¿Descartarlos?')) return false;
+    }
+    try {
+      var casoId = await crearCaso(pacienteId, nombre, jsonStr);
+      return await abrirCaso(casoId, pacienteId, nombre, { sinConfirmar: true });
+    } catch (e) {
+      if (esSesion(e)) { sesionPerdida('Tu sesión venció.'); return false; }
+      alert('No se pudo crear el caso: ' + traducirError(e));
+      return false;
+    }
+  }
+
+  // Formulario de paciente nuevo. `alCrear(id, nombre)` se llama al éxito.
+  function formularioPaciente(alCrear) {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>Nuevo paciente</h3>' +
+      '<p class="nube-sub">El <strong>seudónimo</strong> es lo único que verá la IA; nunca el nombre. Usa algo que solo tú puedas ligar a la persona (p. ej. una clave).</p>' +
+      '<form id="nube-fp"><label for="np-nombre">Nombre (lo ves solo tú)</label><input type="text" id="np-nombre" required maxlength="120" autocomplete="off">' +
+      '<label for="np-seud">Seudónimo</label><input type="text" id="np-seud" required maxlength="60" autocomplete="off">' +
+      '<label class="nube-chk"><input type="checkbox" id="np-menor"> Es menor de 15 años</label>' +
+      '<div id="np-rep-bloque" style="display:none"><label for="np-rep">Nombre del representante legal</label><input type="text" id="np-rep" maxlength="120" autocomplete="off"></div>' +
+      '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" type="submit">Crear</button><button class="nube-btn mini sec" type="button" id="np-cancelar">Cancelar</button></div></form></div>';
+    mostrarPanel(false);
+    $('np-menor').onchange = function () { $('np-rep-bloque').style.display = this.checked ? '' : 'none'; };
+    $('np-cancelar').onclick = abrirPacientes;
+    $('np-nombre').focus();
+    $('nube-fp').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var btn = document.querySelector('#nube-fp button[type=submit]');
+      var d = { nombre: $('np-nombre').value.trim(), seudonimo: $('np-seud').value.trim(), menor: $('np-menor').checked, representante: $('np-rep').value.trim() };
+      if (!d.nombre || !d.seudonimo) return mensaje('error', 'Faltan el nombre y el seudónimo.');
+      if (d.menor && !d.representante) return mensaje('error', 'Para un menor de 15 años hace falta el representante legal.');
+      mensaje('', ''); ocupado(btn, true, 'Creando…');
+      try {
+        var id = await nuevoPaciente(d);
+        await alCrear(id, d.nombre);
+      } catch (e) {
+        ocupado(btn, false);
+        mensaje('error', traducirError(e));
+      }
+    };
+  }
+
+  // ── Importar un caso ya cargado (archivo .json) o guardado en el equipo ──
+
+  // Elige a qué paciente va un caso que viene de fuera: uno sin caso, o uno nuevo.
+  async function elegirDestino(titulo, alElegir) {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>' + esc(titulo) + '</h3><p class="nube-sub">Cargando pacientes…</p></div>';
+    mostrarPanel(true);
+    var lista;
+    try { lista = (await listarPacientes()); } catch (e) { p.innerHTML = '<div class="nube-panel-card"><div class="nube-msg error">' + esc(traducirError(e)) + '</div></div>'; return; }
+    var libres = lista.filter(function (x) { return !x.caso; });
+    var filas = libres.map(function (x) {
+      return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">' + esc(x.nombre) + '</div><div class="nube-meta">' + esc(x.seudonimo || '') + ' · sin caso</div></div>' +
+        '<button class="nube-btn mini" data-dest="' + esc(x.id) + '">Elegir</button></div>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>' + esc(titulo) + '</h3>' +
+      '<p class="nube-sub">Elige el paciente al que pertenece este caso. Solo aparecen los que todavía no tienen caso; si es una persona nueva, créala.</p>' +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">No tienes pacientes sin caso.</div>') + '</div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" id="nube-nuevo">＋ Paciente nuevo</button><button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
+    $('nube-x').onclick = ocultarPanel;
+    $('nube-nuevo').onclick = function () { formularioPaciente(function (id, nombre) { return alElegir(id, nombre); }); };
+    p.querySelectorAll('[data-dest]').forEach(function (btn) {
+      btn.onclick = function () {
+        var x = libres.filter(function (y) { return y.id === btn.dataset.dest; })[0];
+        alElegir(x.id, x.nombre);
+      };
+    });
+  }
+
+  // El caso que está en pantalla vino de un archivo: súbelo a un paciente.
+  function importarActual() {
+    if (S.caso) { aviso('Este caso ya está en la base.'); return; }
+    if (!hasSavableContent()) { aviso('No hay nada que subir todavía.'); return; }
+    var nombreCaso = (state.patient && state.patient.name) || 'este caso';
+    elegirDestino('¿De quién es "' + nombreCaso + '"?', async function (pid, nombre) {
+      var ok = await crearYAbrir(pid, nombre, buildCaseJSON());
+      if (ok) aviso('Caso subido a la base ✓');
+    });
+  }
+
+  // ── Casos que versiones anteriores dejaron en el navegador ───────────────
+
+  function contarLocales() {
+    return (typeof lsGetCaseList === 'function') ? lsGetCaseList().length : 0;
+  }
+
+  function resumenCaso(j) {
+    var n = function (a) { return Array.isArray(a) ? a.length : 0; };
+    return { nodos: n(j.nodes), aristas: n(j.edges), sesiones: n(j.sessions), rumbo: n(j.pbat), mapa: n(j.mapa),
+             compuertas: n(j.compuertas), versionesARF: n(j.arfVersions), vinculos: n(j.measureLinks),
+             historia: j.historia ? Object.keys(j.historia).length : 0 };
+  }
+
+  function abrirLocales() {
+    var lista = lsGetCaseList();
+    var p = panel();
+    var filas = lista.map(function (c) {
+      return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">' + esc(c.name) + '</div>' +
+        '<div class="nube-meta">' + esc(fechaCorta(c.date)) + ' · ' + Math.round(c.size / 1024) + ' KB</div></div>' +
+        '<button class="nube-btn mini" data-subir="' + esc(c.id) + '">Subir a la base</button>' +
+        '<button class="nube-btn mini sec" data-borrar="' + esc(c.id) + '" title="Borrar esta copia del equipo">✕</button></div>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>Casos guardados antes en este equipo</h3>' +
+      '<p class="nube-sub">Versiones anteriores de Dafne guardaban los casos en el navegador. Sube cada uno a la base; después de comprobar que llegó completo podrás borrar la copia del equipo. Nada se borra sin que lo confirmes.</p>' +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">No queda ningún caso guardado en este equipo.</div>') + '</div>' +
+      '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+    mostrarPanel(true);
+    $('nube-x').onclick = ocultarPanel;
+    p.querySelectorAll('[data-subir]').forEach(function (btn) { btn.onclick = function () { subirLocal(btn.dataset.subir); }; });
+    p.querySelectorAll('[data-borrar]').forEach(function (btn) {
+      btn.onclick = function () {
+        var c = lista.filter(function (y) { return y.id === btn.dataset.borrar; })[0];
+        if (!confirm('¿Borrar del equipo la copia de "' + (c ? c.name : '') + '"?\n\nSolo hazlo si ya la subiste a la base o la exportaste. No se puede deshacer.')) return;
+        lsDeleteCase(btn.dataset.borrar);
+        if (state.lsCaseId === btn.dataset.borrar) state.lsCaseId = null;
+        try { if (lsGetActiveCaseId() === btn.dataset.borrar) lsSetActiveCaseId(null); } catch (e) {}
+        if (typeof updateWelcomeLsCount === 'function') updateWelcomeLsCount();
+        abrirLocales();
+      };
+    });
+  }
+
+  // Las copias antiguas pueden traer valores que la app de hoy ya normaliza al
+  // abrir (p. ej. "Selección" con tilde) pero que la base rechaza como enum.
+  // Se les aplica la misma normalización que hace el cargador, sin tocar la
+  // pantalla, antes de mandarlas.
+  function normalizarParaBase(j) {
+    (j.nodes || []).forEach(function (n) { n.process = normalizeProcessKey(n.process); });
+    (j.edges || []).forEach(function (e) { e.w = Math.min(3, Math.max(1, Math.round(Number(e.w) || 1))); });
+    // Formato antiguo: solo `sessionNotes` (lista de textos). La base guarda `sessions`;
+    // sin esto las notas de esas sesiones se perderían en silencio al importar.
+    if (!(Array.isArray(j.sessions) && j.sessions.length) && Array.isArray(j.sessionNotes) && j.sessionNotes.length) {
+      j.sessions = j.sessionNotes.map(function (t, i) {
+        return { id: i + 1, date: '', tipo: '', status: 'realizada', notes: t || '', taskCompliance: null, sessionRating: null,
+                 measures: [], flags: [], aiSummary: null, supervisionNotes: null, advice: null,
+                 gps: { escuchado: null, importante: null, relacion: null, avance: null, llevo: '', semana: '' } };
+      });
+    }
+    return j;
+  }
+
+  function subirLocal(id) {
+    var texto = lsLoadCase(id), original;
+    try { original = normalizarParaBase(JSON.parse(texto)); } catch (e) { alert('Esta copia local está dañada y no se puede leer.'); return; }
+    texto = JSON.stringify(original);
+    var etiqueta = (original.patient && original.patient.name) || 'este caso';
+    elegirDestino('¿De quién es "' + etiqueta + '"?', async function (pid, nombre) {
+      try {
+        var casoId = await crearCaso(pid, nombre, texto);
+        // Comprobación: se vuelve a leer de la base y se cuentan las piezas.
+        var r = await cliente().rpc('cargar_caso', { p_caso: casoId });
+        if (r.error) throw r.error;
+        var a = resumenCaso(original), b = resumenCaso(r.data.caso);
+        var dif = Object.keys(a).filter(function (k) { return a[k] !== b[k]; })
+          .map(function (k) { return k + ': archivo ' + a[k] + ' → base ' + b[k]; });
+        if (dif.length) {
+          alert('El caso se subió, pero NO coincide con la copia local. No borres nada.\n\n' + dif.join('\n'));
+          return abrirCaso(casoId, pid, nombre);
+        }
+        await abrirCaso(casoId, pid, nombre, { sinConfirmar: true });
+        aviso('Subido y verificado ✓');
+        if (confirm('"' + nombre + '" quedó en la base y coincide con la copia local (' +
+            a.nodos + ' nodos, ' + a.sesiones + ' sesiones, ' + a.rumbo + ' RUMBO, ' + a.mapa + ' MAPA).\n\n¿Borrar la copia de este equipo ahora?')) {
+          lsDeleteCase(id);
+          if (typeof updateWelcomeLsCount === 'function') updateWelcomeLsCount();
+        }
+      } catch (e) {
+        if (esSesion(e)) return sesionPerdida('Tu sesión venció.');
+        alert('No se pudo subir: ' + traducirError(e));
+      }
+    });
+  }
+
+  // ── Preferencias del terapeuta (antes en localStorage) ───────────────────
+
+  async function cargarPreferencias() {
+    try {
+      var r = await cliente().from('terapeuta_preferencias').select('config,biblioteca_kernels').eq('terapeuta_id', S.perfil.id).maybeSingle();
+      if (r.error) throw r.error;
+      if (r.data) { S.prefs.config = r.data.config || {}; S.prefs.biblioteca = r.data.biblioteca_kernels || null; }
+      S.prefs.cargadas = true;
+      await migrarPreferenciasLocales(!r.data);
+    } catch (e) {
+      S.prefs.cargadas = false;
+      aviso('No pude cargar tus preferencias: ' + traducirError(e));
+    }
+    if (typeof onPreferenciasCargadas === 'function') onPreferenciasCargadas();
+  }
+
+  // Lo que quedó en este navegador de versiones anteriores (datos del terapeuta,
+  // no clínicos) se sube una vez a la cuenta de quien entra y se borra de aquí.
+  async function migrarPreferenciasLocales(sinFila) {
+    var cfg = null, lib = null;
+    try { cfg = JSON.parse(localStorage.getItem('dafne_config_v1') || 'null'); } catch (e) {}
+    try { lib = JSON.parse(localStorage.getItem('dafne_global_kernel_library_v1') || 'null'); } catch (e) {}
+    if (!cfg && !lib) return;
+    if (sinFila) {
+      if (cfg && typeof cfg === 'object') S.prefs.config = cfg;
+      if (Array.isArray(lib) && lib.length) S.prefs.biblioteca = lib;
+      var ok = await volcarPreferencias();
+      if (!ok) return;    // no se borra lo local si no llegó
+    }
+    try { localStorage.removeItem('dafne_config_v1'); localStorage.removeItem('dafne_global_kernel_library_v1'); } catch (e) {}
+  }
+
+  async function volcarPreferencias() {
+    try {
+      var r = await cliente().from('terapeuta_preferencias').upsert({
+        terapeuta_id: S.perfil.id, config: S.prefs.config || {}, biblioteca_kernels: S.prefs.biblioteca,
+        actualizado_en: new Date().toISOString(),
+      });
+      if (r.error) throw r.error;
+      return true;
+    } catch (e) { aviso('No se pudieron guardar tus preferencias: ' + traducirError(e)); return false; }
+  }
+  function programarPreferencias() { clearTimeout(S.prefsTimer); S.prefsTimer = setTimeout(volcarPreferencias, 800); }
+
+  // ── Iniciar ──────────────────────────────────────────────────────────────
+
+  async function iniciar() {
+    try { cliente(); }
+    catch (e) { pantalla('mensaje', { titulo: 'No se pudo iniciar', texto: esc(e.message), boton: 'Reintentar', alAceptar: function () { location.reload(); } }); return; }
+    // Si llegó por el enlace de recuperación, onAuthStateChange muestra el formulario.
+    var ses = await S.sb.auth.getSession();
+    if (S.recuperando) return;
+    if (ses.data.session) await continuar(); else pantalla('ingreso');
+  }
+
+  window.Nube = {
+    iniciar: iniciar,
+    marcar: marcar,
+    // ¿Hay un caso abierto que vive en la base?
+    enNube: function () { return !!S.caso; },
+    guardarAhora: function () { return guardar({ manual: true }); },
+    abrirPacientes: abrirPacientes,
+    nuevoPaciente: function () { formularioPaciente(function (id, nombre) { return crearYAbrir(id, nombre); }); },
+    importarActual: importarActual,
+    abrirLocales: abrirLocales,
+    contarLocales: contarLocales,
+    cerrarSesion: function () { return cerrarSesion(false); },
+    // El caso en pantalla deja de estar ligado a la base (p. ej. se abrió un archivo).
+    desvincular: function () {
+      clearTimeout(S.timer); S.caso = null; S.ediciones = 0; S.reintento = 0;
+      try { sessionStorage.removeItem(CLAVE_ULTIMO); } catch (e) {}
+      fijarEstado('ninguno');
+    },
+    descargarCopia: descargarCopia,
+    // Preferencias del terapeuta (sustituyen a localStorage)
+    getConfig: function () { return S.prefs.config || {}; },
+    setConfig: function (c) { S.prefs.config = c || {}; programarPreferencias(); return true; },
+    getBiblioteca: function () { return S.prefs.biblioteca; },
+    setBiblioteca: function (lib) { S.prefs.biblioteca = lib; programarPreferencias(); return true; },
+    // Solo para pruebas
+    _S: S,
+  };
+})();

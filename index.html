@@ -2324,6 +2324,7 @@
     .welcome-step .ws-icon { font-size: 16px; }
   }
 </style>
+<link rel="stylesheet" href="dafne-nube.css">
 </head>
 <body>
 
@@ -2340,10 +2341,11 @@
   </div>
   <!-- brand end -->
   <div id="header-right">
-    <button class="hdr-btn ghost" onclick="openCaseFile()" title="Abrir caso (Ctrl+O)">📂 Abrir</button>
-    <button class="hdr-btn primary" onclick="saveCase()" title="Guardar (Ctrl+S)">💾 Guardar</button>
-    <button class="hdr-btn ghost" onclick="saveCaseAs()" title="Guardar como (Ctrl+Shift+S)">Guardar como...</button>
-    <button class="hdr-btn ghost" onclick="newCase()" title="Nuevo caso">＋ Nuevo</button>
+    <button class="hdr-btn ghost" onclick="Nube.abrirPacientes()" title="Mis pacientes">👥 Pacientes</button>
+    <button class="hdr-btn primary" onclick="saveCase()" title="Guardar ahora en la base (Ctrl+S)">💾 Guardar</button>
+    <button class="hdr-btn ghost" onclick="openCaseFile()" title="Traer un caso desde un archivo .json (Ctrl+O)">📂 Importar</button>
+    <button class="hdr-btn ghost" onclick="saveCaseAs()" title="Descargar una copia .json (Ctrl+Shift+S)">⬇ Exportar</button>
+    <button class="hdr-btn ghost" onclick="Nube.nuevoPaciente()" title="Nuevo paciente (Ctrl+N)">＋ Nuevo</button>
     <span id="patient-quick">Sin caso</span>
   </div>
   </div><!-- /header-row1 -->
@@ -2407,20 +2409,20 @@
 
     <div class="welcome-actions">
       <button class="welcome-btn-primary" onclick="welcomeNewCase()">
-        ＋ Empezar caso nuevo
+        👥 Mis pacientes
       </button>
-      <div class="welcome-divider">continuar con un caso existente</div>
-      <button class="welcome-btn-secondary" id="welcome-ls-cases" onclick="welcomeOpenSaved()">
-        📱 Casos guardados en este dispositivo
+      <div class="welcome-divider">otras opciones</div>
+      <button class="welcome-btn-secondary" id="welcome-ls-cases" onclick="welcomeOpenSaved()" style="display:none;">
+        📥 Casos guardados antes en este equipo (subir a la base)
         <span id="welcome-ls-count" style="background:#7A9BAD; color:#fff; font-size:9px; padding:1px 6px; border-radius:8px; margin-left:4px;"></span>
       </button>
       <!-- Desktop: JS file picker -->
       <button class="welcome-btn-secondary" id="welcome-open-desktop" onclick="welcomeOpenCase()">
-        📂 Abrir archivo .json / .dafne
+        📂 Importar archivo .json / .dafne
       </button>
       <!-- Mobile: label with direct file input -->
       <button class="welcome-btn-secondary" id="welcome-open-mobile" style="display:none;" onclick="document.getElementById('file-input-welcome').click()">
-        📂 Abrir archivo .json / .dafne
+        📂 Importar archivo .json / .dafne
       </button>
       <input type="file" id="file-input-welcome" accept=".json,.dafne,application/json,text/plain,*/*"
         style="position:fixed; top:-100px; left:-100px; width:1px; height:1px; opacity:0;"
@@ -2441,7 +2443,7 @@
     <div class="panel">
       <h2>Datos del caso</h2>
       <div class="banner">
-        💾 DAFNE guarda automáticamente en este dispositivo. Para compartir o respaldar en otro equipo, usa <em>Exportar / Importar</em>.
+        ☁️ El caso se guarda solo en la base, unos segundos después de cada cambio (mira el indicador de arriba). Para una copia en archivo, usa <em>Exportar</em>.
       </div>
       <div class="form-row">
         <div><label>Nombre / Pseudónimo</label><input type="text" id="p-name" placeholder="ej. Briceyda G."></div>
@@ -2942,6 +2944,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       <button class="btn small ghost" onclick="renderEJE()">↻ Actualizar</button>
     </div>
     <div id="eje-content">
+      <div class="banner" style="margin-bottom:12px;">🔒 Las evaluaciones (GPS, RUMBO, MAPA) las responde el paciente en su app. Aquí solo se leen y se grafican.</div>
       <section class="evo-section" id="eje-ritmo-section">
         <h2 class="evo-h2">Ritmo del ciclo</h2>
         <p class="evo-sub">GPS cada sesión · RUMBO cada 4 · MAPA cada 8. El checkpoint no es un cronómetro: lo fijo es la costumbre de detenerse a mirar juntos.</p>
@@ -2949,14 +2952,14 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       </section>
       <section class="evo-section" id="eje-gps-section">
         <h2 class="evo-h2">GPS — el pulso
-          <button class="btn small primary" style="float:right;" onclick="startTestRunner('gps')">🖥 Aplicar en consulta</button>
+          <button class="btn small primary eje-escribe" style="float:right;" onclick="startTestRunner('gps')">🖥 Aplicar en consulta</button>
         </h2>
         <p class="evo-sub">Al cierre de cada sesión, el paciente responde en la tablet: 4 escalas (alianza y progreso, 0-100) + "¿qué me llevo?" y "esta semana yo…". Se guarda en la sesión seleccionada en Notas (<span id="eje-gps-current">—</span>). Dos GPS seguidos con alianza baja no son un dato del paciente: son un tema para tu supervisión.</p>
         <div id="eje-gps-chart"></div>
       </section>
       <section class="evo-section" id="eje-pbat-section">
         <h2 class="evo-h2">RUMBO — la curva (PBAT)
-          <span style="float:right; display:flex; gap:6px;">
+          <span class="eje-escribe" style="float:right; display:flex; gap:6px;">
             <button class="btn small primary" onclick="startTestRunner('rumbo')">🖥 Aplicar en consulta</button>
             <button class="btn small ghost" onclick="openPBATForm()">+ Ingreso manual</button>
           </span>
@@ -2968,7 +2971,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       </section>
       <section class="evo-section" id="eje-mapa-section">
         <h2 class="evo-h2">MAPA — el mapa
-          <span style="float:right; display:flex; gap:6px;">
+          <span class="eje-escribe" style="float:right; display:flex; gap:6px;">
             <button class="btn small primary" onclick="startTestRunner('mapa')">🖥 Aplicar batería en consulta</button>
             <button class="btn small secondary" onclick="openMapaSheetPaste()">📊 Pegar respuestas (Sheets)</button>
             <button class="btn small ghost" onclick="openMapaPaste()">📋 Informe</button>
@@ -3142,17 +3145,17 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
 
   <!-- ─── VISTA IO ─── -->
   <div id="view-io" class="view">
-    <!-- PANEL: Almacenamiento en este dispositivo (localStorage) -->
+    <!-- PANEL: Casos en la base -->
     <div class="panel" style="max-width:640px;">
-      <h2>📱 Casos guardados en este dispositivo</h2>
+      <h2>☁️ Casos en la base</h2>
       <p style="font-size:11px; color:#555; margin-bottom:12px; line-height:1.6;">
-        DAFNE guarda automáticamente el caso activo en este navegador cada vez que editas. Funciona sin archivos, sin internet, en iPad, iPhone y cualquier dispositivo. Los casos persisten aunque cierres el navegador.
+        Los casos viven en la base de datos de EJE y se guardan solos mientras trabajas. Cada terapeuta ve únicamente a sus pacientes. En este equipo no se guarda ningún dato clínico.
       </p>
-      <div style="font-size:10px; color:#888; margin-bottom:12px;" id="ls-badge">—</div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn" onclick="openSavedCasesPanel()">📋 Ver casos guardados</button>
+        <button class="btn" onclick="Nube.abrirPacientes()">👥 Mis pacientes</button>
         <button class="btn secondary" onclick="saveCaseNow()">💾 Guardar ahora</button>
-        <button class="btn ghost" onclick="newCase()">＋ Nuevo caso</button>
+        <button class="btn ghost" onclick="Nube.nuevoPaciente()">＋ Nuevo paciente</button>
+        <button class="btn ghost" onclick="Nube.abrirLocales()" id="btn-locales" style="display:none;">📥 Casos guardados antes en este equipo</button>
       </div>
       <details style="margin-top:12px;">
         <summary style="cursor:pointer; font-size:11px; color:#4A5C52; padding:6px 10px; background:#EBF2EC; border-radius:5px; border:1px solid #BDD4C0; list-style:none; display:flex; align-items:center; gap:6px;">
@@ -3162,7 +3165,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
           <strong>iPhone/iPad (Safari):</strong> toca Compartir → <em>Añadir a pantalla de inicio</em><br>
           <strong>Android (Chrome):</strong> menú ⋮ → <em>Añadir a pantalla de inicio</em><br>
           <strong>Computadora (Chrome/Edge):</strong> ícono ⊕ en la barra de dirección<br>
-          Una vez instalada, tus casos quedan guardados entre sesiones.
+          Necesitas conexión a internet para abrir y guardar casos.
         </div>
       </details>
     </div>
@@ -3255,7 +3258,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
         <li>Usar IA (Claude) para analizar transcripciones y generar una primera red de procesos</li>
       </ul>
       <h3>Privacidad y datos</h3>
-      <p>DAFNE funciona completamente en tu dispositivo. Los datos se guardan en el navegador (localStorage) y en archivos .json que tú controlas. Nada se envía a ningún servidor propio, salvo las llamadas directas a la API de Anthropic (Claude) cuando usas las funciones de IA.</p>
+      <p>Los casos se guardan en la base de datos de EJE (Supabase, región São Paulo), cifrados en tránsito y en reposo, y solo los ve el terapeuta de cada paciente: el acceso pide contraseña y código de verificación. En el equipo no queda ningún dato clínico guardado. Los archivos .json son copias que tú decides descargar. Cuando usas la IA, el texto que envías viaja a la API de Anthropic (Claude) a través del servidor de EJE.</p>
     </div>
 
     <!-- MÉTODO EJE -->
@@ -3619,17 +3622,17 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
     <!-- EXPORTAR / IMPORTAR -->
     <div class="help-section" id="help-tab-io">
       <h2>Pestaña: Exportar / Importar</h2>
-      <p class="help-subtitle">Gestión de archivos de caso y almacenamiento local</p>
-      <h3>Almacenamiento automático</h3>
-      <p>DAFNE guarda el caso activo automáticamente en localStorage cada vez que editas. No necesitas hacer nada — el caso persiste aunque cierres el navegador.</p>
+      <p class="help-subtitle">Guardado en la base y copias en archivo</p>
+      <h3>Guardado automático</h3>
+      <p>DAFNE guarda el caso abierto en la base unos segundos después de cada cambio. El indicador del encabezado dice si está guardado (✓), pendiente (●) o si hay un problema (⚠). Si se corta la conexión, reintenta solo: no cierres la pestaña hasta que vuelva a decir ✓.</p>
       <h3>Múltiples casos</h3>
-      <p>Usa el botón <strong>📋 Ver casos guardados</strong> para ver y cambiar entre todos los casos almacenados en este dispositivo.</p>
+      <p>Usa <strong>👥 Pacientes</strong> para ver tus pacientes y abrir el caso de cada uno. Solo ves a los que atiendes tú.</p>
       <h3>Exportar como .json</h3>
       <p>El archivo .json contiene todos los datos del caso: paciente, nodos, conexiones, sesiones, formulación, kernels. Es el formato de backup y transferencia de DAFNE.</p>
       <h3>Importar</h3>
-      <p>Abre un archivo .json o .dafne (formato anterior) para cargarlo en DAFNE. El caso actual se reemplaza por el importado.</p>
+      <p>Abre un archivo .json o .dafne (formato anterior) y DAFNE te pide elegir a qué paciente pertenece para subirlo a la base. Mientras no lo subas, los cambios no se guardan en ningún lado.</p>
       <div class="help-callout">
-        <strong>Recomendación:</strong> Exporta regularmente como .json y guarda en una carpeta segura (nube, disco externo). El localStorage puede perderse si borras datos del navegador.
+        <strong>Ojo:</strong> un archivo .json descargado contiene datos clínicos completos. Guárdalo solo en un lugar cifrado y bórralo cuando ya no lo necesites.
       </div>
     </div>
 
@@ -3714,7 +3717,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
     </div>
 
     <div style="padding:12px 14px; background:#EBF2EC; border-radius:6px; border:1px solid #BDD4C0; font-size:11px; color:#4A5C52; line-height:1.6; margin-bottom:20px;">
-      ✓ La configuración se guarda automáticamente en este dispositivo y se carga al abrir DAFNE.
+      ✓ La configuración se guarda automáticamente en tu cuenta y se carga al iniciar sesión, en cualquier equipo.
     </div>
 
     <hr style="border:none; border-top:1px solid #DDD7D0; margin:20px 0;">
@@ -3748,6 +3751,9 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
 
 <div id="toast"></div>
 
+<script src="vendor/supabase-js-2.116.0.umd.js"></script>
+<script src="dafne-config.js"></script>
+<script src="dafne-nube.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTES
@@ -3863,8 +3869,8 @@ function normalizeProcessKey(raw) {
 // (Hofmann, Hayes & Lorscheid, 2021)
 // ═══════════════════════════════════════════════════════════════════════════
 // Cada kernel: nombre, dimensión, definición, indicaciones, procedimiento, ejemplo.
-// Esta es la biblioteca POR DEFECTO. La biblioteca global del terapeuta
-// (en localStorage) puede sobreescribirla. La biblioteca del caso (en .dafne)
+// Esta es la biblioteca POR DEFECTO. La biblioteca personal del terapeuta
+// (en su cuenta, tabla terapeuta_preferencias) puede sobreescribirla. La biblioteca del caso (en .dafne)
 // puede sobreescribir ambas.
 
 const DEFAULT_KERNEL_LIBRARY = [
@@ -4372,28 +4378,13 @@ function cloneKernelLibrary(lib) {
   return JSON.parse(JSON.stringify(lib));
 }
 
-// localStorage para biblioteca global del terapeuta
-const GLOBAL_LIBRARY_KEY = 'dafne_global_kernel_library_v1';
+// Biblioteca personal del terapeuta: vive en su cuenta (tabla terapeuta_preferencias)
 function loadGlobalLibrary() {
-  try {
-    const raw = localStorage.getItem(GLOBAL_LIBRARY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {}
-  return null;
+  const lib = Nube.getBiblioteca();
+  return (Array.isArray(lib) && lib.length > 0) ? lib : null;
 }
-function saveGlobalLibrary(lib) {
-  try {
-    localStorage.setItem(GLOBAL_LIBRARY_KEY, JSON.stringify(lib));
-    return true;
-  } catch (e) { return false; }
-}
-function resetGlobalLibrary() {
-  try { localStorage.removeItem(GLOBAL_LIBRARY_KEY); return true; }
-  catch (e) { return false; }
-}
+function saveGlobalLibrary(lib) { return Nube.setBiblioteca(lib); }
+function resetGlobalLibrary() { return Nube.setBiblioteca(null); }
 
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5813,10 +5804,10 @@ function resetKernelToDefault() {
 }
 
 function saveAsGlobalLibrary() {
-  if (!confirm('Guardar la biblioteca actual como tu biblioteca global de terapeuta.\n\nEsto se guarda en este navegador y estará disponible en todos los casos futuros (los casos ya guardados con su propia biblioteca no se afectan).')) return;
+  if (!confirm('Guardar la biblioteca actual como tu biblioteca global de terapeuta.\n\nEsto se guarda en tu cuenta y estará disponible en todos los casos futuros (los casos ya guardados con su propia biblioteca no se afectan).')) return;
   const ok = saveGlobalLibrary(state.kernelLibrary);
   if (ok) toast('Biblioteca guardada como global');
-  else toast('No se pudo guardar (localStorage no disponible)');
+  else toast('No se pudo guardar tu biblioteca');
 }
 
 function resetToDefaultLibrary() {
@@ -8011,6 +8002,7 @@ function ejeAlianzaAlert() {
 // ── PBAT: formulario y registros ────────────────────────────────────────────
 let _pbatSeq = 1;
 function openPBATForm() {
+  if (evaluacionesSoloLectura()) return;
   const cont = document.getElementById('eje-pbat-form');
   if (!cont) return;
   const today = new Date().toISOString().slice(0, 10);
@@ -8041,6 +8033,7 @@ function closePBATForm() {
   if (cont) { cont.style.display = 'none'; cont.innerHTML = ''; }
 }
 function savePBAT() {
+  if (evaluacionesSoloLectura()) return;
   const items = {};
   PBAT_ITEMS.forEach(it => { items[it.key] = Number(document.getElementById('pbat-in-' + it.key).value); });
   if (!state.pbat) state.pbat = [];
@@ -8057,6 +8050,7 @@ function savePBAT() {
   toast('RUMBO registrado');
 }
 function deletePBAT(id) {
+  if (evaluacionesSoloLectura()) return;
   if (!confirm('¿Eliminar este registro RUMBO?')) return;
   state.pbat = (state.pbat || []).filter(p => p.id !== id);
   markDirty(); renderEJE();
@@ -8117,7 +8111,7 @@ function renderPBATList() {
         <strong>RUMBO</strong>
         <span>${r.date || 'sin fecha'}${r.session ? ' · sesión ' + r.session : ''}</span>
         <span style="margin-left:auto;">IPA <strong>${Math.round(pbatFlex(r) ?? 0)}</strong> · IPM <strong>${Math.round(pbatInflex(r) ?? 0)}</strong></span>
-        <button class="btn small ghost danger" onclick="deletePBAT(${r.id})">✕</button>
+        <button class="btn small ghost danger eje-escribe" onclick="deletePBAT(${r.id})">✕</button>
       </div>
       <div class="rmb-legend">
         <span><span class="sw" style="background:#B5613F"></span>Bloqueo (−) · qué frena</span>
@@ -8249,6 +8243,7 @@ function parseMapaReport(text) {
 }
 
 async function onMapaDocx(ev) {
+  if (evaluacionesSoloLectura()) return;
   const file = ev.target.files && ev.target.files[0];
   ev.target.value = '';
   if (!file) return;
@@ -8262,6 +8257,7 @@ async function onMapaDocx(ev) {
 }
 
 function openMapaPaste() {
+  if (evaluacionesSoloLectura()) return;
   const cont = document.getElementById('eje-mapa-paste');
   if (!cont) return;
   cont.innerHTML = `<div class="eje-form">
@@ -8359,6 +8355,7 @@ function mapaSheetVqOrder() {
   return sel ? sel.value : 'oficial';
 }
 function openMapaSheetPaste() {
+  if (evaluacionesSoloLectura()) return;
   const cont = document.getElementById('eje-mapa-paste');
   if (!cont) return;
   _mapaSheetRows = [];
@@ -8424,6 +8421,7 @@ function previewMapaSheet() {
 }
 
 function importMapaSheetRow(i) {
+  if (evaluacionesSoloLectura()) return;
   const r = _mapaSheetRows[i];
   if (!r) return;
   const nomCaso = (state.patient.name || '').trim();
@@ -8457,6 +8455,7 @@ function importMapaSheetRow(i) {
 }
 
 function addMapaFromText(text, source) {
+  if (evaluacionesSoloLectura()) return;
   let parsed;
   try { parsed = parseMapaReport(text); }
   catch (e) { toast(e.message); return; }
@@ -8505,11 +8504,13 @@ function addMapaFromText(text, source) {
 }
 
 function deleteMapa(id) {
+  if (evaluacionesSoloLectura()) return;
   if (!confirm('¿Eliminar este registro MAPA?')) return;
   state.mapa = (state.mapa || []).filter(m => m.id !== id);
   markDirty(); renderEJE();
 }
 function setMapaTipo(id, tipo) {
+  if (evaluacionesSoloLectura()) return;
   const m = (state.mapa || []).find(x => x.id === id);
   if (m) { m.tipo = tipo; markDirty(); renderEJE(); }
 }
@@ -8608,7 +8609,7 @@ function renderMapaRecords() {
         <strong>MAPA${m.registro ? ' · ' + escapeHTML(m.registro) : ''}</strong>
         <span>${m.date || 'sin fecha'}${m.session ? ' · sesión ' + m.session : ''}</span>
         <span style="font-size:10px; color:var(--ink-3);">· ▲▼ ${cmp}</span>
-        <span style="margin-left:auto; display:flex; gap:6px;">
+        <span class="eje-escribe" style="margin-left:auto; display:flex; gap:6px;">
           <select onchange="setMapaTipo(${m.id}, this.value)" style="font-size:10px;">
             <option value="basal" ${m.tipo === 'basal' ? 'selected' : ''}>Basal</option>
             <option value="seguimiento" ${m.tipo !== 'basal' ? 'selected' : ''}>Seguimiento</option>
@@ -8908,6 +8909,7 @@ const TEST_DEFS = {
 
 let _runner = null;
 function startTestRunner(kind) {
+  if (evaluacionesSoloLectura()) return;
   // kind: 'mapa' (batería completa) | 'rumbo' | 'gps'
   _runner = {
     kind,
@@ -9259,8 +9261,6 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
 }
 
 async function openCaseFile() {
-  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Descartar y abrir otro caso?')) return;
-
   if (FS_SUPPORTED) {
     try {
       const [fileHandle] = await window.showOpenFilePicker({
@@ -9271,8 +9271,7 @@ async function openCaseFile() {
       });
       const file = await fileHandle.getFile();
       const text = await file.text();
-      loadCaseFromJSON(text, file.name, fileHandle);
-      toast('Caso abierto: ' + file.name);
+      await cargarArchivoLocal(text, file.name, null);
     } catch (err) {
       if (err.name !== 'AbortError') alert('Error al abrir: ' + err.message);
     }
@@ -9286,35 +9285,22 @@ async function openCaseFile() {
       if (!file) return;
       try {
         const text = await file.text();
-        loadCaseFromJSON(text, file.name, null);
-        toast('Caso abierto: ' + file.name);
+        await cargarArchivoLocal(text, file.name, null);
       } catch (err) { alert('Error al abrir: ' + err.message); }
     };
     input.click();
   }
 }
 
-async function saveCase() {
-  // Si no hay archivo vinculado, comportarse como "Guardar como"
-  if (!state.fileHandle) return saveCaseAs();
+// "Guardar" guarda en la base. La copia en archivo es "Exportar" (saveCaseAs).
+async function saveCase() { return saveCaseNow(); }
 
-  if (FS_SUPPORTED) {
-    try {
-      const writable = await state.fileHandle.createWritable();
-      await writable.write(buildCaseJSON());
-      await writable.close();
-      state.dirty = false;
-      updatePatientQuick();
-      toast('Guardado · ' + state.fileName);
-    } catch (err) {
-      alert('Error al guardar: ' + err.message);
-    }
-  }
-}
-
+// Exporta una copia .json. No cambia el estado de guardado: una copia en disco
+// no sustituye al guardado en la base.
 async function saveCaseAs() {
   const suggestedName = (state.patient.name || 'caso')
     .replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase() + '.json';
+  const marcarLimpio = () => { if (!Nube.enNube()) state.dirty = false; updatePatientQuick(); };
 
   if (FS_SUPPORTED) {
     try {
@@ -9330,11 +9316,10 @@ async function saveCaseAs() {
       await writable.close();
       state.fileHandle = fileHandle;
       state.fileName = fileHandle.name;
-      state.dirty = false;
-      updatePatientQuick();
-      toast('Guardado · ' + state.fileName);
+      marcarLimpio();
+      toast('Copia exportada · ' + state.fileName);
     } catch (err) {
-      if (err.name !== 'AbortError') alert('Error al guardar: ' + err.message);
+      if (err.name !== 'AbortError') alert('Error al exportar: ' + err.message);
     }
   } else {
     // Fallback: download tradicional
@@ -9345,37 +9330,13 @@ async function saveCaseAs() {
     a.click();
     URL.revokeObjectURL(url);
     state.fileName = suggestedName;
-    state.dirty = false;
-    updatePatientQuick();
+    marcarLimpio();
     toast('Descargado · ' + suggestedName);
   }
 }
 
-function newCase() {
-  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Descartar y empezar un nuevo caso?')) return;
-  state.patient = { name:'', age:'', modality:'', therapist:'', reason:'', notes:'' };
-  state.nodes = []; state.edges = []; state.mainCycle = [];
-  state.formulation = { modelTemplate:'', model:'', development:'', maintenance:'', strengths:'', goals:'', questions:'', objectives:[] };
-  state.measureLinks = [];
-  _objSeq = 1;
-  state.detectedCycles = []; state.selectedNodeId = null; state.nextNodeId = 1;
-  state.caseProtocols = {};
-  state.fileHandle = null; state.fileName = null; state.dirty = false;
-  state.selectedKernelName = null; state.lsCaseId = null;
-  state.historia = {};
-  state.pbat = []; state.mapa = []; state.compuertas = []; state.arfVersions = [];
-  _pbatSeq = 1; _mapaSeq = 1; _compSeq = 1; _arfVerSeq = 1;
-  initSessions();
-  state.pendingAIResult = null;
-  lsSetActiveCaseId(null);
-  initKernelLibrary();
-  initEEMM();
-  syncPatientForm();
-  syncFormulationForm();
-  renderAll();
-  switchTab('patient');
-  toast('Nuevo caso');
-}
+// "Nuevo caso" = nuevo paciente: el caso siempre pertenece a alguien de la base.
+function newCase() { Nube.nuevoPaciente(); }
 
 // Atajos de teclado
 document.addEventListener('keydown', e => {
@@ -9397,7 +9358,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n' && !isTyping) {
     // No siempre se puede prevenir, pero intentamos
     if (e.preventDefault) e.preventDefault();
-    newCase();
+    Nube.nuevoPaciente();
     return;
   }
 });
@@ -9443,24 +9404,14 @@ setTimeout(() => {
   renderKernelsLibrary();
   updatePatientQuick();
   applyMobileUI();
-  updateLocalStorageBadge();
   updateWelcomeLsCount();
-  // Restore last case from localStorage — if found, skip welcome screen
-  const restored = tryRestoreLastCase();
-  if (restored) {
-    const ws = document.getElementById('welcome-screen');
-    if (ws) ws.style.display = 'none';
-    syncPatientForm();
-    syncFormulationForm();
-    renderAll();
-    updatePatientQuick();
-    toast('Caso restaurado: ' + (state.patient.name || 'sin nombre'));
-  }
   // Show FS banner if needed
   if (!FS_SUPPORTED) {
     const banner = document.getElementById('fs-support-banner');
     if (banner) banner.style.display = 'block';
   }
+  // Inicio de sesión: nada clínico se carga hasta que Nube confirme cuenta + segundo factor.
+  Nube.iniciar();
 }, 100);
 
 
@@ -9622,16 +9573,21 @@ function renderSessionHeader() {
 }
 
 // Guardar explícito de la sesión (además del autoguardado)
-function saveSessionNow() {
+async function saveSessionNow() {
   const ta = document.getElementById('notes-textarea');
   if (ta) currentSession().notes = ta.value;
   // Un caso totalmente vacío no es un fallo: no hay nada que perder.
   const nothingToSave = !hasSavableContent();
-  const ok = nothingToSave ? true : autoSaveToLocalStorage();
-  // Solo damos por guardado (y apagamos el aviso de "cambios sin guardar")
-  // si los datos llegaron realmente al dispositivo. Marcar dirty=false tras
-  // un fallo dejaba cerrar la pestaña sin advertencia y perder la sesión.
-  if (ok) state.dirty = false;
+  let ok;
+  if (nothingToSave) ok = true;
+  else if (!Nube.enNube()) {
+    // Caso que no está ligado a un paciente (venía de un archivo): no hay dónde guardar.
+    toast('Este caso no está en la base. Elige de quién es para subirlo.');
+    Nube.importarActual();
+    return;
+  } else ok = await Nube.guardarAhora();
+  // Solo damos por guardado si los datos llegaron realmente a la base
+  // (guardarAhora apaga el aviso de "cambios sin guardar" por sí sola).
   updatePatientQuick();
   const num = state.currentSessionIdx + 1;
   const blank = !(currentSession().notes || '').trim();
@@ -9640,13 +9596,11 @@ function saveSessionNow() {
   if (at) {
     at.textContent = ok
       ? '✓ Sesión ' + num + ' guardada ' + new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
-      : '⚠️ Sesión ' + num + ' NO se pudo guardar — exporta el caso a un archivo';
+      : '⚠️ Sesión ' + num + ' NO se pudo guardar — sigue reintentando; no cierres la pestaña';
     at.style.color = ok ? '' : '#b3261e';
   }
-  if (ok) {
-    toast('Sesión ' + num + ' guardada' + (blank ? ' (en blanco) ✓' : ' en este dispositivo ✓'));
-  }
-  // Si falló, lsSaveCase ya mostró el aviso concreto: no lo pisamos con otro toast.
+  if (ok) toast('Sesión ' + num + ' guardada' + (blank ? ' (en blanco) ✓' : ' en la base ✓'));
+  // Si falló, el indicador del encabezado ya muestra el motivo.
 }
 
 // Editor a pantalla completa para las notas
@@ -9767,7 +9721,7 @@ function renderSessionMeta() {
               ${gps.semana ? `<br><em>Esta semana yo:</em> ${escapeHTML(gps.semana)}` : ''}
             </div>`
           : `<div style="font-size:11px; color:var(--ink-3);">Sin GPS todavía. El paciente lo responde en la tablet al cierre de la sesión.</div>`}
-        <button type="button" class="btn small secondary" style="margin-top:6px;" onclick="startTestRunner('gps')">🖥 ${gpsAnswered(gps) ? 'Volver a aplicar' : 'Aplicar GPS ahora'} (modo paciente)</button>
+        <button type="button" class="btn small secondary eje-escribe" style="margin-top:6px;" onclick="startTestRunner('gps')">🖥 ${gpsAnswered(gps) ? 'Volver a aplicar' : 'Aplicar GPS ahora'} (modo paciente)</button>
       </div>
       <div class="meta-actions">
         <button type="button" class="btn small ghost danger" onclick="deleteSession()">Eliminar sesión</button>
@@ -9791,6 +9745,7 @@ function measureNamesDatalist() {
 }
 
 function setSessionGPS(key, value) {
+  if (evaluacionesSoloLectura()) return;
   const s = currentSession();
   if (!s.gps) s.gps = blankGPS();
   s.gps[key] = (key === 'llevo' || key === 'semana') ? value : Number(value);
@@ -10363,43 +10318,19 @@ REGLAS DE CALIDAD:
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// PERSISTENCIA EN LOCALSTORAGE — para iPad y dispositivos sin File System API
+// PERSISTENCIA — el caso vive en la base (ver dafne-nube.js)
 // ═══════════════════════════════════════════════════════════════════════════
+// Nada clínico se escribe en el equipo. Lo de abajo son restos de las versiones
+// que guardaban los casos en localStorage: solo se LEEN y se BORRAN, para poder
+// subirlos a la base (Nube.abrirLocales) y limpiar el equipo.
 
-const LS_ACTIVE_KEY   = 'dafne_active_case_v1';      // caso activo (autoguardado)
-const LS_CASE_LIST    = 'dafne_case_list_v1';         // índice { id, name, date, size }
-const LS_CASE_PREFIX  = 'dafne_case_';                // prefijo para cada caso guardado
-
-// ── Helpers ───────────────────────────────────────────────────────────────
+const LS_ACTIVE_KEY   = 'dafne_active_case_v1';
+const LS_CASE_LIST    = 'dafne_case_list_v1';
+const LS_CASE_PREFIX  = 'dafne_case_';
 
 function lsGetCaseList() {
   try { return JSON.parse(localStorage.getItem(LS_CASE_LIST) || '[]'); }
   catch(e) { return []; }
-}
-
-function lsSaveCaseList(list) {
-  try { localStorage.setItem(LS_CASE_LIST, JSON.stringify(list)); return true; }
-  catch(e) { return false; }
-}
-
-function lsSaveCase(id, json, name) {
-  try {
-    localStorage.setItem(LS_CASE_PREFIX + id, json);
-    const list = lsGetCaseList();
-    const idx = list.findIndex(c => c.id === id);
-    const entry = { id, name: name || 'Sin nombre', date: new Date().toISOString(), size: json.length };
-    if (idx >= 0) list[idx] = entry; else list.unshift(entry);
-    // Si el índice no se puede escribir, el caso quedaría guardado pero
-    // invisible en "Ver casos guardados": eso es un fallo, no un éxito.
-    return lsSaveCaseList(list);
-  } catch(e) {
-    if (e.name === 'QuotaExceededError' || e.code === 22) {
-      toast('⚠️ Almacenamiento lleno. Exporta y borra casos antiguos.');
-    } else {
-      toast('⚠️ No se pudo guardar en este dispositivo: ' + (e.message || e.name));
-    }
-    return false;
-  }
 }
 
 function lsLoadCase(id) {
@@ -10410,8 +10341,7 @@ function lsLoadCase(id) {
 function lsDeleteCase(id) {
   try {
     localStorage.removeItem(LS_CASE_PREFIX + id);
-    const list = lsGetCaseList().filter(c => c.id !== id);
-    lsSaveCaseList(list);
+    localStorage.setItem(LS_CASE_LIST, JSON.stringify(lsGetCaseList().filter(c => c.id !== id)));
   } catch(e) {}
 }
 
@@ -10421,32 +10351,16 @@ function lsGetActiveCaseId() {
 }
 
 function lsSetActiveCaseId(id) {
-  try { localStorage.setItem(LS_ACTIVE_KEY, id || ''); }
+  try { if (id) localStorage.setItem(LS_ACTIVE_KEY, id); else localStorage.removeItem(LS_ACTIVE_KEY); }
   catch(e) {}
 }
 
-function lsEstimateUsage() {
-  // Rough estimate of localStorage usage in KB
-  let total = 0;
-  try {
-    for (let k in localStorage) {
-      if (Object.prototype.hasOwnProperty.call(localStorage, k)) {
-        total += (localStorage[k].length + k.length) * 2; // UTF-16
-      }
-    }
-  } catch(e) {}
-  return Math.round(total / 1024);
-}
-
-// ── Autoguardado con debounce ─────────────────────────────────────────────
-
-let _autoSaveTimer = null;
-
-function scheduleAutoSave() {
-  if (_autoSaveTimer) clearTimeout(_autoSaveTimer);
-  _autoSaveTimer = setTimeout(() => {
-    autoSaveToLocalStorage();
-  }, 2000); // 2s after last change
+// Las evaluaciones (RUMBO, MAPA, GPS) las responde el paciente en su app y la
+// base solo acepta ese camino: si Dafne las escribiera, el guardado las
+// descartaría en silencio. Los botones están ocultos; esto es el cinturón.
+function evaluacionesSoloLectura() {
+  toast('Las evaluaciones las responde el paciente en su app; aquí solo se leen.');
+  return true;
 }
 
 // ¿Hay algo que valga la pena guardar? Antes esto solo miraba nodos y nombre
@@ -10465,146 +10379,50 @@ function hasSavableContent() {
   );
 }
 
-// Devuelve true solo si los datos quedaron realmente escritos en el dispositivo.
-// Quien llame a esta función NO debe confirmar el guardado sin comprobarlo.
-function autoSaveToLocalStorage() {
-  if (!hasSavableContent()) return false; // nothing to save
-  const caseId = state.lsCaseId || ('case_' + Date.now());
-  const name = state.patient.name || 'Sin nombre';
-  const json = buildCaseJSON();
-  if (!lsSaveCase(caseId, json, name)) return false;
-  state.lsCaseId = caseId;
-  lsSetActiveCaseId(caseId);
-  updateLocalStorageBadge();
-  return true;
-}
-
-// Guardado explícito del caso desde el panel de casos guardados.
-// Confirma solo si el guardado se completó de verdad.
-function saveCaseNow() {
-  if (!hasSavableContent()) { toast('No hay nada que guardar todavía'); return; }
-  if (autoSaveToLocalStorage()) {
-    state.dirty = false;
-    updatePatientQuick();
-    toast('Guardado en este dispositivo ✓');
+// Guardado explícito (botón 💾, Ctrl+S). Confirma solo si llegó a la base.
+async function saveCaseNow() {
+  if (!Nube.enNube()) {
+    if (!hasSavableContent()) { toast('No hay nada que guardar todavía'); return false; }
+    toast('Este caso no está en la base. Elige de quién es para subirlo.');
+    Nube.importarActual();
+    return false;
   }
-  // Si falló, lsSaveCase ya mostró el motivo concreto.
+  const ok = await Nube.guardarAhora();
+  if (ok) { updatePatientQuick(); toast('Guardado en la base ✓'); }
+  // Si falló, el indicador del encabezado muestra el motivo y el reintento.
+  return ok;
 }
 
-function updateLocalStorageBadge() {
-  const badge = document.getElementById('ls-badge');
-  if (!badge) return;
-  const list = lsGetCaseList();
-  const usage = lsEstimateUsage();
-  badge.textContent = `${list.length} caso(s) · ~${usage} KB usados`;
-}
-
-// Hook into markDirty to trigger autoSave
+// Cada cambio pasa por markDirty(): avisa a la nube para que programe el guardado.
 const _origMarkDirty = markDirty;
 markDirty = function() {
   _origMarkDirty();
-  scheduleAutoSave();
+  Nube.marcar();
 };
 
-// ── Gestión de casos guardados ────────────────────────────────────────────
-
-function openSavedCasesPanel() {
-  const list = lsGetCaseList();
-  const usage = lsEstimateUsage();
-  const modal = document.getElementById('modal');
-  const content = document.getElementById('modal-content');
-
-  if (!list.length) {
-    content.innerHTML = `
-      <h3>Casos guardados en este dispositivo</h3>
-      <p style="font-size:11px; color:#666; margin-bottom:14px;">
-        No hay casos guardados aún. Cuando trabajes en un caso, se guardará automáticamente aquí.
-      </p>
-      <div style="display:flex; justify-content:flex-end;">
-        <button class="btn small ghost" onclick="closeModal()">Cerrar</button>
-      </div>`;
-  } else {
-    const rows = list.map(c => {
-      const date = new Date(c.date).toLocaleDateString('es-EC', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
-      const kb = Math.round(c.size / 1024 * 10) / 10;
-      const isActive = c.id === state.lsCaseId;
-      return `<div style="display:flex; align-items:center; gap:8px; padding:8px 10px; margin-bottom:6px; background:${isActive ? '#EBF2EC' : '#faf8f4'}; border:1px solid ${isActive ? '#7A8C6E' : '#e0d8c8'}; border-radius:6px;">
-        <div style="flex:1; min-width:0;">
-          <div style="font-size:12px; font-weight:600; color:#4A5C52; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(c.name)}${isActive ? ' <span style="font-size:9px; color:#7A8C6E;">(activo)</span>' : ''}</div>
-          <div style="font-size:10px; color:#888;">${date} · ${kb} KB</div>
-        </div>
-        <button class="btn small" onclick="loadCaseFromLS('${c.id}')">Abrir</button>
-        <button class="btn small danger" onclick="deleteCaseFromLS('${c.id}')" title="Eliminar">✕</button>
-      </div>`;
-    }).join('');
-
-    content.innerHTML = `
-      <h3>Casos guardados en este dispositivo</h3>
-      <p style="font-size:10px; color:#888; margin-bottom:12px;">
-        Almacenamiento usado: ~${usage} KB de ~5,000 KB disponibles.
-        Los casos se guardan automáticamente al editar.
-        Para liberar espacio, elimina casos que ya exportaste como .json.
-      </p>
-      <div style="max-height:340px; overflow-y:auto; margin-bottom:12px;">${rows}</div>
-      <div style="display:flex; gap:8px; justify-content:space-between; align-items:center;">
-        <button class="btn small secondary" onclick="newCaseLS()">＋ Nuevo caso</button>
-        <button class="btn small ghost" onclick="closeModal()">Cerrar</button>
-      </div>`;
-  }
-  modal.classList.add('active');
-}
-
-function loadCaseFromLS(id) {
-  if (state.dirty && !confirm('Hay cambios sin guardar. ¿Abrir otro caso de todos modos?')) return;
-  const json = lsLoadCase(id);
-  if (!json) { toast('No se encontró el caso'); return; }
-  try {
-    loadCaseFromJSON(json, null, null);
-    state.lsCaseId = id;
-    lsSetActiveCaseId(id);
-    closeModal();
-    const name = state.patient.name || 'Sin nombre';
-    toast('Caso abierto: ' + name);
-    switchTab('patient');
-  } catch(e) {
-    alert('Error al abrir: ' + e.message);
+// Un archivo abierto desde el disco NO queda ligado a ningún caso de la base:
+// si siguiera ligado, el autoguardado escribiría el archivo encima del caso.
+async function cargarArchivoLocal(texto, nombre, handle) {
+  if (Nube.enNube() && state.dirty) await Nube.guardarAhora();
+  loadCaseFromJSON(texto, nombre, handle);   // si falla, lanza antes de tocar nada
+  Nube.desvincular();
+  state.dirty = true;                        // no está guardado en ningún lado todavía
+  updatePatientQuick();
+  toast('Archivo abierto: ' + nombre);
+  switchTab('patient');
+  if (confirm('"' + (state.patient.name || nombre) + '" se abrió desde un archivo y todavía NO está en la base.\n\n¿Subirlo ahora a un paciente?')) {
+    Nube.importarActual();
   }
 }
 
-function deleteCaseFromLS(id) {
-  const list = lsGetCaseList();
-  const c = list.find(x => x.id === id);
-  if (!confirm(`¿Eliminar "${c ? c.name : id}" del almacenamiento local?\n\nEsto no se puede deshacer. Si tienes una copia exportada como .dafne estás a salvo.`)) return;
-  lsDeleteCase(id);
-  openSavedCasesPanel(); // refresh
-  toast('Caso eliminado del almacenamiento local');
-}
-
-function newCaseLS() {
-  closeModal();
-  newCase();
-}
-
-// ── Restaurar caso activo al cargar ──────────────────────────────────────
-
-function tryRestoreLastCase() {
-  const activeId = lsGetActiveCaseId();
-  if (!activeId) return false;
-  const json = lsLoadCase(activeId);
-  if (!json) return false;
-  try {
-    loadCaseFromJSON(json, null, null);
-    state.lsCaseId = activeId;
-    const name = state.patient.name || 'caso';
-    console.log('DAFNE: restored case from localStorage:', name);
-    return true;
-  } catch(e) {
-    console.warn('DAFNE: could not restore last case', e);
-    return false;
+// Preferencias del terapeuta (biblioteca de kernels, config) recién cargadas.
+function onPreferenciasCargadas() {
+  if (!Nube.enNube() && !state.caseKernelOverride) {
+    initKernelLibrary();
+    if (typeof renderKernelsLibrary === 'function') renderKernelsLibrary();
   }
+  if (document.getElementById('view-config')?.classList.contains('active')) loadConfigView();
 }
-
-
 
 function isMobile() {
   return window.innerWidth <= 768;
@@ -10644,7 +10462,7 @@ function dismissWelcome(callback) {
 }
 
 function welcomeNewCase() {
-  dismissWelcome(() => switchTab('notes'));
+  dismissWelcome(() => Nube.abrirPacientes());
 }
 
 async function welcomeOpenCase() {
@@ -10652,7 +10470,7 @@ async function welcomeOpenCase() {
 }
 
 function welcomeOpenSaved() {
-  dismissWelcome(() => openSavedCasesPanel());
+  dismissWelcome(() => Nube.abrirLocales());
 }
 
 function welcomeImportFile(event) {
@@ -10666,11 +10484,7 @@ function welcomeImportFile(event) {
   const reader = new FileReader();
   reader.onload = e => {
     try {
-      dismissWelcome(() => {
-        loadCaseFromJSON(e.target.result, file.name, null);
-        toast('Caso abierto: ' + file.name);
-        switchTab('patient');
-      });
+      dismissWelcome(() => cargarArchivoLocal(e.target.result, file.name, null));
     } catch (err) { alert('Error al abrir: ' + err.message); }
   };
   reader.readAsText(file);
@@ -10681,8 +10495,11 @@ function updateWelcomeLsCount() {
   const count = lsGetCaseList().length;
   const badge = document.getElementById('welcome-ls-count');
   if (badge) badge.textContent = count > 0 ? count : '';
+  // Solo se ofrece si de verdad quedaron casos de versiones anteriores en este equipo.
   const btn = document.getElementById('welcome-ls-cases');
-  if (btn) btn.style.display = ''; // always show
+  if (btn) btn.style.display = count > 0 ? '' : 'none';
+  const btn2 = document.getElementById('btn-locales');
+  if (btn2) btn2.style.display = count > 0 ? '' : 'none';
 }
 
 // Mobile file input handler for opening cases
@@ -10696,12 +10513,7 @@ function importCaseFromInput(event) {
   }
   const reader = new FileReader();
   reader.onload = e => {
-    try {
-      loadCaseFromJSON(e.target.result, file.name, null);
-      toast('Caso abierto: ' + file.name);
-    } catch (err) {
-      alert('Error al abrir: ' + err.message);
-    }
+    cargarArchivoLocal(e.target.result, file.name, null).catch(err => alert('Error al abrir: ' + err.message));
   };
   reader.readAsText(file);
   event.target.value = '';
@@ -11049,14 +10861,8 @@ function buildUserMessage(notes) {
 // ═══════════════════════════════════════════════════════════════════════════
 // CONFIGURACIÓN (terapeuta, centro, ciudad, contacto)
 // ═══════════════════════════════════════════════════════════════════════════
-const CFG_KEY = 'dafne_config_v1';
-
-function loadConfig() {
-  try {
-    const raw = localStorage.getItem(CFG_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch { return {}; }
-}
+// Vive en la cuenta del terapeuta (tabla terapeuta_preferencias), no en el equipo.
+function loadConfig() { return Nube.getConfig(); }
 
 function saveConfig() {
   const cfg = {
@@ -11065,7 +10871,7 @@ function saveConfig() {
     city:      (document.getElementById('cfg-city')      || {}).value || '',
     contact:   (document.getElementById('cfg-contact')   || {}).value || '',
   };
-  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+  Nube.setConfig(cfg);
   // Reflejar en estado del caso si el campo terapeuta está vacío
   if (!state.patient.therapist && cfg.therapist) {
     // No sobreescribir — solo referencia

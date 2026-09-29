@@ -110,6 +110,8 @@ produce, no de la lectura del PRD.
 | `05_fundamentos_caso.sql` | Migración: versión del caso (bloqueo optimista), auditoría por operación, biblioteca de kernels del caso y preferencias del terapeuta. |
 | `06_guardar_cargar_caso.sql` | Migración: `cargar_caso`, `exportar_caso`, `guardar_caso` e `importar_caso`. El único puente entre el JSON v1.0 y las tablas. |
 | `07_prueba_caso.sql` | Prueba de ese puente haciéndose pasar por los dos terapeutas: ida y vuelta, conflicto de versión, aislamiento y que guardar no pise las evaluaciones del paciente. 12/12 al 18 sep 2026. |
+| `15_perfil_y_permisos.sql` | Migración: `mi_perfil()` (lo que necesita el inicio de sesión de Dafne) y cierra a `anon` las RPC del caso. |
+| `16_prueba_cliente_dafne.sql` | Prueba de lo que manda `dafne-nube.js`: caso en blanco, lo que emite `buildCaseJSON()` de un caso nuevo y un caso de versión anterior. |
 | `mapeo.json` | Correspondencia campo por campo, legible por máquina. Fuente única de verdad. |
 | `verificar_correspondencia.js` | Comprueba que ningún campo de un caso quede sin destino. |
 | `lint_esquema.js` | Consistencia interna de 00+01+02: FK huérfanas, enums sin definir, tablas sin RLS o sin política, funciones `security definer` sin `search_path`. |

@@ -97,6 +97,37 @@ En **cada** computadora y en el iPad.
 (lo pendiente de la F0.4). Producción (`Dafne`) se despliega a mano, por David,
 cuando apruebe lo probado: la IA no se conecta ahí.
 
+## Estado de las etapas 2 y 3 (28 sep 2026)
+
+Escritas y probadas en `dafne-pruebas` con un cliente de Supabase simulado (no se
+crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
+`dafne-nube.js`, `dafne-nube.css`, `vendor/supabase-js-2.116.0.umd.js`; cambios en
+`index.html` y `sw.js` (`dafne-v1.2.0`).
+
+- **Acceso**: correo + contraseña + TOTP. `mi_perfil()` decide si la cuenta es de
+  terapeuta *antes* de pedir el segundo factor; una cuenta de paciente o inactiva
+  se cierra sin inscribirla. Recuperar contraseña por enlace. La sesión vive en
+  `sessionStorage` (al cerrar la pestaña hay que entrar de nuevo) y se cierra a
+  los 30 min sin actividad; si un guardado pendiente no llegó, la pantalla queda
+  tapada pero el caso sigue en memoria y se guarda al volver a entrar.
+- **Casos**: *Mis pacientes* (solo los propios), paciente nuevo = `crear_paciente`
+  + `importar_caso` en blanco, autoguardado a los 5 s, un guardado a la vez,
+  reintento con espera creciente si no hay red, conflicto (`P0409`) → diálogo que
+  ofrece recargar o descargar la propia versión; nunca se pisa. Indicador de
+  estado en el encabezado. Nada clínico en `localStorage`.
+- **Evaluaciones** (GPS, RUMBO, MAPA) en solo lectura: botones ocultos y guardas
+  en las funciones que las escribían.
+- **Etapa 4 incluida**: los casos que dejaron versiones anteriores en el navegador
+  se suben uno a uno, se vuelven a leer de la base, se comparan por recuento de
+  piezas y solo entonces se ofrece borrar la copia local. Un archivo `.json`
+  abierto queda desvinculado de la base hasta que se elige a qué paciente sube.
+- **Preferencias** (datos del terapeuta y biblioteca de kernels) en
+  `terapeuta_preferencias`; lo que hubiera en el navegador se sube una vez.
+- **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
+  las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
+  (etapa 5), sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con
+  sesión (etapa 7), y una prueba real de primer ingreso con cuenta de David.
+
 ## Contrato con la app del paciente
 
 1. **Evaluaciones**: las escribe la app del paciente, vía funciones, en

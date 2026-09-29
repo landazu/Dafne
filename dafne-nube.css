@@ -1,0 +1,96 @@
+/* Inicio de sesión, "Mis pacientes" e indicador de guardado de Dafne */
+
+#nube-login {
+  position: fixed; inset: 0; z-index: 10000;
+  background: #f4efe6; display: none; overflow-y: auto;
+  align-items: center; justify-content: center; padding: 16px;
+  font-family: inherit; color: #333;
+}
+#nube-login.visible { display: flex; }
+.nube-card {
+  width: 100%; max-width: 400px; background: #fff; border: 1px solid #e0d8c8;
+  border-radius: 12px; padding: 26px 24px; box-shadow: 0 6px 24px rgba(74,92,82,.12);
+}
+.nube-card h2 { margin: 0 0 4px; font-size: 20px; color: #4A5C52; }
+.nube-card .nube-sub { font-size: 12px; color: #777; margin: 0 0 16px; line-height: 1.5; }
+.nube-card label { display: block; font-size: 11px; font-weight: 600; color: #666; margin: 12px 0 4px; }
+.nube-card input[type=text], .nube-card input[type=email], .nube-card input[type=password] {
+  width: 100%; box-sizing: border-box; font-size: 14px; padding: 9px 10px;
+  border: 1px solid #d5ccbc; border-radius: 7px; font-family: inherit;
+}
+.nube-card input:focus { outline: 2px solid #8AA898; border-color: #8AA898; }
+.nube-card input.nube-codigo { font-size: 24px; letter-spacing: .35em; text-align: center; font-variant-numeric: tabular-nums; }
+.nube-btn {
+  display: block; width: 100%; margin-top: 16px; padding: 10px 12px; font-size: 14px; font-weight: 600;
+  border: 0; border-radius: 8px; background: #4A5C52; color: #fff; cursor: pointer; font-family: inherit;
+}
+.nube-btn:hover { background: #3c4b43; }
+.nube-btn:disabled { opacity: .55; cursor: default; }
+.nube-btn.sec { background: transparent; color: #4A5C52; border: 1px solid #c9bfae; font-weight: 500; }
+.nube-btn.sec:hover { background: #f4efe6; }
+.nube-btn.mini { display: inline-block; width: auto; margin: 0; padding: 5px 10px; font-size: 12px; }
+.nube-link { background: none; border: 0; padding: 0; color: #4A5C52; font-size: 12px; text-decoration: underline; cursor: pointer; font-family: inherit; }
+.nube-msg { margin-top: 12px; font-size: 12.5px; line-height: 1.45; padding: 8px 10px; border-radius: 7px; display: none; }
+.nube-msg.error { display: block; background: #fbeceb; color: #8c1d18; border: 1px solid #f0c9c6; }
+.nube-msg.info  { display: block; background: #eaf1ec; color: #3c5347; border: 1px solid #cfdcd3; }
+.nube-qr { display: block; margin: 12px auto; width: 190px; height: 190px; background: #fff; border: 1px solid #e0d8c8; border-radius: 8px; }
+.nube-secreto { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; background: #faf8f4; border: 1px dashed #d5ccbc; border-radius: 6px; padding: 6px 8px; text-align: center; user-select: all; }
+.nube-pasos { font-size: 12.5px; color: #555; line-height: 1.55; padding-left: 18px; margin: 8px 0; }
+.nube-entorno { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; background: #F0E9DD; color: #8a6d3b; margin-bottom: 10px; }
+
+/* Indicador de estado en el encabezado */
+#save-status {
+  font-size: 11px; padding: 3px 9px; border-radius: 10px; white-space: nowrap;
+  background: #eef2ef; color: #4A5C52; border: 1px solid transparent; cursor: default;
+}
+#save-status.pendiente, #save-status.guardando { background: #f6efe0; color: #8a6d3b; }
+#save-status.sinred, #save-status.error, #save-status.conflicto { background: #fbeceb; color: #8c1d18; border-color: #f0c9c6; font-weight: 600; }
+#save-status.ninguno { background: #f1eee8; color: #888; }
+#nube-usuario { font-size: 11px; color: #666; white-space: nowrap; }
+#nube-usuario button { font-size: 11px; margin-left: 4px; }
+
+/* Pantalla "Mis pacientes" y diálogos */
+#nube-panel {
+  position: fixed; inset: 0; z-index: 9000; background: rgba(40,50,45,.45);
+  display: none; align-items: flex-start; justify-content: center; padding: 4vh 12px; overflow-y: auto;
+}
+#nube-panel.visible { display: flex; }
+.nube-panel-card {
+  width: 100%; max-width: 640px; background: #fff; border-radius: 12px; padding: 20px 22px;
+  border: 1px solid #e0d8c8; box-shadow: 0 10px 40px rgba(0,0,0,.22);
+}
+.nube-panel-card h3 { margin: 0 0 4px; color: #4A5C52; font-size: 18px; }
+.nube-panel-card .nube-sub { font-size: 12px; color: #777; margin: 0 0 12px; }
+.nube-fila {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; margin-bottom: 6px;
+  background: #faf8f4; border: 1px solid #e0d8c8; border-radius: 8px;
+}
+.nube-fila.activa { background: #EBF2EC; border-color: #7A8C6E; }
+.nube-fila .nube-fila-txt { flex: 1; min-width: 0; }
+.nube-fila .nube-nombre { font-size: 13px; font-weight: 600; color: #4A5C52; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nube-fila .nube-meta { font-size: 10.5px; color: #888; }
+.nube-etiqueta { font-size: 9.5px; padding: 1px 6px; border-radius: 8px; background: #E8EFEA; color: #4A5C52; margin-left: 4px; font-weight: 600; }
+.nube-etiqueta.aviso { background: #F0E9DD; color: #8a6d3b; }
+.nube-lista { max-height: 52vh; overflow-y: auto; margin: 10px 0; }
+.nube-barra { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; }
+.nube-panel-card input[type=search], .nube-panel-card input[type=text] {
+  width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 13px; border: 1px solid #d5ccbc; border-radius: 7px; font-family: inherit;
+}
+.nube-panel-card label { display: block; font-size: 11px; font-weight: 600; color: #666; margin: 10px 0 3px; }
+.nube-panel-card .nube-chk { display: flex; gap: 6px; align-items: center; font-weight: 500; }
+.nube-vacio { font-size: 12.5px; color: #888; padding: 18px 8px; text-align: center; }
+
+@media (max-width: 480px) { .nube-card { padding: 22px 16px; } }
+@media print { #nube-login, #nube-panel, #save-status, #nube-usuario { display: none !important; } }
+
+/* Las evaluaciones (GPS, RUMBO, MAPA) las escribe el paciente: en Dafne solo se leen */
+.eje-escribe { display: none !important; }
+
+/* Encabezado: con los botones nuevos ya no cabe todo en una fila */
+#header-right { flex-shrink: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; padding: 5px 0; }
+#patient-quick { max-width: 140px; }
+#nube-usuario { display: inline-flex; align-items: center; gap: 2px; color: rgba(255,255,255,.8); }
+#nube-usuario .nube-nombre-u { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nube-usuario .hdr-btn { padding: 3px 9px; font-size: 10.5px; }
+/* La regla móvil que oculta el 3.º y 4.º botón del encabezado no debe alcanzar "Salir" */
+#nube-usuario .hdr-btn { display: inline-flex !important; }

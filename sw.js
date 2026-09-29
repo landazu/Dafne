@@ -1,7 +1,7 @@
 // DAFNE — service worker: habilita instalación como app y uso sin conexión.
 // Sube CACHE_VERSION cada vez que publiques cambios importantes en index.html
 // para forzar a los clientes a bajar la versión nueva.
-const CACHE_VERSION = 'dafne-v1.1.9'; // v1.1.9: prompt derivado de constantes, normalizacion en el camino de IA, notas de supervision al abrir archivo
+const CACHE_VERSION = 'dafne-v1.2.0'; // v1.2.0: inicio de sesion (contrasena + TOTP) y casos en Supabase; nada clinico en el equipo
 
 // Solo archivos que existen realmente en el sitio publicado.
 // OJO: './dafne_app_1.0.html' estaba aquí pero NO se despliega (el sitio sirve
@@ -12,6 +12,10 @@ const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './dafne-config.js',
+  './dafne-nube.js',
+  './dafne-nube.css',
+  './vendor/supabase-js-2.116.0.umd.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -55,6 +59,9 @@ self.addEventListener('fetch', event => {
 
   // Nunca cachear la función de IA: debe ir siempre a la red.
   if (url.pathname.startsWith('/.netlify/')) return;
+
+  // Las llamadas a la base (Supabase) son de otro origen y ya quedan fuera de
+  // arriba: nunca pasan por el caché, así que ningún dato clínico se guarda aquí.
 
   const isIcon = url.pathname.includes('/icons/');
 
