@@ -61,6 +61,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* que un display: grid no lo anule */
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--fondo); color: var(--tinta);
@@ -141,6 +142,17 @@ body.en-inicio { padding-bottom: 0; }
 .saludo { font-family: var(--serif); font-weight: 500; font-size: 1.6rem; line-height: 1.2; margin: 14px 0 0; color: var(--tinta); }
 .fecha-hoy { color: var(--tinta-3); font-size: 0.85rem; margin: 2px 0 8px; }
 .proceso { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 6px 0 12px; }
+/* Si no cabe, el borde inferior se desvanece: se nota que sigue más abajo. */
+.proceso.desborda {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+          mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+.pendiente-gps {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md);
+  padding: 4px 14px; margin: 0 0 12px; font-size: 0.95rem; color: var(--tinta-2);
+}
+.pendiente-gps .enlace { flex-shrink: 0; }
 .proxima { display: flex; align-items: center; gap: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; margin: 0 0 12px; }
 .proxima .icono { color: var(--oliva); }
 .proxima > span { display: flex; flex-direction: column; }
@@ -155,12 +167,13 @@ body.en-inicio { padding-bottom: 0; }
 .destacada h3 { font-family: var(--serif); font-weight: 500; font-size: 1.15rem; color: var(--oliva-titulo); margin: 0 0 6px; }
 
 .diario {
-  flex: 0 0 38%; min-height: 190px; margin: 0 -16px; padding: 18px 16px 0;
+  flex: 0 0 auto; min-height: 28%; margin: 0 -16px; padding: 18px 16px 20px;
   background: var(--pizarra-tinte); border-top-left-radius: var(--r-xl); border-top-right-radius: var(--r-xl);
 }
 .diario .etiqueta-pequena { color: var(--pizarra); display: flex; align-items: center; gap: 6px; }
 .diario .invita { font-family: var(--serif); font-size: 1.3rem; line-height: 1.25; color: var(--tinta); margin: 4px 0 4px; }
-.diario .boton { background: var(--accion-diario); color: var(--sobre-diario); width: calc(100% - 96px); }
+.diario .boton { background: var(--accion-diario); color: var(--sobre-diario); }
+.diario.con-fab .boton { width: calc(100% - 96px); }   /* deja lugar al botón de Dafne */
 .diario .boton:hover { background: var(--accion-diario-hover); }
 
 /* Dafne: el anillo del logo, no una cara. Cercana por cómo habla, no por
@@ -174,6 +187,41 @@ body.en-inicio { padding-bottom: 0; }
 .fab img { width: 40px; height: 40px; }
 .fab-texto { font-size: 0.68rem; line-height: 1; font-weight: 600; letter-spacing: 0.02em; }
 @media (min-width: 560px) { .fab { right: calc(50% - 260px + 16px); } }
+
+/* Accesos a lo anterior y lo que hay por hacer. */
+.atajos { display: flex; gap: 8px; margin: 0 0 12px; }
+.atajos button {
+  flex: 1; min-height: 40px; border-radius: var(--r-pill); border: 1px solid var(--borde-fuerte);
+  background: var(--superficie); color: var(--oliva-titulo); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer;
+}
+.por-hacer { margin: 0 0 12px; }
+.por-hacer .pendiente-gps { margin-bottom: 8px; }
+.lista-sesiones.compacta { margin: 0; gap: 8px; }
+.lista-sesiones.compacta button { padding: 10px 14px; border-radius: var(--r-md); }
+
+/* Acuerdos que se marcan: la casilla grande, el texto como siempre. */
+.acuerdos.marcables { list-style: none; padding-left: 0; }
+.acuerdo { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; margin: 0; cursor: pointer; }
+.acuerdo input { width: 22px; height: 22px; margin: 3px 0 0; flex-shrink: 0; accent-color: var(--accion); }
+.acuerdo input:checked + span { text-decoration: line-through; text-decoration-color: var(--oliva); opacity: 0.75; }
+
+/* Tareas */
+.cita-terapeuta { font-family: var(--serif); font-size: 1.05rem; color: var(--oliva-titulo); margin: 0; }
+.fila-registro { border: 1px solid var(--borde); border-radius: var(--r-md); background: var(--superficie); padding: 10px 12px; margin: 0 0 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.fila-registro > div { min-width: 0; }
+.fila-registro .col-texto { grid-column: 1 / -1; }
+.fila-registro .col-fecha { grid-column: 1 / -1; }
+.fila-registro label { font-size: 0.8rem; font-weight: 600; color: var(--tinta-2); margin-bottom: 2px; }
+.fila-registro input { width: 100%; font: inherit; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid var(--borde-fuerte); background: var(--superficie-2); color: var(--tinta); }
+.fila-registro .quitar-fila { grid-column: 1 / -1; justify-self: end; min-height: 32px; padding: 0; font-size: 0.85rem; }
+.filas-leidas { margin: 4px 0 0; padding-left: 18px; }
+.filas-leidas li { margin: 4px 0; }
+.plan-crisis { text-align: left; }
+.plan-crisis h3 { margin-top: 10px; }
+
+/* Apoyo sin alarma: cuando el diario lee algo pesado pero no claro. */
+.apoyo { background: var(--pizarra-tinte); border-color: var(--pizarra-tinte); }
+.apoyo .boton { margin-top: 4px; }
 
 /* ── Parte de sesión ──────────────────────────────────────────────────── */
 .resumen p { color: var(--tinta); font-family: var(--serif); font-size: 1.05rem; line-height: 1.55; }

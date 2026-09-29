@@ -44,14 +44,15 @@ hojas de trabajo y la lista de valores. El ritmo de la app es el del cuaderno.
 | | Carta a quien voy a ser: sellada hasta la última sesión | Por hacer |
 | Parte de sesión | GPS conversado: una afirmación por pantalla, deslizador 0–100 que arranca sin valor | Hecho (app y base) |
 | | Resumen y acuerdos: IA redacta desde la transcripción, terapeuta firma | Paciente: hecho. Dafne-terapeuta: falta la pantalla para redactar y firmar |
-| | Tareas de la semana | Por hacer |
+| | Tareas de la semana: ligadas al parte; se ven en la sesión y en *Mis tareas* | Hecho (`db/13_tareas.sql`, prueba 25/25). Dafne-terapeuta: falta la pantalla para asignar |
+| | Acuerdos que el paciente marca como hechos; solo él lo ve (decisión de David, 25 sep) | Hecho |
 | | Historial de partes = bitácora de proceso | Hecho |
-| Inicio | Pantalla en dos mitades visibles a la vez: **arriba, tu proceso** (próxima sesión, parte nuevo y GPS, acuerdos de la semana; después tareas y cuestionarios); **abajo, tu diario** | Hecho (sin tareas aún) |
+| Inicio | Pantalla en dos mitades visibles a la vez: **arriba, tu proceso** (próxima sesión; accesos a *Mis sesiones* y *Mis tareas*; **Por hacer**: GPS y tareas pendientes; acuerdos de la semana para marcar; después cuestionarios); **abajo, tu diario** | Hecho |
 | | Próxima sesión: de las sesiones `programada` del caso; más adelante, de eholo | Hecho |
-| | Botón flotante circular "Chatea con Dafne" | Hecho (lleva a una pantalla en construcción) |
-| | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | Por hacer |
-| | Momento difícil: 3–5 recursos elegidos por el terapeuta desde los kernels, plan de crisis, sin internet | Por hacer |
-| | Diario v1, sin IA: abierto, TCC (registro de pensamientos), CFT (voz crítica y compasiva, con la pausa guiada de un minuto) y EFT (rastreo de la emoción), con los textos de los formatos de David. Ayuda a nombrar con palabras para elegir, no pone la emoción. Al guardar, una línea de contención escrita por personas. Cifrado en el teléfono con código de recuperación; el terapeuta no puede leerlo. Detección de riesgo por palabras en el teléfono → pantalla de crisis y alerta sin contenido | Hecho (`db/11_diario.sql`, prueba 12/12) |
+| | Botón flotante circular "Chatea con Dafne" | Hecho, oculto hasta que exista el chat (`chatDisponible` en `ia.js`) |
+| | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | 3 de 21 (plan de crisis, registro de actividad y ánimo, matriz hacia/lejos). Borrador en el servidor, invisible para el terapeuta; revisión completa antes de entregar. Sin internet: por hacer |
+| | Momento difícil: 3–5 recursos elegidos por el terapeuta desde los kernels, plan de crisis, sin internet | El plan de crisis del paciente ya aparece en la pantalla de crisis. Lo demás, por hacer |
+| | Diario v1, sin IA: abierto, TCC (registro de pensamientos), CFT (voz crítica y compasiva, con la pausa guiada de un minuto) y EFT (rastreo de la emoción), con los textos de los formatos de David. Ayuda a nombrar con palabras para elegir, no pone la emoción. Al guardar, una línea de contención escrita por personas. Cifrado en el teléfono con código de recuperación, que se pide guardar después de la primera entrada (no antes); el terapeuta no puede leerlo. Borrador cifrado automático: salir, bloquear el teléfono o cerrar la app no pierde lo escrito. Detección de riesgo por palabras en el teléfono, en dos niveles: frase clara → pantalla de crisis y alerta sin contenido; frase posible ("no aguanto más") → la línea 171 a mano, sin alerta. Las listas de frases las revisa David | Hecho (`db/11_diario.sql`, prueba 12/12; QA del 25 sep) |
 | | Lugares reservados para la IA (`paciente/ia.js`): respuesta de Dafne al guardar, sugerencia de emociones, transcripción | Reservados, devuelven nada |
 | | Chat con Dafne por texto | Por hacer |
 | | Llamada con Dafne por voz (ElevenLabs) | Después del chat de texto |

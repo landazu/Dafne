@@ -10,6 +10,11 @@
 //   · El texto del diario viaja al proxy solo en ese momento y no se guarda.
 //   · Nombra, no interpreta. Valida la emoción, no la conclusión.
 
+// El chat con Dafne. Mientras no exista, el botón flotante del inicio no se
+// muestra: el botón más visible de la app no puede llevar a "muy pronto"
+// (QA del 25 sep). Al activarlo vuelve solo, con su lugar ya reservado.
+export const chatDisponible = false;
+
 // Después de guardar una entrada del diario: una respuesta breve de
 // contención de Dafne. Hoy la contención es una línea fija (plantillas.js).
 export async function respuestaDeDafne(/* entrada */) {

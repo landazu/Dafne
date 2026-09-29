@@ -10,16 +10,19 @@
 // Se crea con las utilidades de app.js para no duplicarlas:
 //   const diario = crearDiario({ sb, pintar, ... });  diario.abrir();
 
-import { DIARIOS, CUADRANTES, CIERRES } from './plantillas.js';
+import { DIARIOS, CIERRES } from './plantillas.js';
+import { crearFormulario } from './formulario.js';
 import {
   generarCodigo, normalizarCodigo, claveDesdeCodigo, cifrar, descifrar,
   crearVerificador, codigoCorrecto,
 } from './cifrado.js';
-import { hayRiesgo } from './riesgo.js';
+import { nivelDeRiesgo, RIESGO } from './riesgo.js';
 import { respuestaDeDafne } from './ia.js';
 import { icono, progreso } from './ui.js';
 
 const CLAVE_CODIGO = 'dafne-diario-codigo';
+const CLAVE_CONFIRMADO = 'dafne-diario-codigo-guardado';   // el paciente dijo que lo guardó
+const CLAVE_BORRADOR = 'dafne-diario-borrador';            // entrada a medias, cifrada
 
 export function crearDiario(ctx) {
   const {
@@ -27,6 +30,7 @@ export function crearDiario(ctx) {
     almacen, estado, volverAlInicio, pantallaCrisis,
   } = ctx;
   const $app = document.getElementById('app');
+  const { renderPaso, enlazarPaso, leerPaso, tieneContenido: conContenido, textoDe, bloqueLectura } = crearFormulario({ esc });
   let clave = null;          // CryptoKey, solo en memoria
   let entradas = [];         // descifradas, solo en memoria
 
@@ -41,7 +45,7 @@ export function crearDiario(ctx) {
     try {
       const { data: ver, error } = await sb.from('diario_claves').select('verificador, iv').maybeSingle();
       if (error) throw error;
-      if (!ver) return pantallaCrear();
+      if (!ver) return crearDiarioNuevo();
       if (!clave) {
         const guardado = almacen.getItem(CLAVE_CODIGO);
         if (!guardado) return pantallaRecuperar(ver);
@@ -67,47 +71,63 @@ export function crearDiario(ctx) {
   const enlazarVolver = (destino = volverAlInicio) =>
     document.getElementById('diario-volver')?.addEventListener('click', destino);
 
-  function pantallaCrear() {
+  // El diario se crea sin pedir nada: quien toca "Escribir" viene a
+  // escribir, a veces en un mal momento (QA del 25 sep). El código de
+  // recuperación se genera y queda en este teléfono; se le pide guardarlo
+  // después de su primera entrada, y el diario se lo recuerda hasta que lo haga.
+  async function crearDiarioNuevo() {
     const codigo = generarCodigo();
-    pintar(`
-      ${cabecera(volver())}
-      <main>
-        <h1 tabindex="-1">Tu diario es solo tuyo</h1>
-        <p>Lo que escribas aquí se cifra en este teléfono antes de guardarse. Ni tu terapeuta ni EJE pueden leerlo.</p>
-        <p>Para eso existe este <strong>código de recuperación</strong>. Lo vas a necesitar si cambias de teléfono o borras la app.</p>
-        <p class="codigo-recuperacion" aria-label="Tu código de recuperación">${esc(codigo)}</p>
-        <button class="boton secundario" id="copiar" type="button">Copiar el código</button>
-        <p class="aviso aviso-info">Guárdalo donde guardas tus claves. Si lo pierdes, nadie puede recuperar tu diario, tampoco nosotros.</p>
-        <label class="confirmar">
-          <input type="checkbox" id="guardado">
-          <span>Guardé mi código en un lugar seguro.</span>
-        </label>
-        <div data-aviso hidden></div>
-        <button class="boton" id="empezar" type="button">Empezar mi diario</button>
-      </main>
-      ${barraCrisis}`);
-    enlazarVolver();
+    const k = await claveDesdeCodigo(codigo);
+    const v = await crearVerificador(k);
+    const { error } = await sb.from('diario_claves')
+      .insert({ paciente_id: estado.paciente.id, verificador: v.cifrado, iv: v.iv });
+    if (error) throw error;
+    almacen.setItem(CLAVE_CODIGO, codigo);
+    almacen.removeItem(CLAVE_CONFIRMADO);
+    clave = k; entradas = [];
+    pantallaLista();
+  }
+
+  const codigoConfirmado = () => almacen.getItem(CLAVE_CONFIRMADO) === '1';
+
+  // El código y la casilla "lo guardé". Sirve dentro de otra pantalla (después
+  // de la primera entrada) o sola (desde la lista).
+  const bloqueCodigo = (codigo) => `
+    <p>Tu diario se cifra en este teléfono con un <strong>código de recuperación</strong>. Lo vas a necesitar si cambias de teléfono o borras la app.</p>
+    <p class="codigo-recuperacion" aria-label="Tu código de recuperación">${esc(codigo)}</p>
+    <button class="boton secundario" id="copiar" type="button">Copiar el código</button>
+    <p class="aviso aviso-info">Guárdalo donde guardas tus claves. Si lo pierdes, nadie puede recuperar tu diario, tampoco nosotros.</p>
+    ${codigoConfirmado() ? '' : `<label class="confirmar">
+      <input type="checkbox" id="guardado">
+      <span>Guardé mi código en un lugar seguro.</span>
+    </label>`}`;
+
+  function enlazarCodigo(codigo, alConfirmar) {
     document.getElementById('copiar').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(codigo); aviso('Código copiado.', 'info'); }
       catch { aviso('No se pudo copiar. Anótalo a mano.', 'info'); }
     });
-    document.getElementById('empezar').addEventListener('click', async (e) => {
-      if (!document.getElementById('guardado').checked) return aviso('Confirma que guardaste tu código.');
-      ocupado(e.currentTarget, true);
-      try {
-        const k = await claveDesdeCodigo(codigo);
-        const v = await crearVerificador(k);
-        const { error } = await sb.from('diario_claves')
-          .insert({ paciente_id: estado.paciente.id, verificador: v.cifrado, iv: v.iv });
-        if (error) throw error;
-        almacen.setItem(CLAVE_CODIGO, codigo);
-        clave = k; entradas = [];
-        pantallaLista();
-      } catch (err) {
-        ocupado(e.currentTarget, false);
-        aviso(mensajeDe(err));
-      }
+    document.getElementById('listo')?.addEventListener('click', () => {
+      const casilla = document.getElementById('guardado');
+      if (casilla && !casilla.checked) return aviso('Marca la casilla cuando lo hayas guardado.');
+      if (casilla) almacen.setItem(CLAVE_CONFIRMADO, '1');
+      alConfirmar();
     });
+  }
+
+  function pantallaCodigo() {
+    const codigo = almacen.getItem(CLAVE_CODIGO);
+    pintar(`
+      ${cabecera(volver())}
+      <main>
+        <h1 tabindex="-1">Tu código de recuperación</h1>
+        ${codigo ? bloqueCodigo(codigo) : '<p>Tu código no está guardado en este teléfono.</p>'}
+        <div data-aviso hidden></div>
+        ${codigo ? `<button class="boton" id="listo" type="button">${codigoConfirmado() ? 'Volver' : 'Listo'}</button>` : ''}
+      </main>
+      ${barraCrisis}`);
+    enlazarVolver(pantallaLista);
+    if (codigo) enlazarCodigo(codigo, pantallaLista);
   }
 
   function pantallaRecuperar(ver) {
@@ -138,6 +158,7 @@ export function crearDiario(ctx) {
           return aviso('Ese código no abre tu diario. Revísalo con calma.');
         }
         almacen.setItem(CLAVE_CODIGO, codigo);
+        almacen.setItem(CLAVE_CONFIRMADO, '1');   // si lo escribió, lo tiene
         clave = k;
         await cargarEntradas();
         pantallaLista();
@@ -152,8 +173,9 @@ export function crearDiario(ctx) {
       const r2 = await sb.from('diario_claves').delete().eq('paciente_id', estado.paciente.id);
       if (r1.error || r2.error) return aviso(mensajeDe(r1.error || r2.error));
       almacen.removeItem(CLAVE_CODIGO);
+      almacen.removeItem(CLAVE_BORRADOR);
       clave = null; entradas = [];
-      pantallaCrear();
+      try { await crearDiarioNuevo(); } catch (err) { aviso(mensajeDe(err)); }
     });
   }
 
@@ -176,12 +198,57 @@ export function crearDiario(ctx) {
     return primero ? r[primero.clave].trim().slice(0, 90) : '';
   }
 
-  function pantallaLista() {
+  // ── Borrador ──────────────────────────────────────────────────────────────
+  // Una entrada a medias se guarda en este teléfono, cifrada con la misma
+  // clave, mientras se escribe: si el teléfono se bloquea o el sistema cierra
+  // la app, no se pierde (QA del 25 sep). Hay un solo borrador a la vez.
+
+  async function leerBorrador() {
+    const guardado = almacen.getItem(CLAVE_BORRADOR);
+    if (!guardado || !clave) return null;
+    try {
+      const b = await descifrar(clave, JSON.parse(guardado));
+      return plantilla(b.tipo) ? b : null;
+    } catch {
+      almacen.removeItem(CLAVE_BORRADOR);   // de otra clave o dañado
+      return null;
+    }
+  }
+  async function guardarBorrador(b, sigueAbierta = () => true) {
+    if (!clave) return;
+    const cifrada = JSON.stringify(await cifrar(clave, b));
+    if (sigueAbierta()) almacen.setItem(CLAVE_BORRADOR, cifrada);
+  }
+
+  // Lo que está en pantalla se anota también cuando la app pasa a segundo
+  // plano (bloquear el teléfono, cambiar de app, recibir una llamada).
+  let anotarPantalla = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && anotarPantalla && document.getElementById('f-paso')) anotarPantalla();
+  });
+  const descartarBorrador = () => almacen.removeItem(CLAVE_BORRADOR);
+
+  async function pantallaLista() {
+    const borrador = await leerBorrador();
+    const sinCodigo = !codigoConfirmado() && entradas.length > 0;
     pintar(`
       ${cabecera(volver())}
       <main>
         <h1 tabindex="-1">Tu diario</h1>
         <p class="suave">${icono('candado')} Solo tú lo lees. Ni tu terapeuta ni EJE pueden verlo.</p>
+        ${borrador ? `
+          <section class="tarjeta destacada" aria-labelledby="t-borrador">
+            <h3 id="t-borrador">Tienes una entrada sin terminar</h3>
+            <p class="suave">${esc(plantilla(borrador.tipo).titulo)} · ${esc(fechaHora(borrador.guardado_en))}</p>
+            <button class="boton" id="seguir-borrador" type="button">Seguir escribiendo</button>
+            <button class="enlace" id="descartar-borrador" type="button">Descartarla</button>
+          </section>` : ''}
+        ${sinCodigo ? `
+          <section class="tarjeta" aria-labelledby="t-sin-codigo">
+            <h3 id="t-sin-codigo">Guarda tu código de recuperación</h3>
+            <p class="suave">Sin él no vas a poder abrir tu diario en otro teléfono.</p>
+            <button class="enlace" id="guardar-codigo" type="button">Guardarlo ahora</button>
+          </section>` : ''}
         <h2 class="subtitulo">Escribir</h2>
         <ul class="lista-sesiones">
           ${DIARIOS.map((d) => `
@@ -203,31 +270,53 @@ export function crearDiario(ctx) {
       </main>
       ${barraCrisis}`);
     enlazarVolver();
-    $app.querySelectorAll('[data-nuevo]').forEach((b) =>
-      b.addEventListener('click', () => pantallaEscribir(plantilla(b.dataset.nuevo))));
+    $app.querySelectorAll('[data-nuevo]').forEach((b) => b.addEventListener('click', () => {
+      if (borrador && !confirm('Tienes una entrada sin terminar. Si empiezas otra, esa se descarta. ¿Empezar otra?')) return;
+      descartarBorrador();
+      pantallaEscribir(plantilla(b.dataset.nuevo));
+    }));
     $app.querySelectorAll('[data-entrada]').forEach((b) =>
       b.addEventListener('click', () => pantallaVer(entradas.find((x) => x.id === b.dataset.entrada))));
-    document.getElementById('ver-codigo').addEventListener('click', () => {
-      alert('Tu código de recuperación:\n\n' + (almacen.getItem(CLAVE_CODIGO) || 'No está guardado en este teléfono.'));
+    document.getElementById('seguir-borrador')?.addEventListener('click', () =>
+      pantallaEscribir(plantilla(borrador.tipo), borrador));
+    document.getElementById('descartar-borrador')?.addEventListener('click', () => {
+      if (!confirm('¿Descartar la entrada sin terminar? No se puede deshacer.')) return;
+      descartarBorrador();
+      pantallaLista();
     });
+    document.getElementById('guardar-codigo')?.addEventListener('click', pantallaCodigo);
+    document.getElementById('ver-codigo').addEventListener('click', pantallaCodigo);
   }
 
   // ── Escribir: un paso por pantalla ────────────────────────────────────────
 
-  function pantallaEscribir(p) {
-    const r = {};                       // respuestas de esta entrada
-    const inicio = Date.now();
+  function pantallaEscribir(p, borrador = null) {
+    const r = borrador?.respuestas || {};   // respuestas de esta entrada
+    const inicio = borrador?.inicio || Date.now();
     const pasos = p.pasos;
-    const tieneContenido = () => Object.values(r).some((v) =>
-      (typeof v === 'string' && v.trim()) || (Array.isArray(v) && v.length) ||
-      (v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).some((x) => (Array.isArray(x) ? x.length : x !== '' && x != null))));
+    let pasoActual = -1;
+    let cerrada = false;                     // ya se guardó: no más borradores
+    let tecleo = null;
+    const tieneContenido = () => conContenido(r);
 
-    const salir = () => {
-      if (tieneContenido() && !confirm('¿Salir sin guardar? Lo que escribiste en esta entrada se perderá.')) return;
+    const anotar = () => {
+      if (cerrada) return Promise.resolve();
+      if (!tieneContenido()) { descartarBorrador(); return Promise.resolve(); }
+      return guardarBorrador({ tipo: p.clave, paso: Math.max(pasoActual, 0), respuestas: r, inicio,
+        guardado_en: new Date().toISOString() }, () => !cerrada);
+    };
+
+    // Salir no pierde nada: lo escrito queda como borrador y la lista lo ofrece.
+    const salir = async () => {
+      clearTimeout(tecleo);
+      await anotar();
+      anotarPantalla = null;
       pantallaLista();
     };
 
     const mostrar = (i) => {
+      pasoActual = i;
+      anotarPantalla = null;
       if (i < 0) {
         if (!p.intro) return mostrar(0);
         pintar(`
@@ -262,163 +351,34 @@ export function crearDiario(ctx) {
         </main>
         ${barraCrisis}`, paso.tipo === 'texto' ? 'textarea' : undefined);
       enlazarPaso(paso, r);
+      anotar();
+      const form = document.getElementById('f-paso');
+      anotarPantalla = () => { leerPaso(paso, r); anotar(); };
+      // Al rato de escribir o de marcar algo, se anota el borrador.
+      const programar = () => {
+        clearTimeout(tecleo);
+        tecleo = setTimeout(() => { if (document.body.contains(form)) anotarPantalla?.(); }, 800);
+      };
+      form.addEventListener('input', programar);
+      form.addEventListener('click', programar);
       document.getElementById('esc-salir').addEventListener('click', () => { leerPaso(paso, r); salir(); });
       document.getElementById('esc-atras')?.addEventListener('click', () => { leerPaso(paso, r); mostrar(i - 1); });
-      document.getElementById('f-paso').addEventListener('submit', async (e) => {
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        clearTimeout(tecleo);
         leerPaso(paso, r);
         if (!ultimo) return mostrar(i + 1);
         if (!tieneContenido()) return aviso('Escribe algo antes de guardar. Puede ser poco.');
-        await guardar(p, r, inicio, e.submitter);
+        cerrada = true;
+        if (!(await guardar(p, r, inicio, e.submitter))) { cerrada = false; anotar(); }
       });
     };
-    mostrar(-1);
-  }
-
-  const chips = (nombre, opciones, elegidas = [], unico = false) => `
-    <div class="chips" role="group" data-grupo="${nombre}" data-unico="${unico}">
-      ${opciones.map((o) => `<button type="button" data-valor="${esc(o)}" aria-pressed="${elegidas.includes(o)}">${esc(o)}</button>`).join('')}
-    </div>`;
-
-  const deslizador = (id, max, valor) => `
-    <div class="deslizador">
-      <output id="${id}-valor" class="valor ${valor == null ? 'pendiente' : ''}">${valor == null ? 'Desliza o toca la línea (opcional)' : valor}</output>
-      <input type="range" id="${id}" min="0" max="${max}" step="1" value="${valor ?? Math.round(max / 2)}"
-             class="${valor == null ? 'sin-tocar' : ''}" data-tocado="${valor != null}">
-      <div class="extremos" aria-hidden="true"><span>0</span><span>${max}</span></div>
-    </div>`;
-
-  function renderPaso(paso, valor) {
-    const titulo = `<label class="afirmacion" for="campo">${esc(paso.pregunta)}</label>
-      ${paso.ayuda ? `<p class="suave">${esc(paso.ayuda)}</p>` : ''}`;
-    switch (paso.tipo) {
-      case 'texto':
-        return `${titulo}
-          <textarea id="campo" rows="${paso.filas || 5}" maxlength="20000" placeholder="Escribe o dicta con el micrófono del teclado">${esc(valor || '')}</textarea>
-          ${paso.pistas ? `<details class="pistas"><summary>Preguntas que ayudan</summary>
-            <ul>${paso.pistas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`;
-      case 'emocion': {
-        const v = valor || {};
-        const sel = v.palabras || [];
-        const activo = v.cuadrante || CUADRANTES.find((q) => q.palabras.some((w) => sel.includes(w)))?.clave || '';
-        return `<p class="afirmacion" id="campo-titulo">${esc(paso.pregunta)}</p>
-          ${paso.ayuda ? `<p class="suave">${esc(paso.ayuda)}</p>` : ''}
-          <p class="sub">Primero, ¿cómo está tu energía y qué tan agradable se siente?</p>
-          <div class="mapa-emociones" role="group" aria-label="Cómo te sientes, en dos ejes">
-            ${CUADRANTES.map((q) => `
-              <button type="button" class="cuadrante ${q.clave}" data-cuadrante="${q.clave}" aria-pressed="${q.clave === activo}">
-                <strong>${esc(q.titulo)}</strong><span>${esc(q.ejes)}</span>
-              </button>`).join('')}
-          </div>
-          <div class="ejes" aria-hidden="true"><span>desagradable</span><span>agradable</span></div>
-          ${CUADRANTES.map((q) => `
-            <div data-palabras-de="${q.clave}" ${q.clave === activo ? '' : 'hidden'}>
-              ${chips('palabras', q.palabras, sel)}
-            </div>`).join('')}
-          <label for="campo" class="sub">Con tus palabras</label>
-          <input id="campo" type="text" maxlength="300" value="${esc(v.propia || '')}" placeholder="Si ninguna encaja, escribe la tuya">
-          ${paso.intensidad ? `<p class="sub">${esc(paso.intensidad.pregunta)}</p>${deslizador('intensidad', paso.intensidad.max, v.intensidad)}` : ''}
-          ${paso.cuerpo ? `<label for="cuerpo" class="sub">${esc(paso.cuerpo)}</label>
-            <input id="cuerpo" type="text" maxlength="300" value="${esc(v.cuerpo || '')}">` : ''}`;
-      }
-      case 'marcas': {
-        const v = valor || {};
-        return `<p class="afirmacion">${esc(paso.pregunta)}</p>
-          ${paso.ayuda ? `<p class="suave">${esc(paso.ayuda)}</p>` : ''}
-          ${chips('opciones', paso.opciones, v.opciones || [])}
-          ${paso.otro ? `<label for="campo" class="sub">Otro</label>
-            <input id="campo" type="text" maxlength="200" value="${esc(v.otro || '')}">` : ''}`;
-      }
-      case 'eleccion':
-        return `<p class="afirmacion">${esc(paso.pregunta)}</p>
-          ${chips('opciones', paso.opciones, valor ? [valor] : [], true)}`;
-      case 'escala':
-        return `<p class="afirmacion">${esc(paso.pregunta)}</p>${deslizador('campo', paso.max, valor)}`;
-      case 'pausa':
-        return `<p class="afirmacion">${esc(paso.pregunta)}</p>
-          <p>${esc(paso.texto)}</p>
-          <div class="respira" aria-hidden="true"></div>
-          <p class="suave" id="cuenta" role="timer">${paso.segundos} segundos</p>`;
-      default:
-        return '';
-    }
-  }
-
-  function enlazarPaso(paso) {
-    // Mapa de emociones: al elegir un cuadrante aparecen sus palabras. Lo
-    // marcado en otro cuadrante se conserva.
-    $app.querySelectorAll('[data-cuadrante]').forEach((b) => b.addEventListener('click', () => {
-      $app.querySelectorAll('[data-cuadrante]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      $app.querySelectorAll('[data-palabras-de]').forEach((d) => { d.hidden = d.dataset.palabrasDe !== b.dataset.cuadrante; });
-    }));
-    $app.querySelectorAll('.chips').forEach((grupo) => {
-      const unico = grupo.dataset.unico === 'true';
-      grupo.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-        const activo = b.getAttribute('aria-pressed') === 'true';
-        if (unico) grupo.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-        b.setAttribute('aria-pressed', String(!activo));
-      }));
-    });
-    $app.querySelectorAll('input[type=range]').forEach((rango) => {
-      const salida = document.getElementById(rango.id + '-valor');
-      const marcar = () => {
-        rango.dataset.tocado = 'true';
-        rango.classList.remove('sin-tocar');
-        salida.textContent = rango.value;
-        salida.classList.remove('pendiente');
-      };
-      ['input', 'change', 'pointerup', 'keyup'].forEach((ev) => rango.addEventListener(ev, marcar));
-    });
-    if (paso.tipo === 'pausa') {
-      // Acompaña el minuto, no lo impone: "Siguiente" está disponible siempre.
-      let quedan = paso.segundos;
-      const cuenta = document.getElementById('cuenta');
-      const t = setInterval(() => {
-        quedan -= 1;
-        if (!document.body.contains(cuenta)) return clearInterval(t);
-        cuenta.textContent = quedan > 0 ? `${quedan} segundos` : 'Cuando estés listo, sigue.';
-        if (quedan <= 0) clearInterval(t);
-      }, 1000);
-    }
-  }
-
-  const elegidas = (grupo) => [...$app.querySelectorAll(`[data-grupo="${grupo}"] button[aria-pressed="true"]`)]
-    .map((b) => b.dataset.valor);
-  const valorRango = (id) => {
-    const rg = document.getElementById(id);
-    return rg && rg.dataset.tocado === 'true' ? Number(rg.value) : null;
-  };
-
-  function leerPaso(paso, r) {
-    const campo = document.getElementById('campo');
-    switch (paso.tipo) {
-      case 'texto': r[paso.clave] = campo.value; break;
-      case 'emocion':
-        r[paso.clave] = {
-          cuadrante: $app.querySelector('[data-cuadrante][aria-pressed="true"]')?.dataset.cuadrante || null,
-          palabras: elegidas('palabras'),
-          propia: campo.value.trim(),
-          intensidad: paso.intensidad ? valorRango('intensidad') : null,
-          cuerpo: paso.cuerpo ? document.getElementById('cuerpo').value.trim() : '',
-        };
-        break;
-      case 'marcas': r[paso.clave] = { opciones: elegidas('opciones'), otro: campo ? campo.value.trim() : '' }; break;
-      case 'eleccion': r[paso.clave] = elegidas('opciones')[0] || null; break;
-      case 'escala': r[paso.clave] = valorRango('campo'); break;
-      default: break;
-    }
+    mostrar(borrador ? borrador.paso : -1);
   }
 
   // ── Guardar ───────────────────────────────────────────────────────────────
 
-  function textoDe(r) {
-    return Object.values(r).map((v) => {
-      if (typeof v === 'string') return v;
-      if (v && typeof v === 'object') return [v.propia, v.cuerpo, v.otro].filter(Boolean).join(' ');
-      return '';
-    }).join('\n');
-  }
-
+  // Devuelve false si no se pudo guardar (el borrador sigue a salvo).
   async function guardar(p, r, inicio, boton) {
     ocupado(boton, true); aviso('');
     const entrada = { version: 1, tipo: p.clave, respuestas: r, escrito_en: new Date().toISOString() };
@@ -429,26 +389,36 @@ export function crearDiario(ctx) {
         .select('id, tipo, creado_en').single();
       if (error) throw error;
       entradas.unshift({ ...data, contenido: entrada });
+      descartarBorrador();
+      anotarPantalla = null;
       // Estadística de uso: lo único del diario que ve el terapeuta.
       const minutos = Math.max(1, Math.round((Date.now() - inicio) / 60000));
       sb.rpc('sumar_uso', { p_modulo: 'diario', p_eventos: 1, p_minutos: minutos });
     } catch (err) {
       ocupado(boton, false);
-      return aviso(mensajeDe(err));
+      aviso(mensajeDe(err) + ' Lo que escribiste quedó guardado en este teléfono.');
+      return false;
     }
-    if (hayRiesgo(textoDe(r))) {
+    const nivel = nivelDeRiesgo(textoDe(r));
+    if (nivel === RIESGO.CLARO) {
       // Alerta SIN contenido: el terapeuta sabe que pasó algo y cuándo, no qué.
       sb.rpc('registrar_alerta_privada', { p_origen: 'diario', p_nivel: 3 });
-      return pantallaCrisis({ origen: 'diario', alContinuar: () => pantallaGuardado(p, entrada) });
+      pantallaCrisis({ origen: 'diario', alContinuar: () => pantallaGuardado(p, entrada, { trasCrisis: true }) });
+    } else {
+      pantallaGuardado(p, entrada, { posibleRiesgo: nivel === RIESGO.POSIBLE });
     }
-    pantallaGuardado(p, entrada);
+    return true;
   }
 
-  async function pantallaGuardado(p, entrada) {
+  async function pantallaGuardado(p, entrada, { trasCrisis = false, posibleRiesgo = false } = {}) {
     const nombradas = Object.values(entrada.respuestas)
       .filter((v) => v && typeof v === 'object' && Array.isArray(v.palabras))
       .flatMap((v) => [...v.palabras, v.propia].filter(Boolean));
     const cierre = CIERRES[Math.floor(Math.random() * CIERRES.length)];
+    // Después de la primera entrada, una sola vez, se pide guardar el código.
+    // Justo después de una crisis no: la lista se lo recordará otro día.
+    const codigo = almacen.getItem(CLAVE_CODIGO);
+    const pedirCodigo = !trasCrisis && !codigoConfirmado() && codigo;
     pintar(`
       ${cabecera()}
       <main class="centro">
@@ -457,8 +427,22 @@ export function crearDiario(ctx) {
         ${nombradas.length ? `<p>Hoy le pusiste nombre a: <strong>${esc(nombradas.join(', '))}</strong>.</p>` : ''}
         <p>${esc(cierre)}</p>
         ${p.cierre ? `<p class="suave">${esc(p.cierre)}</p>` : ''}
+        ${posibleRiesgo ? `
+          <section class="tarjeta apoyo" aria-labelledby="t-apoyo">
+            <p id="t-apoyo">Lo que escribiste suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: hay alguien al otro lado, a cualquier hora.</p>
+            <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171, opción 6</a>
+            <p class="nota">Si quieres, llévalo a tu próxima sesión.</p>
+          </section>` : ''}
         <div id="dafne-responde"></div>
-        <div class="acciones">
+        ${pedirCodigo ? `
+          <section class="tarjeta" aria-labelledby="t-codigo">
+            <h2 id="t-codigo">Un paso más, solo esta vez</h2>
+            ${bloqueCodigo(codigo)}
+            <div data-aviso hidden></div>
+            <button class="boton" id="listo" type="button">Listo</button>
+            <button class="enlace" id="despues" type="button">Más tarde</button>
+          </section>` : ''}
+        <div class="acciones" ${pedirCodigo ? 'hidden' : ''}>
           <button class="boton" id="a-diario" type="button">Volver a mi diario</button>
           <button class="boton secundario" id="a-inicio" type="button">Ir al inicio</button>
         </div>
@@ -466,6 +450,14 @@ export function crearDiario(ctx) {
       ${barraCrisis}`);
     document.getElementById('a-diario').addEventListener('click', pantallaLista);
     document.getElementById('a-inicio').addEventListener('click', volverAlInicio);
+    if (pedirCodigo) {
+      const cerrarCodigo = () => {
+        $app.querySelector('[aria-labelledby="t-codigo"]').remove();
+        $app.querySelector('.acciones').hidden = false;
+      };
+      enlazarCodigo(codigo, cerrarCodigo);
+      document.getElementById('despues').addEventListener('click', cerrarCodigo);
+    }
     // Lugar reservado para la IA: hoy devuelve null y no se muestra nada.
     const respuesta = await respuestaDeDafne(entrada);
     const lugar = document.getElementById('dafne-responde');
@@ -477,22 +469,7 @@ export function crearDiario(ctx) {
   function pantallaVer(entrada) {
     const p = plantilla(entrada.tipo);
     const r = entrada.contenido?.respuestas || {};
-    const bloque = (paso) => {
-      const v = r[paso.clave];
-      if (paso.tipo === 'pausa' || v == null || v === '') return '';
-      let cuerpo = '';
-      if (paso.tipo === 'texto') cuerpo = v.trim() ? `<p class="cita">${esc(v)}</p>` : '';
-      else if (paso.tipo === 'emocion') {
-        const partes = [...(v.palabras || []), v.propia].filter(Boolean);
-        cuerpo = [partes.length ? `<p>${esc(partes.join(', '))}</p>` : '',
-          v.intensidad != null ? `<p class="suave">Intensidad: ${esc(v.intensidad)}</p>` : '',
-          v.cuerpo ? `<p class="suave">En el cuerpo: ${esc(v.cuerpo)}</p>` : ''].join('');
-      } else if (paso.tipo === 'marcas') {
-        const partes = [...(v.opciones || []), v.otro].filter(Boolean);
-        cuerpo = partes.length ? `<p>${esc(partes.join(', '))}</p>` : '';
-      } else cuerpo = `<p>${esc(v)}</p>`;
-      return cuerpo ? `<h3>${esc(paso.pregunta)}</h3>${cuerpo}` : '';
-    };
+    const bloque = (paso) => bloqueLectura(paso, r[paso.clave]);
     pintar(`
       ${cabecera(volver())}
       <main>
@@ -516,5 +493,33 @@ export function crearDiario(ctx) {
     });
   }
 
-  return { abrir };
+  // ── Exportar ──────────────────────────────────────────────────────────────
+  // Para "Descargar mis datos" (portabilidad, LOPDP): el diario legible,
+  // descifrado aquí mismo. Solo se puede si este teléfono tiene el código.
+
+  async function exportar() {
+    const codigo = almacen.getItem(CLAVE_CODIGO);
+    if (!codigo) return null;
+    const k = clave || await claveDesdeCodigo(codigo);
+    const { data, error } = await sb.from('diario_entradas')
+      .select('tipo, cifrado, iv, creado_en').order('creado_en');
+    if (error) throw error;
+    return Promise.all((data || []).map(async (fila) => {
+      const p = plantilla(fila.tipo);
+      const base = { escrita_en: fila.creado_en, formato: p?.titulo || fila.tipo };
+      try {
+        const r = (await descifrar(k, fila)).respuestas || {};
+        return {
+          ...base,
+          respuestas: (p?.pasos || [])
+            .filter((x) => x.tipo !== 'pausa' && r[x.clave] != null && r[x.clave] !== '')
+            .map((x) => ({ pregunta: x.pregunta, respuesta: r[x.clave] })),
+        };
+      } catch {
+        return { ...base, respuestas: null, nota: 'No se pudo leer con el código de este teléfono.' };
+      }
+    }));
+  }
+
+  return { abrir, exportar };
 }

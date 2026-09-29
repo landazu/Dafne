@@ -90,6 +90,8 @@ En **cada** computadora y en el iPad.
   ver el estado; leer lo entregado. La tarea puede apuntar a un nodo del ARF, para
   ver qué trabajo entre sesiones sostiene cada proceso.
 - Estados: `pendiente → en_curso → entregada → revisada` (u `omitida`).
+  **Ya escrito (25 sep) como `db/13_tareas.sql`**, por la sesión del paciente y
+  sin `en_curso`: ver *Abierto*.
 - Contenido: *Vida en proceso* → catálogo. Es trabajo de contenido de David; se
   puede empezar con pocas fichas para probar el circuito completo.
 
@@ -193,6 +195,25 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
     ese estado. Más adelante podría venir de eholo.
 
 ## Abierto
+
+- **Tareas (25 sep): `db/13_tareas.sql`**, aplicado en `dafne-pruebas`, prueba
+  `db/14_prueba_tareas.sql` (25/25). Por decisión de David la escribió la
+  sesión del paciente, porque la etapa 6 no había empezado. Sigue la etapa 6
+  con dos diferencias: **no hay estado `en_curso`** (que el paciente empezó es
+  parte de su borrador, que el terapeuta no ve), y la migración es la `13`, no
+  la `06`. Además crea `acuerdos_hechos`: el paciente marca acuerdos del parte
+  como hechos y **solo él lo ve** (decisión de David): no agregar política
+  para el terapeuta.
+  - Catálogo EJE en `materiales` (`creado_por` nulo): por ahora *Mi plan de
+    crisis*, *Registro de actividad y estado de ánimo* y *La matriz: ¿hacia o
+    lejos?*. `campos` usa el formato de pasos de `paciente/formulario.js`.
+  - Terapeuta: `insert into tareas (paciente_id, material_id, parte_id,
+    nodo_id, kernel_id, instrucciones, vence)`; quién y cuándo lo pone un
+    trigger. Puede pasar `pendiente ↔ omitida` y `entregada → revisada`; no
+    puede declararla entregada ni borrar lo entregado. Lee lo entregado en
+    `tarea_respuestas` (el borrador no le llega).
+  - **Falta del lado de Dafne:** la sección *Tareas* de la pestaña Paciente
+    (asignar desde el catálogo, ver estado, leer lo entregado, marcar revisada).
 
 - **Diario del paciente (23 sep): `db/11_diario.sql`**, aplicado en
   `dafne-pruebas`, prueba `db/12_prueba_diario.sql` (12/12). Tablas

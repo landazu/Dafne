@@ -16,7 +16,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
 import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoCompleto } from './textos.js';
 import { crearDiario } from './diario.js';
+import { crearTareas } from './tareas.js';
 import { icono, saludo, fechaDeHoy, aplicarTema, progreso } from './ui.js';
+import { chatDisponible } from './ia.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -42,6 +44,8 @@ const estado = {
   consentimientos: [],   // todas las filas, vigentes y revocadas
   partes: [],            // partes de sesión firmados, del más reciente al más antiguo
   proxima: null,         // fecha de la próxima sesión programada, si hay
+  tareas: [],            // tareas asignadas (no las retiradas), con su borrador o lo entregado
+  hechos: new Set(),     // acuerdos marcados como hechos: "parteId:índice". Solo los ve el paciente
 };
 
 // ── Utilidades ──────────────────────────────────────────────────────────────
@@ -87,6 +91,8 @@ function mensajeDe(error) {
   if (/Ya respondiste el GPS/.test(m)) return 'Ya contaste cómo te fue en esta sesión.';
   if (/activa Evaluaciones/.test(m)) return 'Para responder, activa Evaluaciones en Mi privacidad.';
   if (/Parte inexistente/.test(m)) return 'No encontramos esa sesión. Vuelve a abrir la app.';
+  if (/Esta tarea ya se entregó/.test(m)) return 'Esta tarea ya se entregó. Vuelve al inicio para ver lo último.';
+  if (/Para guardar tareas activa/.test(m)) return 'Para guardar tareas necesitas tu consentimiento vigente (Mi privacidad).';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'No hay conexión. Revisa tu internet y vuelve a intentarlo.';
   return m || 'Algo salió mal. Vuelve a intentarlo.';
 }
@@ -368,8 +374,9 @@ function parrafos(texto) {
 
 // ── Pantalla: inicio ────────────────────────────────────────────────────────
 // Dividida en dos (decisión de David, 23 sep):
-//   arriba, TU PROCESO: próxima sesión, parte nuevo y GPS, acuerdos de la
-//     semana; más adelante, tareas y cuestionarios. Una cosa a la vez.
+//   arriba, TU PROCESO: próxima sesión, accesos a sesiones y tareas, lo que
+//     hay POR HACER (GPS, tareas) y los acuerdos de la semana, que el
+//     paciente marca como hechos. Más adelante, cuestionarios.
 //   abajo, TU DIARIO: privado, para escribir o dictar.
 // Flotando, el botón para conversar con Dafne. Nada regaña por no haber entrado.
 
@@ -379,8 +386,50 @@ async function cargarProximaSesion() {
   estado.proxima = error ? null : data;
 }
 
+// Si lo de arriba no cabe, se nota que sigue más abajo: un borde que se
+// desvanece mientras quede algo por ver (QA del 25 sep: los acuerdos quedaban
+// ocultos sin que nada lo indicara).
+function marcarDesborde() {
+  const zona = $app.querySelector('.proceso');
+  if (!zona) return;
+  const revisar = () => zona.classList.toggle('desborda',
+    zona.scrollHeight - zona.scrollTop - zona.clientHeight > 4);
+  zona.addEventListener('scroll', revisar, { passive: true });
+  revisar();
+}
+
+// ── Acuerdos marcables ──────────────────────────────────────────────────────
+// Marcar un acuerdo como hecho es para el paciente, no un informe: el
+// terapeuta no lo ve (decisión de David, 25 sep; db/13_tareas.sql).
+
+async function cargarHechos() {
+  const { data, error } = await sb.from('acuerdos_hechos').select('parte_id, indice');
+  if (error) throw error;
+  estado.hechos = new Set((data || []).map((h) => `${h.parte_id}:${h.indice}`));
+}
+
+const acuerdosMarcables = (parte) => `
+  <ul class="acuerdos marcables">${parte.acuerdos.map((a, i) => `
+    <li><label class="acuerdo">
+      <input type="checkbox" data-acuerdo="${parte.id}:${i}" ${estado.hechos.has(`${parte.id}:${i}`) ? 'checked' : ''}>
+      <span>${esc(a)}</span>
+    </label></li>`).join('')}
+  </ul>`;
+
+function enlazarAcuerdos() {
+  $app.querySelectorAll('[data-acuerdo]').forEach((c) => c.addEventListener('change', async () => {
+    const [parteId, i] = c.dataset.acuerdo.split(':');
+    const indice = Number(i);
+    const { error } = c.checked
+      ? await sb.from('acuerdos_hechos').insert({ parte_id: parteId, indice, paciente_id: estado.paciente.id })
+      : await sb.from('acuerdos_hechos').delete().eq('parte_id', parteId).eq('indice', indice);
+    if (error) { c.checked = !c.checked; return aviso(mensajeDe(error)); }
+    if (c.checked) estado.hechos.add(c.dataset.acuerdo); else estado.hechos.delete(c.dataset.acuerdo);
+  }));
+}
+
 async function pantallaInicio() {
-  try { await Promise.all([cargarPartes(), cargarProximaSesion()]); }
+  try { await Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos()]); }
   catch (err) { return pantallaError(mensajeDe(err)); }
   const nombre = primerNombre(estado.paciente.nombre_visible);
   const ultimo = estado.partes[0];
@@ -400,18 +449,33 @@ async function pantallaInicio() {
         <button class="boton" type="button" data-abrir="${ultimo.id}">
           ${gpsPendiente(ultimo) ? 'Cuéntame cómo te fue' : 'Ver lo que acordamos'}</button>
       </section>`;
-  } else if (ultimo && gpsPendiente(ultimo)) {
-    destacado = `
-      <section class="tarjeta">
-        <p>Todavía puedes contar cómo te fue en tu última sesión.</p>
-        <button class="enlace" type="button" data-gps="${ultimo.id}">Responder ahora</button>
-      </section>`;
   }
+
+  // Por hacer: el GPS pendiente y las tareas, lo más próximo primero.
+  const gpsFila = !nuevo && ultimo && gpsPendiente(ultimo) ? `
+    <p class="pendiente-gps">
+      <span>¿Cómo te fue en tu sesión del ${esc(fechaSesion(ultimo.fecha))}?</span>
+      <button class="enlace" type="button" data-gps="${ultimo.id}">Contar</button>
+    </p>` : '';
+  const pendientes = tareas.pendientes();
+  const porHacer = gpsFila || pendientes.length ? `
+    <section class="por-hacer" aria-labelledby="t-por-hacer">
+      <p class="etiqueta-pequena" id="t-por-hacer">Por hacer</p>
+      ${gpsFila}
+      ${pendientes.length ? `<ul class="lista-sesiones compacta">${pendientes.map(tareas.fila).join('')}</ul>` : ''}
+    </section>` : '';
+
+  const atajos = estado.partes.length || estado.tareas.length ? `
+    <nav class="atajos" aria-label="Ver lo anterior">
+      ${estado.partes.length ? '<button type="button" id="ir-sesiones">Mis sesiones</button>' : ''}
+      ${estado.tareas.length ? '<button type="button" id="ir-tareas">Mis tareas</button>' : ''}
+    </nav>` : '';
 
   const acuerdos = vigenteAcuerdos && !nuevo && vigenteAcuerdos.acuerdos?.length ? `
     <section class="semana" aria-labelledby="t-semana">
-      <p class="etiqueta-pequena" id="t-semana">Esta semana</p>
-      <ul class="acuerdos">${vigenteAcuerdos.acuerdos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+      <p class="etiqueta-pequena" id="t-semana">Esta semana acordamos</p>
+      ${acuerdosMarcables(vigenteAcuerdos)}
+      <p class="nota">Márcalos cuando los hagas. Solo tú ves lo que marcas.</p>
       <p class="nota">De tu sesión del ${esc(fechaSesion(vigenteAcuerdos.fecha))} ·
         <button class="enlace" type="button" data-abrir="${vigenteAcuerdos.id}">ver la sesión</button></p>
     </section>` : '';
@@ -426,25 +490,29 @@ async function pantallaInicio() {
       <p class="fecha-hoy">${esc(fechaDeHoy())}</p>
 
       <section class="mitad proceso" aria-label="Tu proceso">
-        ${proxima}${destacado}${acuerdos}${vacio}
-        ${estado.partes.length ? '<p><button class="enlace" id="ir-sesiones" type="button">Mis sesiones</button></p>' : ''}
+        ${proxima}${atajos}${destacado}${porHacer}${acuerdos}${vacio}
+        <div data-aviso hidden></div>
       </section>
 
-      <section class="mitad diario" aria-labelledby="t-diario">
+      <section class="mitad diario ${chatDisponible ? 'con-fab' : ''}" aria-labelledby="t-diario">
         <p class="etiqueta-pequena">${icono('candado')}<span id="t-diario">Tu diario · solo tú lo lees</span></p>
         <p class="invita">¿Qué quieres contar hoy?</p>
         <button class="boton" id="ir-diario" type="button">Escribir o dictar</button>
       </section>
     </main>
-    <button class="fab" id="ir-chat" type="button" aria-label="Chatea con Dafne">
+    ${chatDisponible ? `<button class="fab" id="ir-chat" type="button" aria-label="Chatea con Dafne">
       <img src="anillo.png" alt="" width="40" height="40"><span class="fab-texto">Dafne</span>
-    </button>
+    </button>` : ''}
     ${barraCrisis}`);
 
   document.getElementById('ir-privacidad').addEventListener('click', pantallaPrivacidad);
   document.getElementById('ir-sesiones')?.addEventListener('click', pantallaSesiones);
+  document.getElementById('ir-tareas')?.addEventListener('click', tareas.pantallaLista);
+  tareas.enlazarFilas(pantallaInicio);
+  enlazarAcuerdos();
   document.getElementById('ir-diario').addEventListener('click', pantallaDiario);
-  document.getElementById('ir-chat').addEventListener('click', pantallaChat);
+  document.getElementById('ir-chat')?.addEventListener('click', pantallaChat);
+  marcarDesborde();
   $app.querySelectorAll('[data-abrir]').forEach((b) => b.addEventListener('click', () => {
     const p = estado.partes.find((x) => x.id === b.dataset.abrir);
     gpsPendiente(p) && !p.visto ? pantallaGps(p) : pantallaParte(p);
@@ -464,11 +532,22 @@ const diario = crearDiario({
 });
 function pantallaDiario() { diario.abrir(); }
 
+// ── Tareas ──────────────────────────────────────────────────────────────────
+// Viven en tareas.js.
+
+const tareas = crearTareas({
+  sb, pintar, esc, cabecera, barraCrisis, aviso, ocupado, mensajeDe, estado, primerNombre,
+  volverAlInicio: () => pantallaInicio(),
+  pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+});
+
 // ── Pantalla: crisis ────────────────────────────────────────────────────────
 // Primero la ayuda, sin preguntas antes (paciente/DISENO.md, "Crisis"). La
-// alerta sin contenido ya salió al terapeuta antes de llegar aquí.
+// alerta sin contenido ya salió al terapeuta antes de llegar aquí; si no hubo
+// alerta (una tarea entregada), `nota` dice qué va a pasar en su lugar. Si el
+// paciente escribió su plan de crisis, se le muestra aquí.
 
-function pantallaCrisis({ alContinuar } = {}) {
+function pantallaCrisis({ alContinuar, nota } = {}) {
   pintar(`
     ${cabecera()}
     <main class="centro">
@@ -476,8 +555,10 @@ function pantallaCrisis({ alContinuar } = {}) {
       <p>Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
       <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
       <a class="boton" href="tel:911">Llamar al ECU 911</a>
-      <p class="aviso aviso-info">Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste.</p>
-      <p><button class="enlace" id="crisis-seguir" type="button">Ya estoy a salvo, continuar</button></p>
+      <p class="suave">Si puedes, busca a alguien de confianza para que te acompañe ahora.</p>
+      ${tareas.planDeCrisis()}
+      <p class="aviso aviso-info">${esc(nota || 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.')}</p>
+      <p><button class="enlace" id="crisis-seguir" type="button">Continuar</button></p>
     </main>
     ${barraCrisis}`);
   document.getElementById('crisis-seguir').addEventListener('click', () => (alContinuar || pantallaInicio)());
@@ -511,7 +592,7 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
     pintar(`
       ${cabecera(volver)}
       <main class="centro">
-        <h1 tabindex="-1">¿Cómo te fue hoy?</h1>
+        <h1 tabindex="-1">¿Cómo te fue en tu sesión del ${esc(fechaSesion(parte.fecha))}?</h1>
         <p>Antes de ver lo que acordaron, cuéntame cómo te fue. Son cuatro frases para marcar y dos preguntas para escribir, si quieres.</p>
         <p class="aviso aviso-info">${icono('ojo')} Esto sí lo lee ${esc(terapeuta)}. Puedes responder con total sinceridad, también si algo no funcionó: le sirve para acompañarte mejor.</p>
         <button class="boton" id="gps-empezar" type="button">Empezar</button>
@@ -603,8 +684,9 @@ function pantallaGps(parte, paso = 0, respuestas = {}) {
 
 // ── Pantalla: el parte ──────────────────────────────────────────────────────
 
-async function pantallaParte(parte, recienGps = false) {
+async function pantallaParte(parte, recienGps = false, volver = pantallaInicio) {
   const terapeuta = primerNombre(parte.terapeuta) || 'tu terapeuta';
+  const suyas = estado.tareas.filter((t) => t.parte_id === parte.id);
   const gps = parte.gps ? `
     <section class="tarjeta" aria-labelledby="t-gps">
       <h2 id="t-gps">Cómo te fue</h2>
@@ -628,7 +710,14 @@ async function pantallaParte(parte, recienGps = false) {
       ${parte.acuerdos?.length ? `
         <section class="tarjeta destacada" aria-labelledby="t-acuerdos">
           <h2 id="t-acuerdos">Lo que acordamos</h2>
-          <ul class="acuerdos">${parte.acuerdos.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>
+          ${acuerdosMarcables(parte)}
+          <p class="nota">Solo tú ves lo que marcas.</p>
+          <div data-aviso hidden></div>
+        </section>` : ''}
+      ${suyas.length ? `
+        <section aria-labelledby="t-tareas-sesion">
+          <h2 id="t-tareas-sesion" class="subtitulo">Tareas de esta sesión</h2>
+          <ul class="lista-sesiones compacta">${suyas.map(tareas.fila).join('')}</ul>
         </section>` : ''}
       <section class="tarjeta resumen" aria-labelledby="t-resumen">
         <h2 id="t-resumen">Lo que hablamos</h2>
@@ -638,8 +727,10 @@ async function pantallaParte(parte, recienGps = false) {
     </main>
     ${barraCrisis}`);
 
-  document.getElementById('parte-volver').addEventListener('click', pantallaInicio);
+  document.getElementById('parte-volver').addEventListener('click', volver);
   document.getElementById('parte-gps')?.addEventListener('click', () => pantallaGps(parte));
+  enlazarAcuerdos();
+  tareas.enlazarFilas(() => pantallaParte(parte, false, volver));
   if (!parte.visto) {
     const { error } = await sb.rpc('marcar_parte_visto', { p_parte: parte.id });
     if (!error) parte.visto = true;
@@ -647,6 +738,8 @@ async function pantallaParte(parte, recienGps = false) {
 }
 
 // ── Pantalla: mis sesiones (la bitácora) ────────────────────────────────────
+
+const cuantos = (n, uno, varios) => (n ? `${n} ${n === 1 ? uno : varios}` : '');
 
 function pantallaSesiones() {
   pintar(`
@@ -657,7 +750,8 @@ function pantallaSesiones() {
         ${estado.partes.map((p) => `
           <li><button type="button" data-parte="${p.id}">
             <strong>Sesión ${esc(p.numero)}</strong>
-            <span class="suave">${esc(fechaSesion(p.fecha))}</span>
+            <span class="suave">${esc([fechaSesion(p.fecha), cuantos(p.acuerdos?.length, 'acuerdo', 'acuerdos'),
+              cuantos(estado.tareas.filter((t) => t.parte_id === p.id).length, 'tarea', 'tareas')].filter(Boolean).join(' · '))}</span>
             ${p.acuerdos?.[0] ? `<span class="nota">${esc(p.acuerdos[0])}</span>` : ''}
           </button></li>`).join('')}
       </ul>
@@ -665,7 +759,7 @@ function pantallaSesiones() {
     ${barraCrisis}`);
   document.getElementById('ses-volver').addEventListener('click', pantallaInicio);
   $app.querySelectorAll('[data-parte]').forEach((b) => b.addEventListener('click', () => {
-    pantallaParte(estado.partes.find((p) => p.id === b.dataset.parte));
+    pantallaParte(estado.partes.find((p) => p.id === b.dataset.parte), false, pantallaSesiones);
   }));
 }
 
@@ -711,26 +805,54 @@ function pantallaPrivacidad() {
 }
 
 // Derecho de acceso y portabilidad (arts. 13 y 17): todo lo que la base
-// guarda del paciente y que él puede leer, en un archivo.
-async function descargarMisDatos() {
-  const [{ data: ficha }, { data: uso }] = await Promise.all([
-    sb.from('pacientes').select('nombre_visible, menor_de_15, representante, creado_en').maybeSingle(),
-    sb.from('uso_diario').select('fecha, modulo, eventos, minutos').order('fecha'),
-  ]);
-  const { data: { user } } = await sb.auth.getUser();
-  const paquete = {
-    generado_en: new Date().toISOString(),
-    responsable: 'EJE Procesos de Cambio Humano',
-    cuenta: { correo: user?.email },
-    ficha,
-    consentimientos: estado.consentimientos,
-    uso_de_la_app: uso || [],
-    nota: 'Tu diario no está en este archivo: EJE solo lo guarda cifrado, con un código que tienes tú. Puedes leerlo en la app.',
-  };
-  const url = URL.createObjectURL(new Blob([JSON.stringify(paquete, null, 2)], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'mis-datos-dafne.json' });
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+// guarda del paciente y que él puede leer, en un archivo. Incluye sus
+// sesiones (resumen, acuerdos y lo que respondió en el GPS), sus tareas y su diario,
+// descifrado aquí si este teléfono tiene el código.
+async function descargarMisDatos(e) {
+  const boton = e?.currentTarget; ocupado(boton, true); aviso('');
+  try {
+    const [{ data: ficha, error: e1 }, { data: uso, error: e2 }] = await Promise.all([
+      sb.from('pacientes').select('nombre_visible, menor_de_15, representante, creado_en').maybeSingle(),
+      sb.from('uso_diario').select('fecha, modulo, eventos, minutos').order('fecha'),
+      cargarPartes(), tareas.cargar(), cargarHechos(),
+    ]);
+    if (e1 || e2) throw e1 || e2;
+    const diarioLegible = await diario.exportar();
+    const { data: { user } } = await sb.auth.getUser();
+    const paquete = {
+      generado_en: new Date().toISOString(),
+      responsable: 'EJE Procesos de Cambio Humano',
+      cuenta: { correo: user?.email },
+      ficha,
+      consentimientos: estado.consentimientos,
+      sesiones: estado.partes.map((p) => ({
+        numero: p.numero, fecha: p.fecha, terapeuta: p.terapeuta,
+        resumen: p.resumen,
+        acuerdos: (p.acuerdos || []).map((texto, i) => ({ texto, lo_marque_como_hecho: estado.hechos.has(`${p.id}:${i}`) })),
+        como_me_fue: p.gps ? {
+          ...Object.fromEntries(GPS.afirmaciones.map((a) => [a.texto, p.gps[a.clave]])),
+          ...Object.fromEntries(GPS.abiertas.map((a) => [a.texto, p.gps[a.clave] || null])),
+        } : null,
+      })),
+      tareas: estado.tareas.map((t) => ({
+        hoja: t.material.titulo, estado: t.estado, instrucciones: t.instrucciones, para: t.vence,
+        asignada_en: t.asignada_en, entregada_en: t.entregada_en,
+        respuestas: (t.material.campos || []).filter((c) => t.respuestas?.[c.clave] != null && t.respuestas[c.clave] !== '')
+          .map((c) => ({ pregunta: c.pregunta, respuesta: t.respuestas[c.clave] })),
+      })),
+      diario: diarioLegible ?? 'Tu diario está cifrado y el código no está en este teléfono. Ábrelo aquí con tu código y vuelve a descargar.',
+      uso_de_la_app: uso || [],
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(paquete, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'mis-datos-dafne.json' });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    aviso('Listo. El archivo tiene tu diario sin cifrar: guárdalo en un lugar seguro.', 'info');
+  } catch (err) {
+    aviso(mensajeDe(err));
+  } finally {
+    ocupado(boton, false);
+  }
 }
 
 // ── Inicio ──────────────────────────────────────────────────────────────────
