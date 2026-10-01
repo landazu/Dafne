@@ -64,7 +64,8 @@
       "Bash(perl -i -pe \"s{'db/11_diario.sql', 'db/13_tareas.sql'\\\\];}{'db/11_diario.sql', 'db/13_tareas.sql',\\\\n                'db/15_perfil_y_permisos.sql'];}\" db/lint_esquema.js)",
       "mcp__7ae12211-0677-46ce-8774-08b9e886bc77__get_project_url",
       "Bash(python3 -)",
-      "Bash(node --check dafne-nube.js)"
+      "Bash(node --check dafne-nube.js)",
+      "Bash(grep -v \"^--$\")"
     ]
   }
 }
