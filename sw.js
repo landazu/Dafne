@@ -1,7 +1,7 @@
 // DAFNE — service worker: habilita instalación como app y uso sin conexión.
 // Sube CACHE_VERSION cada vez que publiques cambios importantes en index.html
 // para forzar a los clientes a bajar la versión nueva.
-const CACHE_VERSION = 'dafne-v1.3.1'; // v1.3.1: redactar guias con IA
+const CACHE_VERSION = 'dafne-v1.4.0'; // v1.4.0: resumen de sesion con IA y firma, nombres ocultos hacia la IA
 
 // Solo archivos que existen realmente en el sitio publicado.
 // OJO: './dafne_app_1.0.html' estaba aquí pero NO se despliega (el sitio sirve

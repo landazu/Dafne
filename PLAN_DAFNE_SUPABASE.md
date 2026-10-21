@@ -158,6 +158,24 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   (Edge Functions → Secrets). En producción hay que crear el secreto `avisos_url`
   del proyecto `Dafne` (ver el encabezado de `db/19`). Pendiente: que el paciente
   elija no recibirlos desde su app, y avisar también cuando se asigne una evaluación.
+- **Resumen de sesión (21 oct)**: en *Enviar al paciente* se elige la sesión, se
+  redacta el resumen y los acuerdos con IA a partir de la transcripción, se
+  revisa, se guarda como borrador y se **firma**; al firmar, el paciente lo recibe
+  y le llega el aviso por correo. Un resumen firmado no se edita (lo impone la
+  base). "Eliminar sesión" ya no deja borrar una sesión con resumen firmado.
+  Respaldo en la base (que `guardar_caso` conserve esas sesiones) sigue pendiente.
+- **Seudónimo hacia la IA (21 oct)**: `callClaudeAPI` ahora cambia el nombre del
+  paciente por su código antes de salir (también cada nombre extra que se
+  registre, como `[PERSONA_n]`) y lo restituye al volver. Vale para TODAS las
+  llamadas de IA de Dafne. El diálogo del resumen muestra lo que sale y deja
+  agregar nombres. Límite: nombres no registrados, apodos o descripciones que
+  identifiquen. Pendiente: que el proxy rechace un envío que aún contenga el
+  nombre real, y guardar la lista de nombres a ocultar con el caso.
+- **Pendiente (decisión de David, 21 oct): correo de acceso del paciente por
+  Resend.** Con el dominio `ejehumano.com` ya verificado en Resend, falta
+  configurar *Authentication → SMTP* en Supabase (remitente, plantillas con
+  código). Hoy sale por el servicio gratuito, que solo llega a miembros de la
+  organización. Bloquea pasar a producción.
 - **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
   sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con

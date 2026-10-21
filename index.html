@@ -9458,12 +9458,80 @@ const LEGACY_API_KEY_STORAGE = 'dafne_anthropic_key_v1';
 const CLAUDE_PROXY_PATH = '/.netlify/functions/claude-proxy';
 class ClaudeConfigError extends Error {}
 
-async function callClaudeAPI({ system, messages, max_tokens, model }) {
+// ── Privacidad hacia la IA ──────────────────────────────────────────────────
+// Al servidor y a Anthropic NO sale el nombre del paciente: sale su código (el
+// seudónimo que el terapeuta le puso al crearlo). Cada nombre que se registre
+// además (familia, pareja, colegio…) sale como [PERSONA_n]. Al volver la
+// respuesta, los códigos se cambian de nuevo por los nombres, aquí en la
+// pantalla del terapeuta. La relación código ↔ nombre vive en la base
+// (pacientes.nombre_visible / seudonimo) y nunca viaja.
+//
+// Límite honesto: un nombre que nadie registró, un apodo o una descripción que
+// identifique a la persona pueden pasar. Por eso las pantallas que mandan texto
+// largo muestran lo que sale y dejan agregar nombres.
+const _SIN_ACENTO = { 'á':'a','à':'a','ä':'a','â':'a','é':'e','è':'e','ë':'e','ê':'e','í':'i','ì':'i','ï':'i','î':'i','ó':'o','ò':'o','ö':'o','ô':'o','ú':'u','ù':'u','ü':'u','û':'u','ñ':'n' };
+// Mismo largo que el original: los índices de una versión valen para la otra.
+const _plano = (t) => String(t).replace(/[\s\S]/g, (ch) => { const l = ch.toLowerCase(); return _SIN_ACENTO[l] || (l.length === 1 ? l : ch); });
+const _PARTICULAS = new Set(['del', 'los', 'las', 'von', 'van', 'der', 'den', 'dos', 'das']);
+
+function _reemplazarTermino(texto, termino, reemplazo) {
+  const buscar = _plano(termino).trim();
+  if (buscar.length < 3) return texto;
+  const plano = _plano(texto);
+  const esLetra = (c) => /[a-z0-9]/.test(c || '');
+  let salida = '', desde = 0, i;
+  while ((i = plano.indexOf(buscar, desde)) >= 0) {
+    if (!esLetra(plano[i - 1]) && !esLetra(plano[i + buscar.length])) {
+      salida += texto.slice(desde, i) + reemplazo; desde = i + buscar.length;
+    } else { salida += texto.slice(desde, i + 1); desde = i + 1; }
+  }
+  return salida + texto.slice(desde);
+}
+
+// Nombre(s) propios de una persona: palabras que empiezan con mayúscula, sin lo
+// que va entre paréntesis ("Sebastián R. (caso de ejemplo)" → Sebastián).
+function _palabrasDeNombre(nombre) {
+  return String(nombre || '').replace(/\(.*?\)/g, ' ').split(/[\s,]+/)
+    .filter((w) => w.length >= 3 && /^[A-ZÁÉÍÓÚÑ]/.test(w) && !_PARTICULAS.has(w.toLowerCase()));
+}
+
+function crearMascara(extras = []) {
+  const codigo = (typeof Nube !== 'undefined' && Nube.codigoPaciente && Nube.codigoPaciente()) || 'PACIENTE';
+  const completos = [state.patient && state.patient.name, typeof Nube !== 'undefined' && Nube.nombrePaciente && Nube.nombrePaciente()]
+    .filter((n) => n && String(n).trim());
+  const pares = [];
+  const ya = new Set();
+  const poner = (termino, token) => { const k = _plano(termino); if (k.length >= 3 && !ya.has(k)) { ya.add(k); pares.push({ termino, token }); } };
+  completos.forEach((n) => { poner(String(n).replace(/\(.*?\)/g, ' ').replace(/\s+/g, ' ').trim(), codigo); _palabrasDeNombre(n).forEach((w) => poner(w, codigo)); });
+  const personas = [];
+  (extras || []).map((e) => String(e || '').trim()).filter(Boolean).forEach((e) => {
+    personas.push(e);
+    const token = '[PERSONA_' + personas.length + ']';
+    poner(e, token); _palabrasDeNombre(e).forEach((w) => poner(w, token));
+  });
+  pares.sort((a, b) => b.termino.length - a.termino.length);   // primero el nombre completo
+  const primerNombre = _palabrasDeNombre(completos[0] || '')[0] || '';
+  return {
+    codigo,
+    terminos: pares.length,
+    enmascarar: (t) => pares.reduce((acc, p) => _reemplazarTermino(acc, p.termino, p.token), String(t == null ? '' : t)),
+    desenmascarar: (t) => {
+      let r = String(t == null ? '' : t);
+      personas.forEach((nombre, i) => { r = r.split('[PERSONA_' + (i + 1) + ']').join(nombre); });
+      return primerNombre ? r.split(codigo).join(primerNombre) : r;
+    },
+  };
+}
+
+async function callClaudeAPI({ system, messages, max_tokens, model, mascara }) {
+  // Por defecto SIEMPRE se enmascara al paciente; quien llama puede pasar una
+  // máscara con más nombres (crearMascara([...])).
+  const m = mascara || crearMascara();
   const body = JSON.stringify({
     model: model || 'claude-sonnet-4-6',
     max_tokens,
-    ...(system ? { system } : {}),
-    messages,
+    ...(system ? { system: m.enmascarar(system) } : {}),
+    messages: messages.map((x) => (typeof x.content === 'string' ? { ...x, content: m.enmascarar(x.content) } : x)),
   });
 
   let response;
@@ -9492,7 +9560,7 @@ async function callClaudeAPI({ system, messages, max_tokens, model }) {
     throw new Error(err.error?.message || `Error ${response.status}`);
   }
   const data = await response.json();
-  return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  return m.desenmascarar((data.content || []).filter(b => b.type === 'text').map(b => b.text).join(''));
 }
 
 // ── F0.6 · Limpieza de claves guardadas por usuarios ────────────────────────
@@ -9817,9 +9885,19 @@ function removeMeasure(i) {
   if (s.measures) { s.measures.splice(i, 1); markDirty(); renderSessionMeta(); }
 }
 
-function deleteSession() {
+async function deleteSession() {
   if (state.sessions.length <= 1) { toast('Debe quedar al menos una sesión'); return; }
   const num = state.currentSessionIdx + 1;
+  // Un resumen firmado ya lo recibió el paciente: borrar la sesión lo borraría también.
+  if (typeof Nube !== 'undefined' && Nube.enNube() && typeof Enviar !== 'undefined') {
+    const firmado = await Enviar.parteFirmado(state.sessions[state.currentSessionIdx].id);
+    if (firmado !== false) {
+      alert(firmado === true
+        ? 'La sesión ' + num + ' tiene un resumen firmado que el paciente ya recibió. Si la eliminas, ese resumen también se borra de su app. No se puede eliminar desde aquí.'
+        : 'No pude comprobar si la sesión ' + num + ' tiene un resumen firmado (sin conexión). Reintenta en un momento.');
+      return;
+    }
+  }
   if (!confirm('¿Eliminar la sesión ' + num + ' y sus notas?')) return;
   state.sessions.splice(state.currentSessionIdx, 1);
   if (state.currentSessionIdx >= state.sessions.length) state.currentSessionIdx = state.sessions.length - 1;

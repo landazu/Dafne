@@ -111,12 +111,12 @@
                      : '<p class="enviar-sub">Aún no le has asignado nada. Puedes enviarle una hoja de trabajo del catálogo, un registro o una guía hecha a partir de un kernel.</p>') +
       '</section>' +
 
-      '<section class="enviar-seccion"><h3>Resumen de sesión y acuerdos</h3>' +
-      '<p class="enviar-sub">Próximo paso: transcribir la sesión, redactar el resumen con IA, revisarlo y firmarlo para que el paciente lo reciba junto con sus acuerdos. Mientras tanto, la transcripción y el análisis siguen en Progreso → Notas de sesión.</p></section>' +
+      htmlResumen() +
 
       '<section class="enviar-seccion"><h3>Evaluaciones</h3>' +
       '<p class="enviar-sub">Próximo paso: elegir un instrumento (RUMBO, MAPA, PHQ-9, GAD-7…), enviarlo y ver el resultado graficado en Progreso → Evaluaciones. Hoy el paciente solo responde el GPS, después de recibir su resumen.</p></section>';
 
+    enlazarResumen(pac);
     if ($('enviar-invitar')) $('enviar-invitar').onclick = function () { A.invitar(pac); };
     $('enviar-asignar').onclick = function () { asignar(pac); };
     cont.querySelectorAll('[data-leer]').forEach(function (b) { b.onclick = function () { leer(tareas.filter(function (t) { return t.id === b.dataset.leer; })[0]); }; });
@@ -376,5 +376,209 @@
     };
   }
 
-  window.Enviar = { abrir: abrir, _legible: legible, _borrador: borradorDeKernel };
+
+  // ── Resumen de sesión y acuerdos ──────────────────────────────────────────
+  // Flujo: la transcripción vive en Progreso → Notas de sesión. Aquí se redacta el
+  // resumen para el paciente (con IA, que lee la transcripción SIN nombres), se
+  // revisa, se guarda como borrador y se FIRMA. Solo lo firmado llega al paciente,
+  // y desde ese momento ya no se edita (lo impone la base). Al firmar, el paciente
+  // recibe el aviso discreto por correo (db/19).
+
+  var R = { idLocal: null, parteId: null };
+
+  var SISTEMA_RESUMEN = [
+    'Eres un asistente de un psicoterapeuta de EJE — Procesos de Cambio Humano.',
+    'A partir de la transcripción de una sesión, redactas el RESUMEN que el terapeuta le entregará a la persona que consulta y los ACUERDOS de la sesión.',
+    'Reglas:',
+    '- Dirígete a la persona de "tú", en español neutro, con calidez y sin jerga clínica.',
+    '- Resumen: entre 120 y 220 palabras, en 2 o 3 párrafos cortos: qué trabajaron, qué descubrió o nombró la persona (con sus propias palabras cuando ayude) y qué idea o herramienta quedó.',
+    '- No diagnostiques, no interpretes más allá de lo dicho, no incluyas riesgos ni juicios clínicos y no des detalles que identifiquen a terceros.',
+    '- Acuerdos: de 2 a 5 acciones concretas, pequeñas y posibles, que se acordaron o que se desprenden con claridad de la sesión. Cada una en una frase corta que empiece con un verbo. Si la sesión no los deja claros, propón solo los evidentes: no inventes.',
+    '- Deja los códigos y marcas como [PERSONA_1] exactamente como aparecen.',
+    'Devuelve únicamente un JSON válido, sin texto antes ni después: {"resumen": "...", "acuerdos": ["...", "..."]}. Separa los párrafos del resumen con una línea en blanco (\\n\\n).',
+  ].join('\n');
+
+  function htmlResumen() {
+    var ss = (typeof state !== 'undefined' ? state.sessions : []) || [];
+    var conNotas = ss.map(function (x, i) { return (x.notes || '').trim() ? i : -1; }).filter(function (i) { return i >= 0; });
+    var porDefecto = conNotas.length ? conNotas[conNotas.length - 1] : ss.length - 1;
+    var opciones = ss.map(function (x, i) {
+      return '<option value="' + esc(x.id) + '"' + (i === porDefecto ? ' selected' : '') + '>Sesión ' + (i + 1) +
+        (x.date ? ' · ' + esc(A.fechaDia(x.date)) : '') + ((x.notes || '').trim() ? '' : ' (sin notas)') + '</option>';
+    }).join('');
+    return '<section class="enviar-seccion" id="enviar-resumen"><h3>Resumen de sesión y acuerdos</h3>' +
+      '<p class="enviar-sub">Lo que firmes aquí lo recibe el paciente en su app, junto con sus acuerdos para ir marcándolos. Mientras es un borrador, solo lo ves tú.</p>' +
+      '<label for="enviar-sesion">Sesión</label><select id="enviar-sesion">' + opciones + '</select>' +
+      '<div id="enviar-parte"></div></section>';
+  }
+
+  async function sesionEnBase(idLocal, guardarAntes) {
+    if (guardarAntes && state.dirty && !(await A.guardar({ manual: true }))) throw new Error('No pude guardar el caso primero. Espera el ✓ Guardado e inténtalo de nuevo.');
+    var r = await A.cliente().from('sesiones').select('id,gps_escuchado').eq('caso_id', A.S.caso.id).eq('id_local', Number(idLocal)).limit(1);
+    if (r.error) throw r.error;
+    if (!r.data || !r.data[0]) throw new Error('Esta sesión todavía no está en la base. Espera el ✓ Guardado del encabezado.');
+    return r.data[0];
+  }
+
+  // true / false; null si no se pudo comprobar (sin conexión). Lo usa "Eliminar sesión".
+  async function parteFirmado(idLocal) {
+    try {
+      var r = await A.cliente().from('sesiones').select('id').eq('caso_id', A.S.caso.id).eq('id_local', Number(idLocal)).limit(1);
+      if (r.error) throw r.error;
+      if (!r.data || !r.data[0]) return false;
+      var p = await A.cliente().from('partes_sesion').select('id').eq('sesion_id', r.data[0].id).eq('estado', 'firmado').limit(1);
+      if (p.error) throw p.error;
+      return !!(p.data && p.data[0]);
+    } catch (e) { return null; }
+  }
+
+  function parrafosHtml(t) {
+    return String(t || '').split(/\n\s*\n/).filter(function (x) { return x.trim(); })
+      .map(function (x) { return '<p>' + esc(x.trim()).replace(/\n/g, '<br>') + '</p>'; }).join('');
+  }
+
+  async function cargarParte() {
+    var cont = $('enviar-parte'), sel = $('enviar-sesion');
+    if (!cont || !sel) return;
+    R.idLocal = Number(sel.value); R.parteId = null;
+    cont.innerHTML = '<p class="enviar-sub">Cargando…</p>';
+    var sd, parte = null;
+    try {
+      sd = await sesionEnBase(R.idLocal, false);
+      var r = await A.cliente().from('partes_sesion').select('id,estado,resumen,acuerdos,firmado_en,visto_en').eq('sesion_id', sd.id).limit(1);
+      if (r.error) throw r.error;
+      parte = (r.data && r.data[0]) || null;
+    } catch (e) {
+      cont.innerHTML = '<div class="nube-msg info" style="display:block">' + esc(e && e.message && !e.code ? e.message : A.traducirError(e)) + '</div>';
+      return;
+    }
+    if (parte && parte.estado === 'firmado') {
+      cont.innerHTML = '<div class="enviar-firmado">' + parrafosHtml(parte.resumen) +
+        ((parte.acuerdos || []).length ? '<p class="enviar-preg">Acuerdos</p><ul>' + parte.acuerdos.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul>' : '') + '</div>' +
+        '<div class="nube-etiquetas"><span class="nube-etiqueta ok">firmado el ' + esc(A.fechaCorta(parte.firmado_en)) + '</span>' +
+        (parte.visto_en ? '<span class="nube-etiqueta ok">el paciente lo abrió el ' + esc(A.fechaDia(parte.visto_en)) + '</span>' : '<span class="nube-etiqueta aviso">el paciente aún no lo abre</span>') +
+        (sd.gps_escuchado != null ? '<span class="nube-etiqueta ok">GPS respondido</span>' : '<span class="nube-etiqueta aviso">GPS pendiente</span>') + '</div>' +
+        '<p class="enviar-sub">Un resumen firmado ya no se edita: el paciente lo recibió. Si hay un error, se corrige en la próxima sesión.</p>';
+      return;
+    }
+    R.parteId = parte ? parte.id : null;
+    cont.innerHTML =
+      '<label for="enviar-res">Resumen para el paciente</label>' +
+      '<textarea id="enviar-res" rows="9" maxlength="6000" placeholder="Lo que trabajaron hoy, escrito para él o ella, en un lenguaje sencillo…"></textarea>' +
+      '<label for="enviar-acu">Acuerdos (uno por línea)</label>' +
+      '<textarea id="enviar-acu" rows="5" maxlength="2000" placeholder="Practicar la respiración 5-7 tres veces esta semana"></textarea>' +
+      '<details class="enviar-priv"><summary>✨ Redactar con IA</summary>' +
+      '<p class="enviar-sub">La IA lee la transcripción de esta sesión (la de Progreso → Notas de sesión) y propone el resumen y los acuerdos. ' +
+      '<strong>Antes de enviarla, el nombre del paciente se cambia por su código</strong> y viaja a Anthropic a través del servidor de EJE; al volver, se restituye aquí. ' +
+      'Agrega abajo los demás nombres que aparecen (familia, pareja, trabajo, colegio, lugares) para que también se oculten.</p>' +
+      '<label for="enviar-ocultar">Otros nombres a ocultar (separados por coma)</label><input type="text" id="enviar-ocultar" placeholder="Ej.: Teresa, Lucho, Aerolínea X">' +
+      '<label for="enviar-ind">Indicaciones para la IA (opcional)</label><input type="text" id="enviar-ind" maxlength="300" placeholder="Ej.: enfócate en la técnica de respiración; que sea más breve">' +
+      '<div class="nube-barra" style="justify-content:flex-start"><button type="button" class="nube-btn mini" id="enviar-ia-res">✨ Redactar resumen y acuerdos</button>' +
+      '<button type="button" class="nube-btn mini sec" id="enviar-ver-salida">Ver lo que sale hacia la IA</button></div>' +
+      '<pre class="enviar-salida" id="enviar-salida" style="display:none"></pre></details>' +
+      '<div id="enviar-msg-parte" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra"><button class="nube-btn mini sec" id="enviar-borrador">Guardar borrador</button>' +
+      '<button class="nube-btn mini" id="enviar-firmar">Firmar y enviar al paciente</button></div>';
+    if (parte) { $('enviar-res').value = parte.resumen || ''; $('enviar-acu').value = (parte.acuerdos || []).join('\n'); }
+    enlazarEditor();
+  }
+
+  function mensajeParte(tipo, texto) {
+    var m = $('enviar-msg-parte');
+    if (m) { m.className = 'nube-msg' + (texto ? ' ' + tipo : ''); m.textContent = texto || ''; }
+  }
+
+  function leerEditor() {
+    return {
+      resumen: ($('enviar-res').value || '').trim(),
+      acuerdos: ($('enviar-acu').value || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 10),
+    };
+  }
+
+  function extrasDeOcultar() {
+    return (($('enviar-ocultar') && $('enviar-ocultar').value) || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  function sesionActual() {
+    return (state.sessions || []).filter(function (x) { return Number(x.id) === R.idLocal; })[0];
+  }
+
+  function parsearResumen(t) {
+    var limpio = String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var ini = limpio.indexOf('{'), fin = limpio.lastIndexOf('}');
+    try {
+      var j = JSON.parse(ini >= 0 && fin > ini ? limpio.slice(ini, fin + 1) : limpio);
+      return { resumen: String(j.resumen || '').trim(), acuerdos: (Array.isArray(j.acuerdos) ? j.acuerdos : []).map(function (x) { return String(x).trim(); }).filter(Boolean).slice(0, 10) };
+    } catch (e) { return { resumen: limpio, acuerdos: [] }; }
+  }
+
+  async function guardarParte(firmar) {
+    var d = leerEditor();
+    if (firmar && !d.resumen) throw new Error('El resumen no puede estar vacío.');
+    var sd = await sesionEnBase(R.idLocal, true);
+    var cli = A.cliente();
+    var estado = firmar ? 'firmado' : 'borrador';
+    if (R.parteId) {
+      var u = await cli.from('partes_sesion').update({ resumen: d.resumen || null, acuerdos: d.acuerdos, estado: estado }).eq('id', R.parteId);
+      if (u.error) throw u.error;
+    } else {
+      var i = await cli.from('partes_sesion').insert({ sesion_id: sd.id, resumen: d.resumen || null, acuerdos: d.acuerdos, estado: estado }).select('id').single();
+      if (i.error) throw i.error;
+      R.parteId = i.data.id;
+    }
+  }
+
+  function enlazarEditor() {
+    var puro = function (e) { return (e && e.message && !e.code) ? e.message : A.traducirError(e); };
+    $('enviar-borrador').onclick = async function () {
+      var b = this; mensajeParte('', ''); A.ocupado(b, true, 'Guardando…');
+      try { await guardarParte(false); mensajeParte('info', 'Borrador guardado. El paciente todavía no lo ve.'); }
+      catch (e) { mensajeParte('error', puro(e)); } finally { A.ocupado(b, false); }
+    };
+    $('enviar-firmar').onclick = async function () {
+      var b = this; mensajeParte('', '');
+      var d = leerEditor();
+      if (!d.resumen) return mensajeParte('error', 'Escribe el resumen antes de firmar.');
+      if (!confirm('Vas a FIRMAR este resumen.\n\nEl paciente lo recibirá en su app' + (d.acuerdos.length ? ' con ' + d.acuerdos.length + ' acuerdo(s)' : '') +
+          ' y le llegará un aviso por correo. Después de firmar ya no se puede editar.\n\n¿Firmar y enviar?')) return;
+      A.ocupado(b, true, 'Firmando…');
+      try { await guardarParte(true); A.aviso('Resumen firmado ✓ El paciente lo verá al abrir la app'); cargarParte(); }
+      catch (e) { mensajeParte('error', puro(e)); A.ocupado(b, false); }
+    };
+    $('enviar-ver-salida').onclick = function () {
+      var s = sesionActual(), salida = $('enviar-salida');
+      var m = crearMascara(extrasDeOcultar());
+      var txt = m.enmascarar(((s && s.notes) || '').trim());
+      salida.style.display = '';
+      salida.textContent = 'Se ocultan ' + m.terminos + ' nombre(s). El paciente sale como «' + m.codigo + '».\n\n' + (txt.slice(0, 1800) || '(esta sesión no tiene texto)') + (txt.length > 1800 ? '\n\n… (' + (txt.length - 1800) + ' caracteres más)' : '');
+    };
+    $('enviar-ia-res').onclick = async function () {
+      var b = this; mensajeParte('', '');
+      var s = sesionActual(), notas = ((s && s.notes) || '').trim();
+      if (notas.length < 200) return mensajeParte('error', 'Esta sesión tiene muy poco texto. Pega la transcripción en Progreso → Notas de sesión.');
+      if (typeof callClaudeAPI !== 'function') return mensajeParte('error', 'La IA no está disponible en esta pantalla.');
+      A.ocupado(b, true, 'Redactando…');
+      try {
+        var ind = ($('enviar-ind').value || '').trim();
+        var t = await callClaudeAPI({
+          system: SISTEMA_RESUMEN, max_tokens: 1500, model: 'claude-haiku-4-5', mascara: crearMascara(extrasDeOcultar()),
+          messages: [{ role: 'user', content: 'Transcripción de la sesión:\n\n' + notas + (ind ? '\n\nIndicaciones del terapeuta: ' + ind : '') }],
+        });
+        var r = parsearResumen(t);
+        if (!r.resumen) throw new Error('La IA no devolvió un resumen. Reintenta.');
+        $('enviar-res').value = r.resumen; $('enviar-acu').value = r.acuerdos.join('\n');
+        mensajeParte('info', 'Borrador redactado por IA. Léelo completo, edítalo con tus palabras y verifica que no haya datos que no quieras compartir antes de firmar.');
+      } catch (e) { mensajeParte('error', (e && e.message) || A.traducirError(e)); }
+      finally { A.ocupado(b, false); }
+    };
+  }
+
+  function enlazarResumen() {
+    var sel = $('enviar-sesion');
+    if (!sel) return;
+    sel.onchange = cargarParte;
+    cargarParte();
+  }
+
+  window.Enviar = { abrir: abrir, parteFirmado: parteFirmado, _legible: legible, _borrador: borradorDeKernel, _parsear: parsearResumen };
 })();

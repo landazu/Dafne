@@ -624,6 +624,11 @@
       if (r.error) throw r.error;
       cargarEnPantalla(r.data.caso);
       S.caso = { id: casoId, pacienteId: pacienteId, version: r.data.version, nombre: nombre || '' };
+      // El código del paciente (seudónimo) es lo que viaja a la IA en lugar de su nombre.
+      try {
+        var ps = await cliente().from('pacientes').select('seudonimo').eq('id', pacienteId).maybeSingle();
+        S.caso.seudonimo = (ps.data && ps.data.seudonimo) || '';
+      } catch (e) { S.caso.seudonimo = ''; }
       S.ediciones = 0; S.reintento = 0; S.ultimoGuardado = new Date();
       clearTimeout(S.timer);
       state.dirty = false;
@@ -1179,6 +1184,9 @@
     abrirLocales: abrirLocales,
     contarLocales: contarLocales,
     cerrarSesion: function () { return cerrarSesion(false); },
+    // Para enmascarar al paciente antes de hablar con la IA (crearMascara en index.html)
+    codigoPaciente: function () { return (S.caso && S.caso.seudonimo) || ''; },
+    nombrePaciente: function () { return (S.caso && S.caso.nombre) || ''; },
     // El caso en pantalla deja de estar ligado a la base (p. ej. se abrió un archivo).
     desvincular: function () {
       clearTimeout(S.timer); S.caso = null; S.ediciones = 0; S.reintento = 0;

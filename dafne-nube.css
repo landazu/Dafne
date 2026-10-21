@@ -138,3 +138,11 @@
 .enviar-mat input[type=radio] { width: auto; margin-top: 4px; flex-shrink: 0; }
 .enviar-mat strong { font-weight: 600; color: #4A5C52; }
 .enviar-mat .nube-meta { text-transform: none; letter-spacing: normal; }
+
+/* Resumen de sesión */
+#enviar-resumen select, #enviar-resumen textarea, #enviar-resumen input[type=text] { width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 13px; border: 1px solid #d5ccbc; border-radius: 7px; font-family: inherit; }
+#enviar-resumen label { display: block; font-size: 11px; font-weight: 600; color: #666; margin: 12px 0 4px; }
+.enviar-priv { margin: 12px 0; border: 1px dashed #cfc5b3; border-radius: 8px; padding: 8px 12px; background: #faf8f4; }
+.enviar-priv summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #4A5C52; }
+.enviar-salida { white-space: pre-wrap; font-size: 11.5px; background: #fff; border: 1px solid #e0d8c8; border-radius: 6px; padding: 8px; max-height: 220px; overflow: auto; margin-top: 8px; }
+.enviar-firmado { background: #faf8f4; border: 1px solid #e0d8c8; border-radius: 8px; padding: 6px 14px; margin: 10px 0; font-size: 13px; line-height: 1.6; }
