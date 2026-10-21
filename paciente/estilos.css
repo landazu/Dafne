@@ -250,6 +250,64 @@ body.en-chat { padding-bottom: 0; background: var(--fondo-chat); }
 .plan-crisis { text-align: left; }
 .plan-crisis h3 { margin-top: 10px; }
 
+/* ── Portada (boceto de David, 21 oct) ────────────────────────────────── */
+/* Arriba, la mitad de la pantalla: Dafne y sus globos. Abajo, seis botones.
+   Sin barra de crisis fija: "Ayuda ahora" es uno de los botones. */
+body.en-portada { padding-bottom: 0; }
+.portada { display: flex; flex-direction: column; min-height: 100dvh; }
+.portada-arriba {
+  flex: 0 0 auto; height: 50dvh; min-height: 300px; display: flex; align-items: center; gap: 6px;
+  margin: 0 -16px; padding: 12px 14px; background: linear-gradient(180deg, var(--oliva-tinte), var(--fondo));
+}
+.portada-dafne { flex: 0 0 44%; height: 100%; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.portada-dafne img { width: 100%; max-height: 100%; object-fit: contain; }
+.portada-globos { flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
+.globos { flex: 1; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 4px 2px; scrollbar-width: none; }
+.globos::-webkit-scrollbar { display: none; }
+.globo {
+  position: relative; text-align: left; font: inherit; font-size: 0.98rem; line-height: 1.35; color: var(--tinta);
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; border-bottom-left-radius: 4px;
+  padding: 10px 12px; box-shadow: var(--sombra); cursor: pointer;
+}
+.globo strong { color: var(--oliva-titulo); }
+.globo-flecha { border: 0; background: none; color: var(--tinta-3); font-size: 0.9rem; min-height: 28px; cursor: pointer; }
+.portada-botones { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); align-content: start; }
+.portada-botones button {
+  position: relative; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  border-radius: var(--r-lg); border: 1px solid var(--borde); background: var(--superficie); color: var(--oliva-titulo);
+  font: inherit; font-weight: 600; cursor: pointer; box-shadow: var(--sombra);
+}
+.portada-botones .icono { width: 1.7em; height: 1.7em; }
+.portada-botones .boton-ayuda { background: var(--crisis); border-color: var(--crisis); color: #fff; }
+.insignia {
+  position: absolute; top: 8px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
+  background: var(--accion); color: var(--sobre-accion); font-size: 0.8rem; display: grid; place-items: center;
+}
+.chat-volver { border: 0; background: none; font-size: 1.8rem; line-height: 1; color: var(--tinta-2); padding: 0 4px 0 0; min-height: 44px; cursor: pointer; }
+
+/* ── Historial ────────────────────────────────────────────────────────── */
+.filtros { margin-top: 4px; }
+.calendario { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-lg); padding: 12px; box-shadow: var(--sombra); }
+.cal-cabeza { display: flex; align-items: center; justify-content: space-between; text-transform: capitalize; }
+.cal-cabeza .enlace { font-size: 1.5rem; text-decoration: none; padding: 0 12px; }
+.cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-semana { font-size: 0.75rem; color: var(--tinta-3); margin: 6px 0 2px; }
+.dia { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: var(--r-md); font-size: 0.92rem; color: var(--tinta-3); }
+button.dia { border: 1px solid var(--borde-fuerte); background: var(--superficie-2); color: var(--tinta); font: inherit; font-weight: 600; cursor: pointer; }
+.dia.hoy { outline: 2px solid var(--oliva); outline-offset: -2px; }
+.puntos { display: flex; gap: 2px; min-height: 6px; }
+.punto { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+.punto.sesion { background: var(--accion); }
+.punto.diario { background: var(--pizarra); }
+.punto.tarea { background: var(--crisis); }
+.cal-leyenda { display: flex; gap: 14px; justify-content: center; font-size: 0.78rem; color: var(--tinta-2); margin-top: 8px; }
+.cal-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── Recursos ─────────────────────────────────────────────────────────── */
+.ficha-pasos { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
+.ficha-pasos li { display: grid; gap: 2px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; }
+.ficha-pasos strong { color: var(--oliva-titulo); }
+
 /* Apoyo sin alarma: cuando el diario lee algo pesado pero no claro. */
 .apoyo { background: var(--pizarra-tinte); border-color: var(--pizarra-tinte); }
 .apoyo .boton { margin-top: 4px; }

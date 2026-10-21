@@ -542,6 +542,8 @@ export function crearDiario(ctx) {
     abrir, exportar, pantallaCodigo,
     // Para la conversación con Dafne:
     prepararClave, insertarEntrada, leerBorrador, guardarBorrador, descartarBorrador,
+    // Las entradas ya descifradas (después de prepararClave): para el historial.
+    entradas: () => entradas,
     codigoPendiente: () => !codigoConfirmado() && !!almacen.getItem(CLAVE_CODIGO) && entradas.length > 0,
   };
 }

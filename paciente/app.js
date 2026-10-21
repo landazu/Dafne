@@ -19,6 +19,9 @@ import { crearDiario } from './diario.js';
 import { crearTareas } from './tareas.js';
 import { icono, aplicarTema } from './ui.js';
 import { crearChat } from './chat.js';
+import { crearPortada } from './portada.js';
+import { crearHistorial } from './historial.js';
+import { crearRecursos } from './recursos.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -55,6 +58,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 function pintar(html, enfocar) {
   aplicarTema();
   document.body.classList.toggle('en-chat', html.includes('class="chat"'));
+  document.body.classList.toggle('en-portada', html.includes('class="portada"'));
   $app.innerHTML = html;
   const f = enfocar && $app.querySelector(enfocar);
   (f || $app.querySelector('h1'))?.focus();
@@ -406,8 +410,9 @@ function enlazarAcuerdos(raiz = $app) {
 // Todo lo del proceso del paciente, de una vez.
 const cargarTodo = () => Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos()]);
 
+// El inicio es la portada (portada.js): Dafne, sus globos y seis botones.
 function pantallaInicio() {
-  return chat.volverAlChat().catch((err) => pantallaError(mensajeDe(err)));
+  return portada.abrir().catch((err) => pantallaError(mensajeDe(err)));
 }
 
 // ── Diario ──────────────────────────────────────────────────────────────────
@@ -436,6 +441,24 @@ const chat = crearChat({
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
   TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar,
   falta: { terapia: () => !terapiaVigente(), app: () => !appVigente() },
+  irAPortada: () => pantallaInicio(),
+});
+
+// ── Portada, historial y recursos ───────────────────────────────────────────
+
+const historial = crearHistorial({
+  pintar, esc, cabecera, barraCrisis, estado, diario, chat, volverAlInicio: () => pantallaInicio(),
+});
+const recursos = crearRecursos({
+  pintar, esc, cabecera, barraCrisis, volverAlInicio: () => pantallaInicio(), planDeCrisis: () => tareas.planDeCrisis(),
+});
+const portada = crearPortada({
+  pintar, esc, estado, entorno: ENTORNO, cargarTodo, primerNombre, fechaSesion, gpsPendiente, tareas, chat,
+  pantallaHistorial: () => historial.abrir(),
+  pantallaRecursos: () => recursos.pantallaLista(),
+  pantallaPrivacidad: () => pantallaPrivacidad(),
+  pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+  pantallaError, mensajeDe,
 });
 
 // ── Pantalla: crisis ────────────────────────────────────────────────────────
@@ -644,8 +667,11 @@ async function descargarMisDatos(e) {
       tareas: estado.tareas.map((t) => ({
         hoja: t.material.titulo, estado: t.estado, instrucciones: t.instrucciones, para: t.vence,
         asignada_en: t.asignada_en, entregada_en: t.entregada_en,
-        respuestas: (t.material.campos || []).filter((c) => t.respuestas?.[c.clave] != null && t.respuestas[c.clave] !== '')
-          .map((c) => ({ pregunta: c.pregunta, respuesta: t.respuestas[c.clave] })),
+        respuestas: tareas.esCuestionario(t)
+          ? t.material.campos[0].items.map((i) => ({ pregunta: i.texto,
+            respuesta: t.material.campos[0].opciones.find((o) => o.v === t.respuestas?.[i.clave])?.t ?? null }))
+          : (t.material.campos || []).filter((c) => t.respuestas?.[c.clave] != null && t.respuestas[c.clave] !== '')
+            .map((c) => ({ pregunta: c.pregunta, respuesta: t.respuestas[c.clave] })),
       })),
       diario: diarioLegible ?? 'Tu diario está cifrado y el código no está en este teléfono. Ábrelo aquí con tu código y vuelve a descargar.',
       uso_de_la_app: uso || [],

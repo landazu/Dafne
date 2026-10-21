@@ -21,7 +21,7 @@ ObjC.import('Foundation');
 var ARCHIVOS = ['db/00_base.sql', 'db/01_esquema_caso.sql', 'db/02_politicas_rls.sql',
                 'db/05_fundamentos_caso.sql', 'db/06_guardar_cargar_caso.sql',
                 'db/08_parte_sesion.sql', 'db/10_proxima_sesion.sql',
-                'db/11_diario.sql', 'db/13_tareas.sql',
+                'db/11_diario.sql', 'db/13_tareas.sql', 'db/21_consentimiento_terapia_grabacion.sql', 'db/23_cuestionarios.sql',
                 'db/15_perfil_y_permisos.sql', 'db/19_avisos_por_correo.sql'];
 
 function run() {

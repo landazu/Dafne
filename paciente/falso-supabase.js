@@ -56,7 +56,20 @@ const M = {
     campos: [{ tipo: 'texto', clave: 'lejos_hago', pregunta: 'Lejos del malestar: lo que hago', filas: 3 },
       { tipo: 'texto', clave: 'movimiento', pregunta: 'Un movimiento «hacia» que puedo hacer mañana, aunque el malestar siga ahí', filas: 3 }] },
 };
+M.phq9 = { clave: 'phq9', tipo: 'cuestionario', titulo: 'Cuestionario de ánimo (PHQ-9)',
+  intro: 'Son 9 preguntas cortas sobre las últimas dos semanas, y una más al final. No hay respuestas buenas ni malas.',
+  campos: [{ tipo: 'cuestionario', instruccion: 'Durante las últimas 2 semanas, ¿con qué frecuencia le han molestado los siguientes problemas?',
+    opciones: [{ v: 0, t: 'Ningún día' }, { v: 1, t: 'Varios días' }, { v: 2, t: 'Más de la mitad de los días' }, { v: 3, t: 'Casi todos los días' }],
+    items: ['Poco interés o placer en hacer cosas', 'Se ha sentido decaído(a), deprimido(a) o sin esperanzas', 'Ha tenido dificultad para quedarse o permanecer dormido(a), o ha dormido demasiado',
+      'Se ha sentido cansado(a) o con poca energía', 'Sin apetito o ha comido en exceso', 'Se ha sentido mal con usted mismo(a), o que es un fracaso, o que ha quedado mal con usted mismo(a) o con su familia',
+      'Ha tenido dificultad para concentrarse en ciertas actividades, tales como leer el periódico o ver la televisión',
+      '¿Se ha movido o hablado tan lento que otras personas podrían haberlo notado? O lo contrario: muy inquieto(a) o agitado(a), moviéndose mucho más de lo normal',
+      'Pensamientos de que estaría mejor muerto(a) o de lastimarse de alguna manera'].map((texto, i) => ({ clave: 'i' + (i + 1), texto })),
+    riesgo: { item: 'i9' },
+    dificultad: { clave: 'dificultad', texto: 'Si marcó cualquiera de los problemas, ¿qué tanta dificultad le han dado estos problemas para hacer su trabajo, encargarse de las tareas del hogar o llevarse bien con otras personas?',
+      opciones: ['No ha sido difícil', 'Un poco difícil', 'Muy difícil', 'Extremadamente difícil'] } }] };
 db.tareas = guardadoMock.tareas || (esc === 'sinpartes' ? [] : [
+  { id: 't4', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.phq9, respuestas: null },
   { id: 't1', estado: 'pendiente', instrucciones: 'Escríbelo en un momento tranquilo. Lo repasamos juntos el martes.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.plan_crisis, respuestas: null },
   { id: 't2', estado: 'pendiente', instrucciones: 'Una fila por día, aunque sea una sola actividad.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.registro_actividad, respuestas: null },
   { id: 't3', estado: 'entregada', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt1', entregada_en: '2026-09-20T15:00:00Z', material: M.matriz_hacia_lejos, respuestas: { lejos_hago: 'Quedarme en el celular', movimiento: 'Salir a caminar' } },

@@ -23,15 +23,16 @@ import { crearFormulario } from './formulario.js';
 import { nivelDeRiesgo, RIESGO } from './riesgo.js';
 import { respuestaDeDafne } from './ia.js';
 import { icono, saludo } from './ui.js';
+import { diaLocal } from './historial.js';
 
 export function crearChat(ctx) {
   const {
     sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
     gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
     pantallaSesiones, pantallaPrivacidad, pantallaCrisis,
-    TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta,
+    TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta, irAPortada,
   } = ctx;
-  const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto } = crearFormulario({ esc });
+  const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto, bloqueLectura } = crearFormulario({ esc });
 
   const historial = [];      // HTML de las burbujas ya mostradas (solo en memoria)
   let esperandoTexto = null; // resolver de una pregunta abierta
@@ -50,7 +51,8 @@ export function crearChat(ctx) {
     pintar(`
       <div class="chat">
         <header class="chat-cabecera">
-          <img src="anillo.png" alt="" width="38" height="38" class="chat-avatar">
+          ${conMenu ? '<button class="chat-volver" type="button" id="c-volver" aria-label="Volver al inicio">‹</button>' : ''}
+          <img src="dafne.svg" alt="" width="38" height="38" class="chat-avatar">
           <div class="chat-quien">
             <h1 tabindex="-1">Dafne</h1>
             <p>es una IA</p>
@@ -76,6 +78,7 @@ export function crearChat(ctx) {
       pantallaCrisis({ manual: true, alContinuar: volverAlChat });
     });
     document.getElementById('c-menu')?.addEventListener('click', abrirMenu);
+    document.getElementById('c-volver')?.addEventListener('click', () => { interrumpir(); irAPortada(); });
     const campo = document.getElementById('mensaje');
     const crecer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 160) + 'px'; };
     campo.addEventListener('input', crecer);
@@ -227,6 +230,10 @@ export function crearChat(ctx) {
       lista.push({ linea: `Tarea: «${t.material.titulo}»${t.vence ? ' · ' + tareas.cuando(t).toLowerCase() : ''}`,
         boton: `Hacer «${t.material.titulo}»`,
         hacer: () => { ocupada = false; tareas.abrir(t, volverAlChat); throw SALIR; } });
+    }
+    for (const t of tareas.cuestionariosPendientes()) {
+      lista.push({ linea: `Cuestionario: «${t.material.titulo}»${t.vence ? ' · ' + tareas.cuando(t).toLowerCase() : ''}`,
+        boton: `Responder «${t.material.titulo}»`, hacer: () => cuestionario(t) });
     }
     const borrador = await leerBorradorSeguro();
     if (borrador) {
@@ -654,14 +661,159 @@ export function crearChat(ctx) {
       <p class="nota">Si quieres, llévalo a tu próxima sesión.</p>`, { html: true, clase: 'apoyo' });
   }
 
+  // ── Tareas y tests, desde los botones de la portada ──────────────────────
+
+  async function mostrarTareas() {
+    const lista = tareas.pendientes();
+    if (!lista.length) {
+      await dafne('No tienes tareas pendientes. Las que entregaste están en Menú → Mis tareas.');
+      return;
+    }
+    await dafne(lista.length === 1 ? 'Tienes una tarea pendiente:' : `Tienes ${lista.length} tareas pendientes:`);
+    await dafne(`<ul class="lista-chat">${lista.map((t) => `<li><strong>${esc(t.material.titulo)}</strong>${t.vence ? ` <span class="suave">· ${esc(tareas.cuando(t).toLowerCase())}</span>` : ''}</li>`).join('')}</ul>`, { html: true });
+    const eleccion = await opciones([
+      ...lista.map((t) => ({ etiqueta: `Hacer «${t.material.titulo}»`, valor: t.id })),
+      { etiqueta: 'Después', valor: null },
+    ]);
+    if (eleccion) { ocupada = false; tareas.abrir(lista.find((t) => t.id === eleccion), volverAlChat); throw SALIR; }
+  }
+
+  async function mostrarTests() {
+    const lista = tareas.cuestionariosPendientes();
+    if (!lista.length) {
+      await dafne('No tienes cuestionarios pendientes. Cuando tu terapeuta te envíe uno, aparecerá aquí.');
+      return;
+    }
+    await dafne(lista.length === 1 ? 'Tienes un cuestionario pendiente:' : `Tienes ${lista.length} cuestionarios pendientes:`);
+    await dafne(`<ul class="lista-chat">${lista.map((t) => `<li><strong>${esc(t.material.titulo)}</strong></li>`).join('')}</ul>`, { html: true });
+    const eleccion = await opciones([
+      ...lista.map((t) => ({ etiqueta: `Responder «${t.material.titulo}»`, valor: t.id })),
+      { etiqueta: 'Después', valor: null },
+    ]);
+    if (eleccion) await cuestionario(lista.find((t) => t.id === eleccion));
+  }
+
+  // ── Cuestionarios (PHQ-9, GAD-7) ──────────────────────────────────────────
+  // Una pregunta por mensaje y las opciones como botones. Las palabras son las
+  // del instrumento (con "usted"): un cuestionario validado no se reescribe.
+  // Cada respuesta se guarda como borrador; al final, el paciente revisa y
+  // envía. El puntaje y el aviso de riesgo los calcula la base (db/23).
+
+  async function cuestionario(t) {
+    const def = t.material.campos[0];
+    const terapeuta = terapeutaDe(t);
+    const r = { ...(t.respuestas || {}) };
+    const empezado = def.items.some((i) => r[i.clave] != null);
+    await dafne(empezado ? `Sigamos con «${t.material.titulo}» donde lo dejaste.` : `«${t.material.titulo}». ${t.material.intro}`);
+    if (!empezado) await dafne(`Tus respuestas le llegan a ${terapeuta}.`, { clase: 'suave' });
+    await dafne(def.instruccion);
+    const guardarBorrador = () => sb.rpc('guardar_tarea', { p_tarea: t.id, p_respuestas: r, p_entregar: false })
+      .then(({ error }) => { if (!error) t.respuestas = { ...r }; });
+    for (let i = 0; i < def.items.length; i += 1) {
+      const item = def.items[i];
+      if (r[item.clave] != null) continue;
+      await dafne(`${i + 1} de ${def.items.length}. ${item.texto}`);
+      r[item.clave] = await opciones(def.opciones.map((o) => ({ etiqueta: o.t, valor: o.v })));
+      guardarBorrador();
+      if (def.riesgo?.item === item.clave && r[item.clave] >= 1) await riesgoEnCuestionario(terapeuta, r[item.clave]);
+    }
+    if (def.dificultad && r[def.dificultad.clave] == null) {
+      await dafne(def.dificultad.texto);
+      r[def.dificultad.clave] = await opciones(def.dificultad.opciones);
+      guardarBorrador();
+    }
+    for (;;) {
+      await dafne(`Listo. ¿Se lo envío a ${terapeuta}?`);
+      const accion = await opciones([
+        { etiqueta: 'Enviar', valor: 'enviar' },
+        { etiqueta: 'Ver mis respuestas', valor: 'ver' },
+        { etiqueta: 'Después', valor: 'despues' },
+      ]);
+      if (accion === 'ver') {
+        await dafne(respuestasCuestionarioHTML(def, r), { html: true });
+        continue;
+      }
+      if (accion === 'despues') return dafne('Está bien. Quedó guardado y lo puedes enviar cuando quieras.');
+      const { error } = await sb.rpc('guardar_tarea', { p_tarea: t.id, p_respuestas: r, p_entregar: true });
+      if (error) { await dafne(`No se pudo enviar: ${mensajeDe(error)}`); continue; }
+      Object.assign(t, { estado: 'entregada', entregada_en: new Date().toISOString(), respuestas: { ...r } });
+      return dafne(`Enviado. ${terapeuta} lo va a ver antes de tu próxima sesión. Gracias por responderlo.`);
+    }
+  }
+
+  function respuestasCuestionarioHTML(def, r) {
+    const texto = (v) => def.opciones.find((o) => o.v === v)?.t ?? '';
+    return `<ol class="lista-chat">${def.items.map((i) => `<li>${esc(i.texto)}: <strong>${esc(texto(r[i.clave]))}</strong></li>`).join('')}</ol>
+      ${def.dificultad && r[def.dificultad.clave] ? `<p class="suave">${esc(r[def.dificultad.clave])}</p>` : ''}`;
+  }
+
+  // El ítem de riesgo (PHQ-9, 9): la ayuda primero, en el momento. El aviso al
+  // terapeuta, con la respuesta, lo crea la base al enviar.
+  async function riesgoEnCuestionario(terapeuta, valor) {
+    await dafne(`
+      <p>Gracias por responder esto con sinceridad. Si piensas en hacerte daño, no tienes que sostenerlo en soledad.</p>
+      <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
+      ${valor >= 2 ? '<a class="boton" href="tel:911">Llamar al ECU 911</a>' : ''}
+      ${tareas.planDeCrisis()}
+      <p class="nota">Cuando envíes el cuestionario, ${esc(terapeuta)} recibirá un aviso con esta respuesta. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.</p>`,
+    { html: true, clase: 'crisis-chat' });
+    await opciones(['Sigo con el cuestionario']);
+  }
+
+  // ── Un día del historial ──────────────────────────────────────────────────
+
+  async function verDia(fecha, filtro = 'todo') {
+    const quiero = (tipo) => filtro === 'todo' || filtro === tipo;
+    const partes = quiero('sesion') ? estado.partes.filter((p) => p.fecha === fecha) : [];
+    const entregadas = quiero('tarea') ? estado.tareas.filter((t) => t.entregada_en && diaLocal(t.entregada_en) === fecha) : [];
+    let entradas = [];
+    if (quiero('diario')) {
+      try { if ((await diario.prepararClave()) === 'lista') entradas = diario.entradas().filter((e) => diaLocal(e.creado_en) === fecha); } catch { /* sin diario */ }
+    }
+    const nombre = new Date(fecha + 'T12:00:00').toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+    if (!partes.length && !entregadas.length && !entradas.length) return dafne(`El ${nombre} no tengo nada guardado.`);
+    await dafne(`Esto es lo del ${nombre}:`);
+    for (const p of partes) {
+      await tarjetaParte(p);
+      if (p.gps) {
+        await dafne(`<p class="sub">Cómo te fue (GPS)</p><ul class="lista-chat">
+          ${GPS.afirmaciones.map((a) => `<li>${esc(a.texto)} <strong>${esc(p.gps[a.clave])}</strong></li>`).join('')}
+          ${GPS.abiertas.filter((a) => p.gps[a.clave]).map((a) => `<li>${esc(a.texto)} <em>${esc(p.gps[a.clave])}</em></li>`).join('')}</ul>`, { html: true });
+      }
+    }
+    for (const e of entradas) {
+      const pl = DIARIOS.find((d) => d.clave === e.tipo);
+      const hora = new Date(e.creado_en).toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' });
+      const cuerpo = e.contenido ? (pl?.pasos || []).map((x) => bloqueLectura(x, e.contenido.respuestas?.[x.clave])).join('') : '<p>No se pudo leer con tu código.</p>';
+      await dafne(`<p class="etiqueta-pequena">Tu diario · ${esc(pl?.titulo || 'Entrada')} · ${esc(hora)} · solo tú</p>${cuerpo}`, { html: true, clase: 'tarjeta-parte' });
+    }
+    for (const t of entregadas) {
+      const cuerpo = tareas.esCuestionario(t)
+        ? respuestasCuestionarioHTML(t.material.campos[0], t.respuestas || {})
+        : (t.material.campos || []).map((x) => bloqueLectura(x, t.respuestas?.[x.clave])).join('');
+      await dafne(`<p class="etiqueta-pequena">Entregaste «${esc(t.material.titulo)}»</p>${cuerpo}`, { html: true, clase: 'tarjeta-parte' });
+    }
+  }
+
   // ── Entrar y volver ───────────────────────────────────────────────────────
 
-  async function abrir() {
+  // Desde la portada. `intencion`: 'agenda' (tocar a Dafne o un globo),
+  // 'diario', 'tareas', 'tests' o 'dia' (con `fecha`, desde el historial).
+  // La primera vez en la sesión, Dafne saluda; después sigue el mismo hilo.
+  async function abrir({ intencion = 'agenda', fecha, filtro } = {}) {
     await cargarTodo();
+    const primeraVez = !historial.length;
+    interrumpir();
     conMenu = true;
     pintarChat();
     ocupada = true;
-    agenda({ saludar: true });
+    if (intencion === 'agenda') return agenda({ saludar: primeraVez, listar: true });
+    if (primeraVez) {
+      const nombre = primerNombre(estado.paciente.nombre_visible);
+      await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
+    }
+    const guion = { diario: elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
+    correr(guion || (() => {}));
   }
 
   // Al volver de otra pantalla: el hilo sigue, se actualiza lo pendiente y

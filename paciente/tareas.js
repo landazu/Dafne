@@ -30,7 +30,11 @@ export function crearTareas(ctx) {
     if (error) throw error;
     estado.tareas = data || [];
   }
-  const pendientes = () => estado.tareas.filter((t) => t.estado === 'pendiente');
+  // Los cuestionarios (PHQ-9, GAD-7) llegan como tareas pero se responden en
+  // el chat, con su propio botón (Tests). "Tareas" son las hojas y registros.
+  const esCuestionario = (t) => t.material?.tipo === 'cuestionario';
+  const pendientes = () => estado.tareas.filter((t) => t.estado === 'pendiente' && !esCuestionario(t));
+  const cuestionariosPendientes = () => estado.tareas.filter((t) => t.estado === 'pendiente' && esCuestionario(t));
   const terapeutaDe = (t) => primerNombre(t.terapeuta) || 'tu terapeuta';
 
   const hoy = () => new Date().toLocaleDateString('en-CA');   // AAAA-MM-DD, hora local
@@ -227,7 +231,7 @@ export function crearTareas(ctx) {
   // ── Mis tareas ────────────────────────────────────────────────────────────
 
   function pantallaLista() {
-    const hechas = estado.tareas.filter((t) => t.estado !== 'pendiente');
+    const hechas = estado.tareas.filter((t) => t.estado !== 'pendiente' && !esCuestionario(t));
     pintar(`
       ${cabecera('<button class="enlace" id="t-volver" type="button">Volver</button>')}
       <main>
@@ -255,5 +259,5 @@ export function crearTareas(ctx) {
       <h2>Tu plan de crisis</h2>${bloques}</section>` : '';
   }
 
-  return { cargar, pendientes, cuando, fila, enlazarFilas, abrir, pantallaLista, planDeCrisis };
+  return { cargar, pendientes, cuestionariosPendientes, esCuestionario, cuando, fila, enlazarFilas, abrir, pantallaLista, planDeCrisis };
 }
