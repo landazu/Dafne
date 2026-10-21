@@ -93,4 +93,19 @@
 #nube-usuario .nube-nombre-u { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #nube-usuario .hdr-btn { padding: 3px 9px; font-size: 10.5px; }
 /* La regla móvil que oculta el 3.º y 4.º botón del encabezado no debe alcanzar "Salir" */
-#nube-usuario .hdr-btn { display: inline-flex !important; }
+#nube-usuario .hdr-btn:not(.nube-alerta-btn) { display: inline-flex !important; }
+#nube-usuario .nube-alerta-btn { display: inline-flex; }
+#nube-usuario .nube-alerta-btn[style*="display: none"] { display: none !important; }
+
+/* Estado de la app del paciente, invitaciones y alertas */
+.nube-fila { flex-wrap: wrap; }
+.nube-fila.alerta { border-color: #e2a29d; background: #fdf3f2; }
+.nube-acciones { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.nube-etiquetas { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+.nube-etiquetas .nube-etiqueta { margin-left: 0; }
+.nube-etiqueta.ok { background: #dcebdf; color: #2f5b3f; }
+.nube-etiqueta.rojo { background: #f7d9d6; color: #8c1d18; }
+.nube-btn.rojo { background: #b3261e; }
+.nube-btn.rojo:hover { background: #8c1d18; }
+.nube-alerta-btn { background: #b3261e !important; border-color: #b3261e !important; font-weight: 700; }
+#nube-enlace { width: 100%; box-sizing: border-box; font-size: 12px; padding: 8px; border: 1px solid #d5ccbc; border-radius: 6px; font-family: ui-monospace, Menlo, monospace; margin-top: 4px; }

@@ -126,9 +126,16 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   abierto queda desvinculado de la base hasta que se elige a qué paciente sube.
 - **Preferencias** (datos del terapeuta y biblioteca de kernels) en
   `terapeuta_preferencias`; lo que hubiera en el navegador se sube una vez.
+- **Etapa 5, hecha (21 oct)**: en *Mis pacientes*, estado de cada uno (sin invitar,
+  invitación pendiente o vencida, app activada, consentimiento vigente, última
+  vez que usó la app), botón **Invitar a la app** que muestra el enlace una sola
+  vez (`urlPaciente` en `dafne-config.js`), y **alertas de riesgo**: contador en
+  el encabezado, lista, marcar vista o atendida. Las alertas no llevan contenido
+  y no son un aviso inmediato; la pantalla lo dice. Prueba en la base:
+  `db/17_prueba_invitaciones_alertas.sql` (11/11).
 - **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
-  (etapa 5), sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con
+  sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con
   sesión (etapa 7), y una prueba real de primer ingreso con cuenta de David.
 
 ## Mapa para después (decisiones de David, 28 sep 2026)

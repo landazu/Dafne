@@ -362,6 +362,9 @@
     document.body.classList.add('nube-activa');
     pintarUsuario();
     iniciarVigilante();
+    contarAlertas();
+    clearInterval(S.sondeoAlertas);
+    S.sondeoAlertas = setInterval(contarAlertas, 5 * 60 * 1000);
     if (reingreso) {
       aviso('Sesión reanudada');
       if (state.dirty) programarGuardado(0);
@@ -472,10 +475,12 @@
       var ref = $('patient-quick');
       if (ref && ref.parentNode) ref.parentNode.insertBefore(cont, ref.nextSibling);
     }
-    cont.innerHTML = '<span class="nube-nombre-u">' + esc(S.perfil.nombre || S.perfil.correo) + '</span>' +
+    cont.innerHTML = '<button class="hdr-btn nube-alerta-btn" id="nube-btn-alertas" style="display:none"></button> ' +
+      '<span class="nube-nombre-u">' + esc(S.perfil.nombre || S.perfil.correo) + '</span>' +
       ' <button class="hdr-btn ghost" id="nube-btn-respaldo" title="Agregar otro dispositivo de verificación">🔐</button>' +
       ' <button class="hdr-btn ghost" id="nube-btn-salir" title="Cerrar sesión">Salir</button>';
     $('nube-btn-salir').onclick = function () { cerrarSesion(false); };
+    $('nube-btn-alertas').onclick = function () { abrirAlertas(null); };
     $('nube-btn-respaldo').onclick = function () { inscribir(true); };
     pintarEstado();
   }
@@ -690,13 +695,33 @@
 
   async function listarPacientes() {
     var r = await cliente().from('pacientes')
-      .select('id,nombre_visible,seudonimo,menor_de_15,activo,usuario_id,casos(id,version,actualizado_en,creado_en,activo,nombre_caso)')
+      .select('id,nombre_visible,seudonimo,menor_de_15,activo,usuario_id,' +
+              'casos(id,version,actualizado_en,creado_en,activo,nombre_caso),' +
+              'invitaciones(id,creada_en,expira_en,usada_en),alertas(id,estado),consentimientos(modulo,revocado_en)')
       .eq('activo', true).order('nombre_visible', { ascending: true });
     if (r.error) throw r.error;
+    // Última vez que el paciente usó la app. Es solo un dato de contexto: si falla, no se pierde la lista.
+    var ultimo = {};
+    try {
+      var u = await cliente().from('uso_diario').select('paciente_id,fecha').order('fecha', { ascending: false }).limit(2000);
+      (u.data || []).forEach(function (x) { if (!ultimo[x.paciente_id]) ultimo[x.paciente_id] = x.fecha; });
+    } catch (e) {}
+    var ahora = Date.now();
     return (r.data || []).map(function (p) {
       var casos = (p.casos || []).filter(function (c) { return c.activo; })
         .sort(function (a, b) { return String(b.actualizado_en || b.creado_en).localeCompare(String(a.actualizado_en || a.creado_en)); });
-      return { id: p.id, nombre: p.nombre_visible, seudonimo: p.seudonimo, menor: p.menor_de_15, app: !!p.usuario_id, caso: casos[0] || null };
+      var invs = (p.invitaciones || []).filter(function (v) { return !v.usada_en; })
+        .sort(function (a, b) { return String(b.creada_en).localeCompare(String(a.creada_en)); });
+      var inv = invs[0] || null;
+      var invitacion = p.usuario_id ? 'activa' : !inv ? 'sin' : (new Date(inv.expira_en).getTime() > ahora ? 'pendiente' : 'vencida');
+      return {
+        id: p.id, nombre: p.nombre_visible, seudonimo: p.seudonimo, menor: p.menor_de_15, app: !!p.usuario_id,
+        caso: casos[0] || null,
+        invitacion: invitacion, invVence: inv ? inv.expira_en : null,
+        alertasNuevas: (p.alertas || []).filter(function (a) { return a.estado === 'nueva'; }).length,
+        consiente: (p.consentimientos || []).some(function (c) { return !c.revocado_en; }),
+        ultimoUso: ultimo[p.id] || null,
+      };
     });
   }
 
@@ -727,12 +752,22 @@
     var vis = lista.filter(function (x) { return !f || x.nombre.toLowerCase().indexOf(f) >= 0 || (x.seudonimo || '').toLowerCase().indexOf(f) >= 0; });
     var filas = vis.map(function (x) {
       var activo = S.caso && x.caso && S.caso.id === x.caso.id;
+      var etiquetas = (activo ? '<span class="nube-etiqueta">abierto</span>' : '') +
+        (x.app ? '<span class="nube-etiqueta ok">app activada</span>' + (x.consiente ? '' : '<span class="nube-etiqueta aviso">sin consentimiento vigente</span>')
+               : x.invitacion === 'pendiente' ? '<span class="nube-etiqueta aviso">invitación pendiente · vence ' + esc(fechaDia(x.invVence)) + '</span>'
+               : x.invitacion === 'vencida' ? '<span class="nube-etiqueta aviso">invitación vencida</span>'
+               : '<span class="nube-etiqueta">sin invitar</span>') +
+        (x.alertasNuevas ? '<span class="nube-etiqueta rojo">⚠ ' + x.alertasNuevas + (x.alertasNuevas === 1 ? ' alerta nueva' : ' alertas nuevas') + '</span>' : '');
+      var meta = esc(x.seudonimo || '') + (x.caso ? ' · caso actualizado ' + esc(fechaCorta(x.caso.actualizado_en || x.caso.creado_en)) : ' · sin caso todavía') +
+        (x.ultimoUso ? ' · usó la app el ' + esc(fechaDia(x.ultimoUso)) : '');
       return '<div class="nube-fila' + (activo ? ' activa' : '') + '"><div class="nube-fila-txt">' +
-        '<div class="nube-nombre">' + esc(x.nombre) + (activo ? '<span class="nube-etiqueta">abierto</span>' : '') +
-        (x.app ? '<span class="nube-etiqueta">app activada</span>' : '') + '</div>' +
-        '<div class="nube-meta">' + esc(x.seudonimo || '') + (x.caso ? ' · actualizado ' + esc(fechaCorta(x.caso.actualizado_en || x.caso.creado_en)) : ' · sin caso todavía') + '</div></div>' +
+        '<div class="nube-nombre">' + esc(x.nombre) + '</div><div class="nube-etiquetas">' + etiquetas + '</div>' +
+        '<div class="nube-meta">' + meta + '</div></div><div class="nube-acciones">' +
         (x.caso ? '<button class="nube-btn mini" data-abrir="' + esc(x.id) + '">Abrir</button>'
-                : '<button class="nube-btn mini" data-crear="' + esc(x.id) + '">Crear caso</button>') + '</div>';
+                : '<button class="nube-btn mini" data-crear="' + esc(x.id) + '">Crear caso</button>') +
+        (x.app ? '' : '<button class="nube-btn mini sec" data-invitar="' + esc(x.id) + '">' + (x.invitacion === 'sin' ? 'Invitar a la app' : 'Nueva invitación') + '</button>') +
+        (x.alertasNuevas ? '<button class="nube-btn mini rojo" data-alertas="' + esc(x.id) + '">Ver alertas</button>' : '') +
+        '</div></div>';
     }).join('');
     p.innerHTML = '<div class="nube-panel-card"><h3>Mis pacientes</h3>' +
       '<p class="nube-sub">Solo ves a los pacientes que atiendes tú. El caso se guarda solo, en la base, mientras trabajas.</p>' +
@@ -753,6 +788,136 @@
       btn.onclick = function () {
         var x = lista.filter(function (y) { return y.id === btn.dataset.crear; })[0];
         crearYAbrir(x.id, x.nombre);
+      };
+    });
+    p.querySelectorAll('[data-invitar]').forEach(function (btn) {
+      btn.onclick = function () { invitar(lista.filter(function (y) { return y.id === btn.dataset.invitar; })[0]); };
+    });
+    p.querySelectorAll('[data-alertas]').forEach(function (btn) {
+      btn.onclick = function () { abrirAlertas(btn.dataset.alertas); };
+    });
+  }
+
+  // ── Invitar a la app del paciente ─────────────────────────────────────────
+
+  function fechaDia(iso) {
+    if (!iso) return '';
+    return new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' });
+  }
+
+  function copiar(texto, btn) {
+    var listo = function () { if (btn) { var t = btn.textContent; btn.textContent = 'Copiado ✓'; setTimeout(function () { btn.textContent = t; }, 1800); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(listo, function () { alert('No se pudo copiar. Selecciona el enlace y cópialo a mano.'); });
+    else { var c = $('nube-enlace'); if (c) { c.select(); try { document.execCommand('copy'); listo(); } catch (e) {} } }
+  }
+
+  // Genera el enlace de invitación. La base devuelve el token EN CLARO una sola
+  // vez (solo guarda su hash): si no se copia ahora, hay que generar otro, y eso
+  // anula el anterior.
+  function invitar(x) {
+    var p = panel();
+    var url = CFG.urlPaciente;
+    var aviso1 = x.invitacion === 'pendiente'
+      ? '<div class="nube-msg info" style="display:block">Ya hay una invitación pendiente. Si generas otra, la anterior deja de servir.</div>' : '';
+    p.innerHTML = '<div class="nube-panel-card"><h3>Invitar a ' + esc(x.nombre) + '</h3>' +
+      '<p class="nube-sub">Se genera un enlace personal para abrir la app de Dafne en su teléfono. Vence en 7 días y solo sirve una vez.</p>' +
+      aviso1 +
+      (url ? '' : '<div class="nube-msg error" style="display:block">Falta <code>urlPaciente</code> en dafne-config.js: no sé a qué dirección apuntar el enlace.</div>') +
+      '<div id="nube-inv-cuerpo"></div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" id="nube-gen"' + (url ? '' : ' disabled') + '>Generar enlace</button>' +
+      '<button class="nube-btn mini sec" id="nube-x">Volver</button></div></div>';
+    mostrarPanel(false);
+    $('nube-x').onclick = abrirPacientes;
+    $('nube-gen').onclick = async function () {
+      var btn = this; ocupado(btn, true, 'Generando…');
+      try {
+        var r = await cliente().rpc('crear_invitacion', { p_paciente: x.id });
+        if (r.error) throw r.error;
+        var enlace = url + '#i=' + r.data;
+        $('nube-inv-cuerpo').innerHTML =
+          '<label for="nube-enlace">Enlace para ' + esc(x.nombre) + '</label>' +
+          '<input type="text" id="nube-enlace" readonly value="' + esc(enlace) + '" onfocus="this.select()">' +
+          '<div class="nube-barra" style="justify-content:flex-start"><button class="nube-btn mini" id="nube-copiar">Copiar enlace</button>' +
+          (navigator.share ? '<button class="nube-btn mini sec" id="nube-compartir">Compartir…</button>' : '') + '</div>' +
+          '<ul class="nube-pasos"><li><strong>Esta es la única vez que se muestra.</strong> Si lo pierdes, genera otro.</li>' +
+          '<li>Envíalo solo a esa persona, por un canal privado (mensaje directo o correo). No lo publiques en un grupo.</li>' +
+          '<li>Que lo abra en el teléfono donde usará Dafne: ahí escribirá su correo y recibirá el acceso.</li></ul>';
+        btn.style.display = 'none';
+        $('nube-x').textContent = 'Listo';
+        $('nube-copiar').onclick = function () { copiar(enlace, this); };
+        if ($('nube-compartir')) $('nube-compartir').onclick = function () { navigator.share({ title: 'Dafne', text: 'Tu enlace para entrar a Dafne:', url: enlace }).catch(function () {}); };
+        $('nube-enlace').select();
+      } catch (e) {
+        ocupado(btn, false);
+        $('nube-inv-cuerpo').innerHTML = '<div class="nube-msg error" style="display:block">' + esc(traducirError(e)) + '</div>';
+      }
+    };
+  }
+
+  // ── Alertas de riesgo ─────────────────────────────────────────────────────
+  // Nacen del diario o del chat del paciente SIN contenido: el terapeuta sabe
+  // que hubo una señal y cuándo, no qué se escribió. Se atienden con
+  // atender_alerta(); no hay UPDATE directo.
+
+  var ORIGENES = { diario: 'su diario', chat: 'el chat con Dafne', evaluacion: 'una evaluación' };
+
+  async function contarAlertas() {
+    if (S.activa !== true) return;
+    try {
+      var r = await cliente().from('alertas').select('id').eq('estado', 'nueva');
+      if (r.error) return;
+      S.alertasNuevas = (r.data || []).length;
+      pintarAlertas();
+    } catch (e) {}
+  }
+
+  function pintarAlertas() {
+    var b = $('nube-btn-alertas');
+    if (!b) return;
+    var n = S.alertasNuevas || 0;
+    b.style.display = n ? '' : 'none';
+    b.textContent = '⚠ ' + n + (n === 1 ? ' alerta' : ' alertas');
+    b.title = 'Alertas de riesgo sin revisar';
+  }
+
+  async function abrirAlertas(pacienteId, conAtendidas) {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>Alertas de riesgo</h3><p class="nube-sub">Cargando…</p></div>';
+    mostrarPanel(true);
+    var q = cliente().from('alertas').select('id,paciente_id,origen,nivel,estado,creada_en,detalle,pacientes(nombre_visible)')
+      .order('creada_en', { ascending: false }).limit(200);
+    if (pacienteId) q = q.eq('paciente_id', pacienteId);
+    var r = await q;
+    if (r.error) { p.innerHTML = '<div class="nube-panel-card"><h3>Alertas de riesgo</h3><div class="nube-msg error" style="display:block">' + esc(traducirError(r.error)) + '</div><div class="nube-barra"><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>'; $('nube-x').onclick = ocultarPanel; return; }
+    var todas = r.data || [];
+    var lista = todas.filter(function (a) { return conAtendidas || a.estado !== 'atendida'; });
+    var filas = lista.map(function (a) {
+      var nombre = (a.pacientes && a.pacientes.nombre_visible) || 'Paciente';
+      return '<div class="nube-fila' + (a.estado === 'nueva' ? ' alerta' : '') + '"><div class="nube-fila-txt">' +
+        '<div class="nube-nombre">' + esc(nombre) + '</div>' +
+        '<div class="nube-meta">Señal de riesgo (nivel ' + esc(a.nivel) + ' de 3) en ' + esc(ORIGENES[a.origen] || a.origen) + ' · ' + esc(fechaCorta(a.creada_en)) +
+        (a.detalle ? ' · ' + esc(a.detalle) : '') + '</div>' +
+        '<div class="nube-etiquetas"><span class="nube-etiqueta ' + (a.estado === 'nueva' ? 'rojo' : a.estado === 'vista' ? 'aviso' : 'ok') + '">' + esc(a.estado) + '</span></div></div>' +
+        '<div class="nube-acciones">' +
+        (a.estado === 'nueva' ? '<button class="nube-btn mini sec" data-al="' + esc(a.id) + '" data-st="vista">Marcar vista</button>' : '') +
+        (a.estado !== 'atendida' ? '<button class="nube-btn mini" data-al="' + esc(a.id) + '" data-st="atendida">Marcar atendida</button>' : '') +
+        '</div></div>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>Alertas de riesgo</h3>' +
+      '<p class="nube-sub"><strong>Sin contenido:</strong> el diario y el chat son privados del paciente; solo sabes que hubo una señal y cuándo. ' +
+      'Una alerta no es una llamada de emergencia: llega cuando tú la abres. Si te preocupa, contacta al paciente.</p>' +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">No hay alertas pendientes.</div>') + '</div>' +
+      '<div class="nube-barra"><label class="nube-chk" style="margin:0"><input type="checkbox" id="nube-ver-atendidas"' + (conAtendidas ? ' checked' : '') + '> Mostrar también las atendidas</label>' +
+      '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+    $('nube-x').onclick = ocultarPanel;
+    $('nube-ver-atendidas').onchange = function () { abrirAlertas(pacienteId, this.checked); };
+    p.querySelectorAll('[data-al]').forEach(function (btn) {
+      btn.onclick = async function () {
+        ocupado(btn, true, '…');
+        var rr = await cliente().rpc('atender_alerta', { p_alerta: btn.dataset.al, p_estado: btn.dataset.st });
+        if (rr.error) { ocupado(btn, false); alert('No se pudo actualizar: ' + traducirError(rr.error)); return; }
+        contarAlertas();
+        abrirAlertas(pacienteId, conAtendidas);
       };
     });
   }
@@ -1008,6 +1173,7 @@
     enNube: function () { return !!S.caso; },
     guardarAhora: function () { return guardar({ manual: true }); },
     abrirPacientes: abrirPacientes,
+    abrirAlertas: function () { return abrirAlertas(null); },
     nuevoPaciente: function () { formularioPaciente(function (id, nombre) { return crearYAbrir(id, nombre); }); },
     importarActual: importarActual,
     abrirLocales: abrirLocales,
