@@ -91,9 +91,13 @@ Deno.serve(async (req) => {
     resumen.enviaria_o_envio += 1;
     if (simular) continue;
 
-    const { data: u } = await sb.auth.admin.getUserById(p.usuario_id);
+    const { data: u, error: eu } = await sb.auth.admin.getUserById(p.usuario_id);
     const correo = u?.user?.email;
-    if (!correo) { resumen.omitidos += ids.length; await marcar(ids, "omitido", "cuenta sin correo"); continue; }
+    if (!correo) {
+      resumen.omitidos += ids.length;
+      await marcar(ids, "omitido", eu ? `auth: ${eu.message}`.slice(0, 120) : "cuenta sin correo");
+      continue;
+    }
 
     let ok = false, detalle = "";
     try {
@@ -103,7 +107,11 @@ Deno.serve(async (req) => {
         body: JSON.stringify({ from: FROM, to: [correo], subject: ASUNTO, text: TEXTO, html: HTML }),
       });
       ok = r.ok;
-      if (!ok) detalle = `Resend respondió ${r.status}`;
+      if (!ok) {
+        // El motivo que devuelve Resend (sin el correo) sirve para diagnosticar; no es contenido clínico.
+        const cuerpo = await r.text().catch(() => "");
+        detalle = `Resend respondió ${r.status}: ${cuerpo}`.replace(correo, "[correo]").slice(0, 200);
+      }
     } catch (_e) { detalle = "no se pudo conectar con Resend"; }
 
     if (ok) {
