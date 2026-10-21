@@ -112,6 +112,10 @@ produce, no de la lectura del PRD.
 | `07_prueba_caso.sql` | Prueba de ese puente haciéndose pasar por los dos terapeutas: ida y vuelta, conflicto de versión, aislamiento y que guardar no pise las evaluaciones del paciente. 12/12 al 18 sep 2026. |
 | `15_perfil_y_permisos.sql` | Migración: `mi_perfil()` (lo que necesita el inicio de sesión de Dafne) y cierra a `anon` las RPC del caso. |
 | `16_prueba_cliente_dafne.sql` | Prueba de lo que manda `dafne-nube.js`: caso en blanco, lo que emite `buildCaseJSON()` de un caso nuevo y un caso de versión anterior. |
+| `17_prueba_invitaciones_alertas.sql` | Prueba de invitaciones, alertas y aislamiento entre terapeutas (11/11). |
+| `18_prueba_enviar_tareas.sql` | Prueba de la pestaña Enviar: guías propias, nodo del ARF, retirar, aislamiento (13/13). |
+| `19_avisos_por_correo.sql` | Migración: cola de avisos al paciente (sin contenido), disparadores de tarea y parte firmado, y el cron que llama a la función `avisar-pacientes` (`supabase/functions/`). |
+| `20_prueba_avisos.sql` | Prueba de los avisos: la base y la llamada a la función, en simulación. |
 | `mapeo.json` | Correspondencia campo por campo, legible por máquina. Fuente única de verdad. |
 | `verificar_correspondencia.js` | Comprueba que ningún campo de un caso quede sin destino. |
 | `lint_esquema.js` | Consistencia interna de 00+01+02: FK huérfanas, enums sin definir, tablas sin RLS o sin política, funciones `security definer` sin `search_path`. |

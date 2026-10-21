@@ -146,6 +146,18 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   hacer:** resumen de sesión con acuerdos (transcribir → redactar con IA →
   firmar) y envío de evaluaciones (requiere construir RUMBO, MAPA, PHQ-9, GAD-7
   en la app del paciente).
+- **Avisos por correo (21 oct, en simulación)**: al asignar una tarea o firmar un
+  parte, la base anota un aviso sin contenido (`avisos`); cada 10 min `pg_cron`
+  llama a la Edge Function `avisar-pacientes` (`supabase/functions/`), que manda
+  UN correo discreto —"Tienes algo nuevo en Dafne" + enlace, sin contenido
+  clínico— como máximo cada 6 h por paciente, y solo a quien tiene cuenta,
+  consentimiento vigente y no pidió no recibirlos (`pacientes.avisos_correo`).
+  Probada en `dafne-pruebas`: la base y la función en **simulación**. **Para
+  enviar de verdad falta** la cuenta de Resend, un dominio verificado, y los
+  secretos `RESEND_API_KEY`, `AVISOS_FROM` y `APP_URL_PACIENTE` en la función
+  (Edge Functions → Secrets). En producción hay que crear el secreto `avisos_url`
+  del proyecto `Dafne` (ver el encabezado de `db/19`). Pendiente: que el paciente
+  elija no recibirlos desde su app, y avisar también cuando se asigne una evaluación.
 - **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
   sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con
