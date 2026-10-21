@@ -203,6 +203,34 @@
       (k.example ? '\n\nUn ejemplo\n' + k.example : '');
   }
 
+  // ── Redactar la guía con IA ──────────────────────────────────────────────
+  // A la IA solo viaja la ficha del kernel y lo que el terapeuta pide: nada del
+  // paciente (ni nombre ni caso). Sale por el servidor de EJE (claude-proxy).
+  var SISTEMA_GUIA = [
+    'Eres un asistente de un psicoterapeuta de EJE — Procesos de Cambio Humano.',
+    'Conviertes la ficha clínica de una técnica terapéutica (un kernel) en una guía breve y cálida que una persona pueda leer y practicar sola entre sesiones.',
+    'Reglas:',
+    '- Español neutro, trato de "tú", cercano y sin condescendencia.',
+    '- Sin jerga clínica. Si un término técnico es indispensable, explícalo en una frase.',
+    '- No diagnostiques, no prometas resultados y no sustituyas a la terapia.',
+    '- Estructura exacta, con estos tres títulos en su propia línea: "Para qué sirve", "Cómo se practica" y "Un ejemplo".',
+    '- "Cómo se practica": pasos numerados, cortos y accionables (máximo 6).',
+    '- "Un ejemplo": breve, con un personaje inventado y sin nombre propio.',
+    '- Entre 250 y 400 palabras. Sin emojis, sin saludos y sin dirigirte a nadie por su nombre.',
+    '- Termina con esta frase: "Si algo de esto te resulta difícil o te remueve mucho, anótalo y lo vemos juntos en sesión."',
+    'Devuelve únicamente el texto de la guía, sin comentarios ni explicaciones.',
+  ].join('\n');
+
+  async function redactarGuia(k, extra) {
+    if (typeof callClaudeAPI !== 'function') throw new Error('La IA no está disponible en esta pantalla.');
+    var ficha = 'Kernel: ' + k.name + '\nDimensión: ' + k.dim + '\nQué es: ' + (k.desc || '') +
+      '\nIndicaciones (para el terapeuta): ' + (k.indications || '') + '\nProcedimiento clínico:\n' + (k.procedure || '') +
+      '\nEjemplo clínico: ' + (k.example || '') +
+      (extra ? '\n\nIndicaciones adicionales del terapeuta: ' + extra : '');
+    var texto = await callClaudeAPI({ system: SISTEMA_GUIA, messages: [{ role: 'user', content: ficha }], max_tokens: 1500, model: 'claude-haiku-4-5' });
+    return String(texto || '').trim();
+  }
+
   async function asignar(pac) {
     var p = A.panel();
     p.innerHTML = '<div class="nube-panel-card"><h3>Asignar tarea a ' + esc(pac.nombre) + '</h3><p class="nube-sub">Cargando…</p></div>';
@@ -248,7 +276,7 @@
       st.materialId = null; st.kernel = null;
       $('enviar-detalles').style.display = 'none'; $('enviar-enviar').disabled = true;
       if (st.fuente === 'kernel') {
-        f.innerHTML = '<p class="nube-sub">Elige un kernel de tu biblioteca. El texto de la biblioteca está escrito para clínicos: lo editas con tus palabras antes de enviarlo.</p>' +
+        f.innerHTML = '<p class="nube-sub">Elige un kernel de tu biblioteca. Su texto está escrito para clínicos: pide a la IA que lo redacte para el paciente, o edítalo tú. A la IA solo viaja la ficha del kernel, nada del paciente.</p>' +
           '<input type="search" id="enviar-buscar" placeholder="Buscar kernel por nombre o dimensión…" aria-label="Buscar kernel">' +
           '<div class="nube-lista enviar-mats" id="enviar-kernels"></div><div id="enviar-editor"></div>';
         var pintarK = function () {
@@ -263,10 +291,28 @@
               st.kernel = biblioteca().filter(function (k) { return k.name === r.value; })[0];
               $('enviar-editor').innerHTML = '<label for="enviar-titulo">Título que verá el paciente</label>' +
                 '<input type="text" id="enviar-titulo" maxlength="200" value="' + esc(st.kernel.name) + '">' +
-                '<label for="enviar-texto">Texto de la guía (edítalo con tus palabras)</label>' +
+                '<label for="enviar-extra">Indicaciones para la IA (opcional)</label>' +
+                '<input type="text" id="enviar-extra" maxlength="300" placeholder="Ej.: usa metáforas de aviación; que sea más breve; para una persona con poca energía">' +
+                '<div class="nube-barra" style="justify-content:flex-start;margin:8px 0 0"><button type="button" class="nube-btn mini" id="enviar-ia">✨ Redactar para el paciente con IA</button>' +
+                '<button type="button" class="nube-btn mini sec" id="enviar-deshacer" style="display:none">Volver a mi texto</button></div>' +
+                '<label for="enviar-texto">Texto de la guía (revísalo y edítalo con tus palabras)</label>' +
                 '<textarea id="enviar-texto" rows="12"></textarea>' +
                 '<p class="nube-sub">Al entregarla, el paciente responderá: «¿Qué notaste al leerlo o practicarlo?». Se guarda en "Mis materiales" para reusarla.</p>';
               $('enviar-texto').value = borradorDeKernel(st.kernel);
+              $('enviar-ia').onclick = async function () {
+                var btn = this, previo = $('enviar-texto').value;
+                A.mensaje('', ''); A.ocupado(btn, true, 'Redactando…');
+                try {
+                  var nuevo = await redactarGuia(st.kernel, ($('enviar-extra').value || '').trim());
+                  if (!nuevo) throw new Error('La IA no devolvió texto. Reintenta.');
+                  $('enviar-texto').value = nuevo;
+                  $('enviar-deshacer').style.display = '';
+                  $('enviar-deshacer').onclick = function () { $('enviar-texto').value = previo; this.style.display = 'none'; };
+                  A.mensaje('info', 'Texto redactado por IA. Léelo completo antes de enviarlo: puede equivocarse o sonar distinto a ti.');
+                } catch (e) {
+                  A.mensaje('error', (e && e.message) || A.traducirError(e));
+                } finally { A.ocupado(btn, false); }
+              };
               $('enviar-detalles').style.display = ''; $('enviar-enviar').disabled = false;
             };
           });

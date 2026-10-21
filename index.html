@@ -9458,9 +9458,9 @@ const LEGACY_API_KEY_STORAGE = 'dafne_anthropic_key_v1';
 const CLAUDE_PROXY_PATH = '/.netlify/functions/claude-proxy';
 class ClaudeConfigError extends Error {}
 
-async function callClaudeAPI({ system, messages, max_tokens }) {
+async function callClaudeAPI({ system, messages, max_tokens, model }) {
   const body = JSON.stringify({
-    model: 'claude-sonnet-4-6',
+    model: model || 'claude-sonnet-4-6',
     max_tokens,
     ...(system ? { system } : {}),
     messages,
