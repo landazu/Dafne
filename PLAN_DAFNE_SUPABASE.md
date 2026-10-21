@@ -283,6 +283,18 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **Cuestionarios PHQ-9 y GAD-7 (21 oct): `db/23_cuestionarios.sql`**, aplicado
+  en `dafne-pruebas`, prueba `db/24_prueba_cuestionarios.sql` (6/6). Son
+  materiales de tipo `cuestionario` (claves `phq9`, `gad7`) que se asignan como
+  cualquier tarea (`insert into tareas`). El paciente los responde en el chat.
+  Al entregar, la base calcula `tarea_respuestas.puntaje` (suma de ítems 0–3),
+  no deja entregar incompletos y, si el ítem 9 del PHQ-9 es 1 o más, crea una
+  alerta de origen `evaluacion` con la respuesta (nivel 2 con "Varios días", 3
+  con más). **Para Dafne-terapeuta:** asignarlos desde la pestaña Paciente,
+  mostrar el puntaje y sus cortes (PHQ-9: 5/10/15/20; GAD-7: 5/10/15) y la
+  evolución. Las medidas PHQ-9/GAD-7 que hoy escribe el terapeuta en
+  `sesiones[].measures` deberían pasar a leerse de aquí.
+
 - **Consentimientos separados (21 oct): `db/21_consentimiento_terapia_grabacion.sql`**,
   aplicado en `dafne-pruebas`, prueba `db/22_prueba_consentimientos.sql` (5/5).
   Decisión de David: tres documentos (textos en `paciente/textos.js`), cada uno

@@ -288,7 +288,7 @@ body.en-portada { padding-bottom: 0; }
 /* ── Historial ────────────────────────────────────────────────────────── */
 .filtros { margin-top: 4px; }
 .calendario { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-lg); padding: 12px; box-shadow: var(--sombra); }
-.cal-cabeza { display: flex; align-items: center; justify-content: space-between; text-transform: capitalize; }
+.cal-cabeza { display: flex; align-items: center; justify-content: space-between; }
 .cal-cabeza .enlace { font-size: 1.5rem; text-decoration: none; padding: 0 12px; }
 .cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
 .cal-semana { font-size: 0.75rem; color: var(--tinta-3); margin: 6px 0 2px; }

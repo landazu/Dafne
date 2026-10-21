@@ -61,7 +61,7 @@ export function crearHistorial(ctx) {
         : `<span class="dia ${fecha === hoy ? 'hoy' : ''}">${d}</span>`);
     }
     const delMes = Object.keys(dias).filter((f) => f.startsWith(`${anio}-${String(m + 1).padStart(2, '0')}`) && cuenta(dias[f]) > 0).sort().reverse();
-    const nombreMes = mes.toLocaleDateString('es-EC', { month: 'long', year: 'numeric' });
+    const nombreMes = mes.toLocaleDateString('es-EC', { month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 
     pintar(`
       ${cabecera('<button class="enlace" id="h-volver" type="button">Volver</button>')}
