@@ -20,6 +20,11 @@ export function crearTareas(ctx) {
   } = ctx;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, bloqueLectura } = crearFormulario({ esc });
 
+  // Textos largos con párrafos y saltos de línea (una guía, un mensaje del
+  // terapeuta). Sin esto, todo se junta en un solo bloque.
+  const textoLargo = (texto) => String(texto || '').split(/\n\s*\n/).filter((x) => x.trim())
+    .map((x) => `<p>${esc(x.trim()).replace(/\n/g, '<br>')}</p>`).join('');
+
   async function cargar() {
     const { data, error } = await sb.rpc('mis_tareas');
     if (error) throw error;
@@ -101,8 +106,8 @@ export function crearTareas(ctx) {
             <h1 tabindex="-1">${esc(t.material.titulo)}</h1>
             ${t.instrucciones ? `<section class="tarjeta destacada">
               <p class="etiqueta-pequena">${esc(terapeuta)} te dice</p>
-              <p class="cita-terapeuta">${esc(t.instrucciones)}</p></section>` : ''}
-            ${t.material.intro ? `<p>${esc(t.material.intro)}</p>` : ''}
+              <div class="cita-terapeuta">${textoLargo(t.instrucciones)}</div></section>` : ''}
+            ${t.material.intro ? `<div class="intro-material">${textoLargo(t.material.intro)}</div>` : ''}
             <p class="aviso aviso-info">Mientras la haces, es un borrador que solo ves tú. Cuando la entregues, la lee ${esc(terapeuta)}.</p>
             <button class="boton" id="t-empezar" type="button">${empezada ? 'Seguir donde quedé' : 'Empezar'}</button>
           </main>

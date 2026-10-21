@@ -133,6 +133,19 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   el encabezado, lista, marcar vista o atendida. Las alertas no llevan contenido
   y no son un aviso inmediato; la pantalla lo dice. Prueba en la base:
   `db/17_prueba_invitaciones_alertas.sql` (11/11).
+- **Etapa 6, tareas (21 oct)**: pestaña **Paciente → Enviar al paciente**
+  (`dafne-enviar.js`). El terapeuta asigna una tarea del catálogo EJE, de sus
+  materiales o de una **guía hecha desde un kernel** (el texto del kernel es para
+  clínicos: se entrega como borrador editable y se guarda como material propio,
+  con una pregunta de reflexión para poder entregarla), con mensaje, fecha y,
+  si quiere, el nodo del ARF que apoya. Ve el estado de cada una, lee lo
+  entregado (solo cuando está entregado) y la marca revisada; retira, reactiva o
+  elimina lo que no se entregó. La app del paciente ahora respeta párrafos y
+  saltos de línea en la guía y en el mensaje. Prueba:
+  `db/18_prueba_enviar_tareas.sql` (13/13). **Siguen en la misma pestaña, por
+  hacer:** resumen de sesión con acuerdos (transcribir → redactar con IA →
+  firmar) y envío de evaluaciones (requiere construir RUMBO, MAPA, PHQ-9, GAD-7
+  en la app del paciente).
 - **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
   sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con

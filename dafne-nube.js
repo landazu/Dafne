@@ -1191,6 +1191,13 @@
     setConfig: function (c) { S.prefs.config = c || {}; programarPreferencias(); return true; },
     getBiblioteca: function () { return S.prefs.biblioteca; },
     setBiblioteca: function (lib) { S.prefs.biblioteca = lib; programarPreferencias(); return true; },
+    // Para los módulos que se apoyan en esta sesión (dafne-enviar.js)
+    api: {
+      S: S, cliente: cliente, panel: panel, mostrarPanel: mostrarPanel, ocultarPanel: ocultarPanel, esc: esc,
+      traducirError: traducirError, aviso: aviso, ocupado: ocupado, guardar: guardar, invitar: invitar,
+      listarPacientes: listarPacientes, fechaDia: fechaDia, fechaCorta: fechaCorta, mensaje: mensaje,
+      abrirPacientes: abrirPacientes, esSesion: esSesion, sesionPerdida: sesionPerdida,
+    },
     // Solo para pruebas
     _S: S,
   };
