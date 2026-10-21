@@ -892,6 +892,7 @@
   function normalizarParaBase(j) {
     (j.nodes || []).forEach(function (n) { n.process = normalizeProcessKey(n.process); });
     (j.edges || []).forEach(function (e) { e.w = Math.min(3, Math.max(1, Math.round(Number(e.w) || 1))); });
+    sanearReferencias(j);   // aristas, ciclo y vínculos de medida que apuntan a nodos borrados
     // Formato antiguo: solo `sessionNotes` (lista de textos). La base guarda `sessions`;
     // sin esto las notas de esas sesiones se perderían en silencio al importar.
     if (!(Array.isArray(j.sessions) && j.sessions.length) && Array.isArray(j.sessionNotes) && j.sessionNotes.length) {

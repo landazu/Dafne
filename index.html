@@ -4967,6 +4967,7 @@ function deleteSelectedNode() {
   state.nodes = state.nodes.filter(x => x.id !== n.id);
   state.edges = state.edges.filter(e => e.s !== n.id && e.t !== n.id);
   state.mainCycle = state.mainCycle.filter(id => id !== n.id);
+  state.measureLinks = (state.measureLinks || []).filter(l => l.nodeId !== n.id);
   markDirty();
   closeNodeDetail();
   renderAll();
@@ -9161,6 +9162,20 @@ const FS_SUPPORTED = ('showOpenFilePicker' in window && 'showSaveFilePicker' in 
 // mientras el exportador ya escribía "1.0".
 const DAFNE_SCHEMA_VERSION = '1.0';
 
+// Quita lo que apunta a un nodo que ya no existe: una arista, un paso del ciclo
+// o un vínculo de medida huérfanos. La base los rechaza (clave foránea) y un
+// solo vínculo suelto —p. ej. de un nodo borrado antes de que existiera esta
+// limpieza— impedía guardar o subir el caso entero. Devuelve cuántos quitó.
+function sanearReferencias(d) {
+  const ids = new Set((d.nodes || []).map(n => n.id));
+  let quitados = 0;
+  const filtra = (lista, ok) => (Array.isArray(lista) ? lista : []).filter(x => { const v = ok(x); if (!v) quitados++; return v; });
+  d.edges = filtra(d.edges, e => ids.has(e.s) && ids.has(e.t));
+  d.mainCycle = filtra(d.mainCycle, id => ids.has(id));
+  d.measureLinks = filtra(d.measureLinks, l => ids.has(l.nodeId));
+  return quitados;
+}
+
 function buildCaseJSON() {
   const data = {
     version: DAFNE_SCHEMA_VERSION, app: 'DAFNE',
@@ -9186,6 +9201,7 @@ function buildCaseJSON() {
   if (state.caseKernelOverride && state.kernelLibrary) {
     data.kernelLibrary = state.kernelLibrary;
   }
+  sanearReferencias(data);
   return JSON.stringify(data, null, 2);
 }
 
@@ -9224,7 +9240,8 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   state.sessions = migrateSessions(data);
   applyTopLevelSupervision(data, state.sessions);
   state.currentSessionIdx = 0;
-  state.measureLinks = Array.isArray(data.measureLinks) ? data.measureLinks : [];
+  const idsNodos = new Set(state.nodes.map(n => n.id));
+  state.measureLinks = (Array.isArray(data.measureLinks) ? data.measureLinks : []).filter(l => idsNodos.has(l.nodeId));
   state.historia = (data.historia && typeof data.historia === 'object') ? data.historia : {};
   // Método EJE
   state.pbat = (Array.isArray(data.pbat) ? data.pbat : []).map(migratePBATRecord);
