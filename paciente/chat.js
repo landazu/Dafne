@@ -1,9 +1,12 @@
 // Dafne: la conversación que guía al paciente. Es el inicio de la app.
 //
 // Decisión de David (28 sep): la app se siente como WhatsApp. Al abrir, Dafne
-// guía: el resumen de la sesión y el GPS, las tareas pendientes y el diario,
-// que se escribe o se dicta aquí mismo. Los módulos (sesiones, tareas, diario,
-// privacidad) siguen existiendo: Dafne los abre.
+// cuenta lo que hay pendiente y el paciente elige por dónde empezar (resumen y
+// GPS, tareas, diario). La primera vez, Dafne se presenta, explica cómo se usa
+// el chat y recorre el consentimiento por partes (decisión de David, 21 oct:
+// "ni bien abrí me comenzó a hacer preguntas"). El botón Menú, siempre visible,
+// lleva a todo: lo pendiente, sesiones, tareas, diario, privacidad y el
+// tutorial otra vez.
 //
 // Todavía SIN IA. Cada mensaje de Dafne está escrito aquí y depende de lo que
 // hay (parte nuevo, GPS pendiente, tareas, borrador del diario). Lo que el
@@ -26,12 +29,14 @@ export function crearChat(ctx) {
     sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
     gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
     pantallaSesiones, pantallaPrivacidad, pantallaCrisis,
+    TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta,
   } = ctx;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto } = crearFormulario({ esc });
 
   const historial = [];      // HTML de las burbujas ya mostradas (solo en memoria)
   let esperandoTexto = null; // resolver de una pregunta abierta
   let ocupada = false;       // Dafne está en medio de un guion
+  let conMenu = true;        // antes del consentimiento no hay menú: solo Ayuda
   const lento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pausa = (ms) => new Promise((r) => setTimeout(r, lento ? ms : 0));
 
@@ -48,21 +53,14 @@ export function crearChat(ctx) {
           <img src="anillo.png" alt="" width="38" height="38" class="chat-avatar">
           <div class="chat-quien">
             <h1 tabindex="-1">Dafne</h1>
-            <p>te acompaña entre sesiones · es una IA</p>
+            <p>es una IA</p>
           </div>
           <a class="chat-urgente" href="#" id="c-urgente" aria-label="Ayuda urgente">${icono('telefono')}<span>Ayuda</span></a>
-          <details class="chat-menu">
-            <summary aria-label="Más opciones"><span aria-hidden="true">⋯</span></summary>
-            <nav>
-              <button type="button" data-ir="sesiones">Mis sesiones</button>
-              <button type="button" data-ir="tareas">Mis tareas</button>
-              <button type="button" data-ir="diario">Mi diario</button>
-              <button type="button" data-ir="privacidad">Mi privacidad</button>
-            </nav>
-          </details>
+          ${conMenu ? `<button type="button" class="chat-boton-menu" id="c-menu" aria-haspopup="dialog">${icono('menu')}<span>Menú</span></button>` : ''}
         </header>
         <div id="hilo" class="hilo" role="log" aria-live="polite">${historial.join('')}</div>
         <div id="rapidas" class="respuestas-rapidas"></div>
+        <div id="menu-panel" class="menu-panel" hidden></div>
         <form id="compositor" class="compositor" novalidate>
           <label for="mensaje" class="solo-lector">Mensaje para Dafne</label>
           <textarea id="mensaje" rows="1" maxlength="20000" placeholder="Escribe o dicta…"></textarea>
@@ -77,9 +75,7 @@ export function crearChat(ctx) {
       e.preventDefault();
       pantallaCrisis({ manual: true, alContinuar: volverAlChat });
     });
-    document.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => {
-      ({ sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, privacidad: pantallaPrivacidad })[b.dataset.ir]();
-    }));
+    document.getElementById('c-menu')?.addEventListener('click', abrirMenu);
     const campo = document.getElementById('mensaje');
     const crecer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 160) + 'px'; };
     campo.addEventListener('input', crecer);
@@ -213,85 +209,93 @@ export function crearChat(ctx) {
     });
   }
 
-  // ── El guion al abrir ─────────────────────────────────────────────────────
+  // ── Lo pendiente ──────────────────────────────────────────────────────────
+  // Lo que el paciente tiene por hacer, en orden. Cada cosa sabe cómo se
+  // presenta (en la lista de Dafne y en el menú) y qué hacer al elegirla.
 
-  async function saludar() {
-    const nombre = primerNombre(estado.paciente.nombre_visible);
-    await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
-
+  async function pendientes() {
+    const lista = [];
     const ultimo = estado.partes[0];
     if (ultimo && !ultimo.visto) {
-      await dafne(`${terapeutaDe(ultimo)} te dejó el resumen de tu sesión del ${fechaSesion(ultimo.fecha)}:`);
-      await tarjetaParte(ultimo);
-      sb.rpc('marcar_parte_visto', { p_parte: ultimo.id }).then(({ error }) => { if (!error) ultimo.visto = true; });
-      if (gpsPendiente(ultimo)) {
-        await dafne('¿Qué te pareció esta sesión?');
-        if ((await opciones([{ etiqueta: 'Te cuento', valor: 'si' }, { etiqueta: 'Más tarde', valor: 'no' }])) === 'si') await gps(ultimo);
-        else await dafne('Está bien. Me lo puedes contar cuando quieras.');
-      }
+      lista.push({ linea: `El resumen de tu sesión del ${fechaSesion(ultimo.fecha)}`, boton: 'Ver el resumen',
+        hacer: () => verResumen(ultimo) });
     } else if (ultimo && gpsPendiente(ultimo)) {
-      await dafne(`Todavía me puedes contar qué te pareció tu sesión del ${fechaSesion(ultimo.fecha)}.`);
-      if ((await opciones([{ etiqueta: 'Te cuento', valor: 'si' }, { etiqueta: 'Ahora no', valor: 'no' }])) === 'si') await gps(ultimo);
+      lista.push({ linea: `Contarle a ${terapeutaDe(ultimo)} cómo te fue en tu sesión del ${fechaSesion(ultimo.fecha)}`,
+        boton: 'Contar cómo me fue', hacer: () => gps(ultimo) });
     }
+    for (const t of tareas.pendientes()) {
+      lista.push({ linea: `Tarea: «${t.material.titulo}»${t.vence ? ' · ' + tareas.cuando(t).toLowerCase() : ''}`,
+        boton: `Hacer «${t.material.titulo}»`,
+        hacer: () => { ocupada = false; tareas.abrir(t, volverAlChat); throw SALIR; } });
+    }
+    const borrador = await leerBorradorSeguro();
+    if (borrador) {
+      const p = DIARIOS.find((d) => d.clave === borrador.tipo);
+      lista.push({ linea: `Una entrada de tu diario sin terminar («${p.titulo}»)`, boton: 'Seguir mi diario',
+        hacer: () => diarioGuiado(p, borrador) });
+    }
+    return lista;
+  }
 
-    await ofrecerTareas();
-    await ofrecerDiario();
-    if (estado.proxima) await dafne(`Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`);
+  // Dafne cuenta lo que hay y el paciente elige. `saludar`: al abrir la app;
+  // `listar`: cuenta lo pendiente (al abrir y tras la bienvenida). Si no,
+  // después de terminar algo, solo "¿Seguimos?".
+  async function agenda({ saludar: conSaludo = false, listar = conSaludo } = {}) {
+    const lista = await pendientes();
+    const inicio = listar;
+    if (conSaludo) {
+      const nombre = primerNombre(estado.paciente.nombre_visible);
+      await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
+    }
+    if (lista.length) {
+      if (inicio) {
+        await dafne(lista.length === 1 ? 'Hoy tienes una cosa pendiente:' : `Hoy tienes ${lista.length} cosas pendientes:`);
+        await dafne(`<ul class="lista-chat">${lista.map((x) => `<li>${esc(x.linea)}</li>`).join('')}</ul>`, { html: true });
+        if (estado.proxima) await dafne(`Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`, { clase: 'suave' });
+        await dafne('¿Por dónde quieres empezar?');
+      } else {
+        await dafne('¿Seguimos con algo más?');
+      }
+    } else {
+      await dafne(inicio
+        ? 'No tienes nada pendiente. Si quieres, cuéntame cómo estás: lo puedo guardar en tu diario, que solo lees tú.'
+        : 'Eso es todo lo pendiente por ahora.');
+      if (inicio && estado.proxima) await dafne(`Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`, { clase: 'suave' });
+    }
+    ocupada = false;
+    const eleccion = await opciones([
+      ...lista.map((x, i) => ({ etiqueta: x.boton, valor: i })),
+      { etiqueta: 'Escribir en mi diario', valor: 'diario' },
+      { etiqueta: 'Por ahora nada', valor: 'nada' },
+    ]);
+    if (eleccion === 'nada') {
+      return dafne('Aquí estaré. Puedes escribirme cuando quieras, o tocar Menú, arriba, para ver todo lo tuyo.');
+    }
+    correr(eleccion === 'diario' ? elegirDiario : lista[eleccion].hacer);
+  }
+
+  async function verResumen(p) {
+    await dafne(`${terapeutaDe(p)} te dejó el resumen de tu sesión del ${fechaSesion(p.fecha)}:`);
+    await tarjetaParte(p);
+    sb.rpc('marcar_parte_visto', { p_parte: p.id }).then(({ error }) => { if (!error) p.visto = true; });
+    if (p.acuerdos?.length) await dafne('Esos son los acuerdos de la sesión. Cuando cumplas uno, márcalo: solo tú ves lo que marcas.');
+    if (gpsPendiente(p)) {
+      await dafne(`¿Me cuentas qué te pareció esta sesión? Son cuatro frases para marcar y dos preguntas cortas. Esto sí lo lee ${terapeutaDe(p)}.`);
+      if ((await opciones([{ etiqueta: 'Te cuento', valor: 'si' }, { etiqueta: 'Más tarde', valor: 'no' }])) === 'si') await gps(p);
+      else await dafne('Está bien. Te lo vuelvo a ofrecer la próxima vez.');
+    }
   }
 
   async function tarjetaParte(p) {
     await dafne(`
       <p class="etiqueta-pequena">Sesión ${esc(p.numero)} · ${esc(fechaSesion(p.fecha))}</p>
       <div class="resumen">${parrafos(p.resumen)}</div>
-      ${p.acuerdos?.length ? `<p class="sub">Lo que acordaron</p>${acuerdosMarcables(p)}<p class="nota">Márcalos cuando los hagas. Solo tú ves lo que marcas.</p>` : ''}`,
+      ${p.acuerdos?.length ? `<p class="sub">Lo que acordaron</p>${acuerdosMarcables(p)}` : ''}`,
     { html: true, clase: 'tarjeta-parte' });
     enlazarAcuerdos($hilo().lastElementChild);
   }
 
-  async function ofrecerTareas() {
-    const pendientes = tareas.pendientes();
-    if (!pendientes.length) return;
-    if (pendientes.length === 1) {
-      const t = pendientes[0];
-      await dafne(`También tienes una tarea pendiente: «${t.material.titulo}»${t.vence ? ', ' + tareas.cuando(t).toLowerCase() : ''}.`);
-    } else {
-      await dafne(`También tienes ${pendientes.length} tareas pendientes:`);
-      await dafne(`<ul class="lista-chat">${pendientes.map((t) => `<li><strong>${esc(t.material.titulo)}</strong>${t.vence ? ` <span class="suave">· ${esc(tareas.cuando(t).toLowerCase())}</span>` : ''}</li>`).join('')}</ul>`, { html: true });
-    }
-    const eleccion = await opciones([
-      ...pendientes.map((t) => ({ etiqueta: pendientes.length === 1 ? 'Hacerla ahora' : `Hacer «${t.material.titulo}»`, valor: t.id })),
-      { etiqueta: 'Después', valor: null },
-    ]);
-    if (eleccion) { ocupada = false; tareas.abrir(estado.tareas.find((t) => t.id === eleccion), volverAlChat); throw SALIR; }
-  }
-
-  async function ofrecerDiario() {
-    const borrador = await leerBorradorSeguro();
-    if (borrador) {
-      const p = DIARIOS.find((d) => d.clave === borrador.tipo);
-      await dafne(`Dejaste a medias una entrada de tu diario («${p.titulo}»). ¿Seguimos?`);
-      const r = await opciones([{ etiqueta: 'Sigamos', valor: 'seguir' }, { etiqueta: 'Descartarla', valor: 'descartar' }, { etiqueta: 'Después', valor: 'despues' }]);
-      if (r === 'seguir') return diarioGuiado(p, borrador);
-      if (r === 'descartar') { diario.descartarBorrador(); await dafne('Listo, la descarté.'); }
-      return;
-    }
-    await dafne('Cuando quieras, cuéntame cómo estás. Lo que me escribas lo puedo guardar en tu diario: es privado, solo tú lo lees. Puedes escribirlo o dictarlo.');
-  }
-
-  // El menú de siempre, al final de cada conversación.
-  function menu() {
-    opciones([
-      { etiqueta: 'Escribir en mi diario', valor: 'diario' },
-      ...(tareas.pendientes().length ? [{ etiqueta: 'Mis tareas', valor: 'tareas' }] : []),
-      ...(estado.partes.length ? [{ etiqueta: 'Mis sesiones', valor: 'sesiones' }] : []),
-    ]).then(async (v) => {
-      if (v === 'diario') return correr(() => elegirDiario());
-      if (v === 'tareas') return tareas.pantallaLista();
-      if (v === 'sesiones') return pantallaSesiones();
-    });
-  }
-
-  // Corre un guion y al terminar vuelve al menú. SALIR corta sin volver
+  // Corre un guion y al terminar vuelve a lo pendiente. SALIR corta sin volver
   // (se abrió otra pantalla).
   const SALIR = Symbol('salir');
   async function correr(guion) {
@@ -300,8 +304,182 @@ export function crearChat(ctx) {
       if (e === SALIR) return;
       await dafne(`No pude completar eso: ${mensajeDe(e)}`);
     }
-    ocupada = false;
-    menu();
+    agenda();
+  }
+
+  // Al elegir algo del menú en medio de otra cosa: lo de antes queda
+  // congelado (sus botones ya no responden) y empieza lo nuevo.
+  function interrumpir() {
+    esperandoTexto = null;
+    limpiarRapidas();
+    document.querySelectorAll('#hilo .burbuja.control').forEach((b) => {
+      b.querySelectorAll('button, input, textarea').forEach((x) => { x.disabled = true; });
+    });
+  }
+
+  // ── El menú ───────────────────────────────────────────────────────────────
+
+  async function abrirMenu() {
+    const panelMenu = document.getElementById('menu-panel');
+    const lista = await pendientes();
+    panelMenu.innerHTML = `
+      <div class="menu-hoja" role="dialog" aria-modal="true" aria-labelledby="menu-titulo">
+        <div class="menu-cabeza"><h2 id="menu-titulo">Menú</h2>
+          <button type="button" class="enlace" data-menu="cerrar">Cerrar</button></div>
+        <p class="etiqueta-pequena">Por hacer</p>
+        ${lista.length ? `<ul class="menu-lista">${lista.map((x, i) => `<li><button type="button" data-pendiente="${i}">${esc(x.linea)}</button></li>`).join('')}</ul>`
+          : '<p class="suave">Nada pendiente.</p>'}
+        <p class="etiqueta-pequena">Lo tuyo</p>
+        <ul class="menu-lista">
+          <li><button type="button" data-menu="sesiones">Mis sesiones</button></li>
+          <li><button type="button" data-menu="tareas">Mis tareas</button></li>
+          <li><button type="button" data-menu="diario">Mi diario</button></li>
+          <li><button type="button" data-menu="escribir">Escribir en mi diario</button></li>
+        </ul>
+        <p class="etiqueta-pequena">Ayuda</p>
+        <ul class="menu-lista">
+          <li><button type="button" data-menu="tutorial">Cómo funciona Dafne</button></li>
+          <li><button type="button" data-menu="privacidad">Mi privacidad y mi consentimiento</button></li>
+          <li><button type="button" data-menu="urgente" class="menu-urgente">Ayuda urgente: 171 y 911</button></li>
+        </ul>
+      </div>`;
+    panelMenu.hidden = false;
+    panelMenu.querySelector('button').focus();
+    const cerrar = () => { panelMenu.hidden = true; panelMenu.innerHTML = ''; document.removeEventListener('keydown', alEscape); };
+    const alEscape = (e) => { if (e.key === 'Escape') cerrar(); };
+    document.addEventListener('keydown', alEscape);
+    panelMenu.addEventListener('click', (e) => { if (e.target === panelMenu) cerrar(); });
+    panelMenu.querySelectorAll('[data-pendiente]').forEach((b) => b.addEventListener('click', () => {
+      cerrar(); interrumpir(); correr(lista[Number(b.dataset.pendiente)].hacer);
+    }));
+    panelMenu.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('click', () => {
+      const que = b.dataset.menu;
+      cerrar();
+      if (que === 'cerrar') return;
+      if (que === 'escribir') { interrumpir(); return correr(elegirDiario); }
+      if (que === 'tutorial') { interrumpir(); return correr(async () => { await comoFunciona(); await queHayAqui(); }); }
+      ({
+        sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, privacidad: pantallaPrivacidad,
+        urgente: () => pantallaCrisis({ manual: true, alContinuar: volverAlChat }),
+      })[que]();
+    }));
+  }
+
+  // ── La primera vez: quién es Dafne, cómo se usa y el consentimiento ───────
+
+  async function comoFunciona() {
+    await dafne('Así funciona esto: yo te escribo y tú me respondes con los botones que aparecen abajo, o escribiendo. También puedes dictar con el micrófono de tu teclado.');
+    await opciones(['Entendido']);
+    await dafne('Si en algún momento estás en peligro, arriba está el botón Ayuda, con la línea 171 y el ECU 911. Siempre está ahí.');
+    await opciones(['Entendido']);
+  }
+
+  async function queHayAqui() {
+    await dafne('Esto es lo que vas a encontrar conmigo:');
+    await dafne(`<ul class="lista-chat">
+      <li><strong>Después de cada sesión</strong>, el resumen y los acuerdos que firma tu terapeuta, y te pregunto cómo te fue.</li>
+      <li><strong>Las tareas</strong> que te deje tu terapeuta, para hacerlas a tu ritmo.</li>
+      <li><strong>Tu diario</strong>: privado, solo tú lo lees. Puedes escribirme aquí cuando quieras y lo guardo ahí.</li>
+    </ul>`, { html: true });
+    await dafne('Arriba, el botón Menú te lleva a todo: lo pendiente, tus sesiones, tus tareas, tu diario y tu privacidad.');
+    await opciones(['Entendido']);
+  }
+
+  // Un documento, conversado: el texto completo de textos.js, por partes y sin
+  // cambiar una palabra (es lo que se guarda con su huella). Devuelve true si
+  // lo acepta. Con `opcional` (la grabación) se puede decir que no y seguir.
+  async function presentar(doc, { opcional = false } = {}) {
+    const p = estado.paciente;
+    await dafne(`<p class="sub">${esc(doc.titulo)}</p>${doc.subtitulo ? `<p class="suave">${esc(doc.subtitulo)}</p>` : ''}
+      ${doc.declaracion ? `<p>${esc(doc.declaracion(datosFirma()))}</p>` : ''}${doc.acepto ? `<p>${esc(doc.acepto)}</p>` : ''}`,
+    { html: true, clase: 'consentimiento' });
+    let deUnaVez = (await opciones([{ etiqueta: 'Entendido, sigue', valor: 'sigue' }, { etiqueta: 'Muéstramelo todo de una vez', valor: 'todo' }])) === 'todo';
+    for (const sec of doc.secciones) {
+      await dafne(`<p class="sub">${sec.n}. ${esc(sec.t)}</p>${parrafos(sec.p)}`, { html: true, clase: 'consentimiento' });
+      if (!deUnaVez && sec !== doc.secciones.at(-1)) {
+        deUnaVez = (await opciones([{ etiqueta: 'Entendido, sigue', valor: 'sigue' }, { etiqueta: 'El resto de una vez', valor: 'todo' }])) === 'todo';
+      }
+    }
+    await dafne(doc.cierre, { clase: 'consentimiento' });
+    for (;;) {
+      const quien = p.menor_de_15 ? `${p.representante}, como representante legal, ` : '';
+      await dafne(opcional ? `${quien}¿lo autorizas?` : `${quien}¿lo aceptas?`);
+      const r = await opciones([
+        { etiqueta: opcional ? 'Sí, autorizo' : 'Sí, acepto', valor: 'si' },
+        ...(opcional ? [{ etiqueta: 'No autorizo', valor: 'nunca' }] : []),
+        { etiqueta: 'Volver a leerlo completo', valor: 'leer' },
+        ...(opcional ? [] : [{ etiqueta: 'Todavía no', valor: 'no' }]),
+      ]);
+      if (r === 'leer') { await dafne(documentoHTML(doc), { html: true, clase: 'consentimiento' }); continue; }
+      if (r === 'nunca') {
+        await dafne('Está bien: tus sesiones no se graban y tu terapia sigue igual. Si cambias de idea, lo puedes autorizar en Menú → Mi privacidad.');
+        return false;
+      }
+      if (r === 'no') {
+        await dafne('Está bien, no hay apuro. Si tienes dudas, conversa con tu terapeuta. Cuando lo hayas pensado, aquí estoy.');
+        await opciones(['Ya lo pensé']);
+        continue;
+      }
+      try { await otorgar(doc, p.menor_de_15); } catch (e) {
+        await dafne(`No se pudo guardar: ${mensajeDe(e)} Probemos otra vez.`);
+        continue;
+      }
+      await dafne(`Listo, quedó guardado (versión ${doc.version}).`);
+      return true;
+    }
+  }
+
+  // La bienvenida: quién es Dafne y los consentimientos que falten, en orden:
+  // terapia (y, con ella, la pregunta por la grabación) y la app.
+  async function consentimientos({ retirado = false, actualizado = false } = {}) {
+    const p = estado.paciente;
+    const nombre = primerNombre(p.nombre_visible);
+    if (retirado) {
+      await dafne('Retiraste tu consentimiento para usar Dafne. Para volver a usarla, te lo cuento otra vez y decides.');
+    } else if (actualizado) {
+      await dafne(`Hola${nombre ? ', ' + nombre : ''}. Antes de seguir: tus consentimientos cambiaron. Ahora son tres, separados: el de tu terapia, el permiso para grabar las sesiones y el de esta app. Te los cuento y decides.`);
+    } else {
+      await dafne(`Hola${nombre ? ', ' + nombre : ''}. Soy Dafne.`);
+      await dafne('Te voy a acompañar entre tus sesiones de terapia: te muestro lo que acordaron, te recuerdo tus tareas y te ofrezco un diario privado. No soy tu terapeuta ni lo reemplazo.');
+      await dafne('Antes de empezar, dos cosas: cómo funciono y tus consentimientos.');
+      await opciones(['Empecemos']);
+      await comoFunciona();
+    }
+    if (p.menor_de_15) {
+      await dafne(`Como tienes menos de 15 años, los consentimientos los da tu representante legal, ${p.representante} (art. 21 de la Ley de Protección de Datos). Léanlos juntos.`);
+    }
+    const conTerapia = falta.terapia();
+    if (conTerapia) {
+      await dafne('Primero, el consentimiento informado de tu terapia en EJE. Te lo cuento por partes; si algo no te queda claro, pregúntalo a tu terapeuta.');
+      await presentar(TERAPIA);
+      await dafne('Ahora, una pregunta aparte: si tus sesiones se pueden grabar. Es voluntario.');
+      await presentar(GRABACION, { opcional: true });
+    }
+    if (falta.app()) {
+      await dafne(`${conTerapia ? 'Por último, el' : 'Este es el'} consentimiento para usar esta app: qué ve tu terapeuta, tu diario y cómo se cuidan tus datos.`);
+      await presentar(APP);
+    }
+    await dafne('Los puedes leer otra vez cuando quieras en Menú → Mi privacidad.');
+  }
+
+  // Sin consentimiento vigente: hilo nuevo, sin menú, y la bienvenida.
+  async function bienvenida({ retirado = false, actualizado = false } = {}) {
+    historial.length = 0;
+    conMenu = false;
+    pintarChat();
+    ocupada = true;
+    try {
+      try { await cargarTodo(); } catch { /* el nombre del terapeuta es opcional */ }
+      await consentimientos({ retirado, actualizado });
+      await cargarTodo();
+      conMenu = true;
+      pintarChat();
+      if (!retirado && !actualizado) await queHayAqui();
+      await dafne('Empecemos.');
+      agenda({ listar: true });
+    } catch (e) {
+      await dafne(`Algo salió mal: ${mensajeDe(e)}`);
+    }
   }
 
   // ── GPS conversado ────────────────────────────────────────────────────────
@@ -480,19 +658,22 @@ export function crearChat(ctx) {
 
   async function abrir() {
     await cargarTodo();
+    conMenu = true;
     pintarChat();
-    correr(saludar);
+    ocupada = true;
+    agenda({ saludar: true });
   }
 
   // Al volver de otra pantalla: el hilo sigue, se actualiza lo pendiente y
-  // Dafne ofrece el menú (sin volver a saludar).
+  // Dafne pregunta si siguen (sin volver a saludar).
   async function volverAlChat() {
     if (!historial.length) return abrir();
     try { await cargarTodo(); } catch { /* con lo que hay en memoria */ }
     esperandoTexto = null;   // lo que quedó a medias en otra pantalla no sigue
+    conMenu = true;
     pintarChat();
-    ocupada = false;
-    menu();
+    ocupada = true;
+    agenda();
   }
 
   async function contarGps(parte) {
@@ -501,5 +682,5 @@ export function crearChat(ctx) {
     correr(() => gps(parte));
   }
 
-  return { abrir, volverAlChat, contarGps };
+  return { abrir, volverAlChat, contarGps, bienvenida };
 }

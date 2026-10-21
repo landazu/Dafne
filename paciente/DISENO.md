@@ -47,7 +47,7 @@ hojas de trabajo y la lista de valores. El ritmo de la app es el del cuaderno.
 | | Tareas de la semana: ligadas al parte; se ven en la sesión y en *Mis tareas* | Hecho (`db/13_tareas.sql`, prueba 25/25). Dafne-terapeuta: falta la pantalla para asignar |
 | | Acuerdos que el paciente marca como hechos; solo él lo ve (decisión de David, 25 sep) | Hecho |
 | | Historial de partes = bitácora de proceso | Hecho |
-| Inicio | **Conversación con Dafne, con aspecto de WhatsApp** (decisión de David, 28 sep; reemplaza las dos mitades). Al abrir, Dafne guía: resumen de la sesión con los acuerdos para marcar → "¿Qué te pareció esta sesión?" (GPS) → tareas pendientes → diario → próxima sesión. Lo que el paciente escribe sin que le pregunten, Dafne ofrece guardarlo en su diario. Menú ⋯: Mis sesiones, Mis tareas, Mi diario, Mi privacidad. Ayuda urgente en la cabecera | Hecho, sin IA (`chat.js`): los mensajes están escritos; la IA entrará en los mismos lugares |
+| Inicio | **Conversación con Dafne, con aspecto de WhatsApp** (decisión de David, 28 sep; reemplaza las dos mitades). Al abrir, Dafne cuenta lo pendiente (resumen nuevo o GPS, tareas, diario a medias) y la próxima sesión, y **el paciente elige** por dónde empezar o "Por ahora nada" (David, 21 oct: antes empezaba preguntando). La primera vez, Dafne se presenta, explica cómo se usa el chat y recorre **el consentimiento por partes**, con el texto completo y sin cambios, y la aceptación explícita al final. Botón **Menú** siempre visible: lo pendiente, sesiones, tareas, diario, "Cómo funciona Dafne", privacidad y ayuda urgente. Lo que el paciente escribe sin que le pregunten, Dafne ofrece guardarlo en su diario. Ayuda urgente en la cabecera | Hecho, sin IA (`chat.js`): los mensajes están escritos; la IA entrará en los mismos lugares |
 | | Próxima sesión: de las sesiones `programada` del caso; más adelante, de eholo | Hecho |
 | | Botón flotante circular "Chatea con Dafne" | Ya no hace falta: el inicio es el chat |
 | | Hojas de trabajo: las 21 del cuaderno, las de registro por día, borrador, sin internet | 3 de 21 (plan de crisis, registro de actividad y ánimo, matriz hacia/lejos). Borrador en el servidor, invisible para el terapeuta; revisión completa antes de entregar. Sin internet: por hacer |
@@ -288,7 +288,7 @@ sesión basta con **leer**. Cómo conectarlo sin exponer nada:
 | Proveedor del modelo de IA y contrato de datos | Landa |
 | Canal de urgencia humano de EJE: quién, horario, compensación | Gaby y equipo clínico |
 | Escala corta semanal (PBAT u otra) | Landa y equipo clínico |
-| Consentimiento: redacción y revisión legal; incluir la pregunta del resumen en crisis | Gaby |
+| Consentimientos (21 oct): **tres documentos separados**, conversados por partes en la bienvenida: (1) consentimiento informado para la psicoterapia de EJE (12 puntos, texto de David); (2) autorización voluntaria para grabar y transcribir sesiones (audio una semana, transcripción borrada tras las notas); (3) consentimiento de la app (6 puntos: uso, qué ve el terapeuta, diario y revisión automática de riesgo, proveedores y transferencia internacional, plazos, derechos y reclamo ante la Superintendencia). En Mi privacidad cada uno por separado. Falta: revisión legal, correo de protección de datos, firma del profesional, nombrar el servicio de transcripción | Gaby |
 | Cómo se presenta Dafne a los pacientes sin sobreprometer | Fran |
 | Retención de las conversaciones | Gaby y Landa |
 | El saludo de Dafne la primera vez | Landa |

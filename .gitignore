@@ -1,3 +1,6 @@
 .DS_Store
 *.zip
 netlify/functions/**/node_modules/
+
+# Carpetas armadas por despliegue/preparar_pruebas.sh (se regeneran)
+despliegue/pruebas-*/

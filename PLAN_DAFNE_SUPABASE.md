@@ -265,6 +265,22 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **Consentimientos separados (21 oct): `db/21_consentimiento_terapia_grabacion.sql`**,
+  aplicado en `dafne-pruebas`, prueba `db/22_prueba_consentimientos.sql` (5/5).
+  Decisión de David: tres documentos (textos en `paciente/textos.js`), cada uno
+  con su aceptación, versión y huella. En `consentimientos.modulo` se suman
+  `terapia` (consentimiento informado para la psicoterapia) y `grabacion`
+  (autorización para grabar y transcribir: audio una semana, transcripción
+  borrada al terminar las notas). La app sigue en los cuatro módulos de siempre.
+  **Para Dafne-terapeuta:**
+  - `dafne-nube.js` (`consiente:`) cuenta cualquier fila vigente como "usa la
+    app"; debe contar solo `evaluaciones`, `tareas`, `diario` y `chat`.
+  - Antes de grabar o subir una transcripción, mirar si hay `grabacion`
+    vigente. Sin ella, no se graba. Mostrarlo en la pestaña Paciente.
+  - Lo que promete el texto y aún no es cierto: "la IA no recibe mi nombre"
+    (Dafne-terapeuta todavía envía `patient.name`; ver seudónimo en el mapa) y
+    el borrado del audio a la semana y de la transcripción tras las notas.
+
 - **Tareas (25 sep): `db/13_tareas.sql`**, aplicado en `dafne-pruebas`, prueba
   `db/14_prueba_tareas.sql` (25/25). Por decisión de David la escribió la
   sesión del paciente, porque la etapa 6 no había empezado. Sigue la etapa 6

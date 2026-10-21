@@ -1,82 +1,104 @@
-// Textos del consentimiento informado.
+// Textos de los consentimientos. Tres documentos separados (decisión de David,
+// 21 oct 2026), cada uno con su aceptación, su versión y su huella:
 //
-// BORRADOR PENDIENTE DE REVISIÓN LEGAL. Redactado contra la LOPDP de Ecuador
-// (arts. 8, 21, 26, 30, 33, 60) pero no lo ha revisado un abogado.
+//   TERAPIA    Consentimiento informado para la psicoterapia de EJE: el texto
+//              de David, sin cambios salvo la errata "contato" → "contacto".
+//   GRABACION  La autorización expresa para grabar y transcribir sesiones que
+//              promete el punto 9 de TERAPIA. Voluntaria: sin ella la terapia
+//              sigue igual.
+//   APP        El consentimiento para usar Dafne: qué ve el terapeuta, diario,
+//              transferencia internacional, plazos, derechos (LOPDP).
 //
-// Cada vez que cambie una sola palabra hay que subir VERSION: el consentimiento
-// guardado en la base apunta a la versión y a la huella SHA-256 del texto
-// completo que el paciente vio (textoCompleto). Si el texto cambia y la
-// versión no, esa prueba deja de valer.
+// En la base, TERAPIA se guarda como módulo `terapia`, GRABACION como
+// `grabacion` y APP como los cuatro módulos de la app, todos con la misma
+// versión y huella (db/21_consentimiento_terapia_grabacion.sql). Retirar uno
+// no toca los otros.
 //
-// v0.2 (23 sep 2026): consentimiento único. El paciente acepta todo una vez;
-// qué usa y con qué límites lo decide su terapeuta (decisión de David).
-
-export const VERSION = 'v0.2-borrador';
+// La app no pide cédula, fecha de nacimiento ni teléfono (minimización,
+// art. 10 LOPDP): no los necesita. La aceptación digital queda guardada con
+// fecha, versión y la huella SHA-256 del texto (textoDe).
+//
+// BORRADORES PENDIENTES DE REVISIÓN LEGAL, sobre todo GRABACION y APP.
+//
+// Cada vez que cambie una sola palabra de un documento hay que subir su
+// `version`: lo guardado en la base apunta a la versión y a la huella del
+// texto que el paciente vio. Si el texto cambia y la versión no, esa prueba
+// deja de valer.
 
 // Pendiente de EJE: correo donde el paciente ejerce sus derechos.
 export const CONTACTO_DATOS = '[correo de protección de datos de EJE — pendiente]';
 
-export const GENERAL = {
-  titulo: 'Cómo cuidamos tu información',
+export const TERAPIA = {
+  clave: 'terapia',
+  version: 'terapia-v1-borrador',
+  titulo: 'Consentimiento informado para psicoterapia',
+  subtitulo: 'Modalidad presencial y/o virtual',
+  // La declaración inicial con los datos de quien firma. Con los valores por
+  // defecto es la forma genérica del texto, la que entra en la huella.
+  declaracion: ({ nombre = '[nombre del paciente]', profesional = '[nombre del profesional]', representante = null } = {}) =>
+    (representante
+      ? `Yo, ${representante}, como representante legal de ${nombre}, declaro`
+      : `Yo, ${nombre}, declaro`)
+    + ` que he recibido información clara y comprensible sobre el proceso de atención psicoterapéutica que recibiré en EJE - Procesos de Cambio Humano, con el/la profesional ${profesional}.`,
+  acepto: 'Declaro que comprendo y acepto lo siguiente:',
   secciones: [
-    {
-      t: 'Qué es Dafne',
-      p: 'Dafne es una app para acompañarte entre sesiones. No reemplaza tu terapia y no es un servicio de emergencias: nadie la está mirando en tiempo real. Usarla es opcional: si no la usas, tu terapia sigue igual.',
-    },
-    {
-      t: 'Si estás en peligro',
-      p: 'Llama al ECU 911 o a la línea 171, opción 6. Dafne siempre tendrá un botón para hacerlo.',
-    },
-    {
-      t: 'Quién es responsable de tus datos',
-      p: 'EJE Procesos de Cambio Humano. Solo tu terapeuta, y el equipo clínico que tú conozcas, puede ver la información que compartas con él.',
-    },
-    {
-      t: 'Qué ve tu terapeuta y qué no',
-      p: 'Ve los resultados de las evaluaciones y las tareas que le entregues. No ve tu diario ni tus conversaciones con Dafne: de eso solo sabe cuántas veces usas la app. Si Dafne detecta una señal de riesgo, tu terapeuta recibe un aviso con la hora, sin nada de lo que escribiste.',
-    },
-    {
-      t: 'Dónde se guarda',
-      p: 'En servidores de Supabase en São Paulo, Brasil. Cuando usas funciones de inteligencia artificial, el texto se procesa en servidores de Anthropic en Estados Unidos y EJE no lo guarda. Brasil y Estados Unidos tienen leyes de protección de datos distintas de la ecuatoriana. Al aceptar, autorizas este envío fuera del país. La IA nunca recibe tu nombre.',
-    },
-    {
-      t: 'Tus derechos',
-      p: 'Puedes pedir acceso a tus datos, corregirlos, eliminarlos, llevártelos, oponerte a su uso o suspenderlo. Puedes retirar tu consentimiento cuando quieras desde "Mi privacidad", sin dar explicaciones; lo que se hizo antes sigue siendo válido. Contacto: ' + CONTACTO_DATOS + '.',
-    },
+    { n: 1, t: 'Naturaleza del servicio', p: 'La psicoterapia es un proceso profesional, colaborativo y confidencial orientado a evaluar, comprender y trabajar dificultades emocionales, conductuales, relacionales o personales. No constituye atención médica, psiquiátrica, evaluación forense ni pericia psicológica. La emisión de informes con fines judiciales requiere un proceso independiente, previamente acordado y con el consentimiento correspondiente.' },
+    { n: 2, t: 'Proceso terapéutico', p: 'Las primeras sesiones pueden incluir evaluación inicial, definición de objetivos y plan de trabajo. La duración, frecuencia, metodología y cierre del proceso dependerán de mis necesidades, evolución y acuerdos con el/la profesional.' },
+    { n: 3, t: 'Beneficios y posibles molestias', p: 'La psicoterapia puede favorecer el bienestar emocional, el autoconocimiento, la toma de decisiones y el desarrollo de recursos personales. También puede implicar hablar de temas difíciles y generar incomodidad emocional temporal. Entiendo que no se garantizan resultados específicos ni inmediatos.' },
+    { n: 4, t: 'Confidencialidad', p: 'La información compartida en terapia será privada y tratada con reserva profesional. No será comunicada a familiares, instituciones ni terceros sin mi autorización.\n\nEsta confidencialidad solo podrá limitarse en situaciones excepcionales, como riesgo grave para mi vida o la de otras personas, presunta vulneración de derechos de niñas, niños, adolescentes o personas en situación de vulnerabilidad, o requerimiento de autoridad competente.' },
+    { n: 5, t: 'Historia clínica y datos personales', p: 'Autorizo el registro y tratamiento de mis datos personales y datos de salud exclusivamente para fines clínicos, administrativos, seguimiento terapéutico, derivaciones autorizadas y obligaciones legales/profesionales. Puedo solicitar información sobre mis registros, conforme a la normativa aplicable y a los límites éticos y legales correspondientes.' },
+    { n: 6, t: 'Modalidad virtual', p: 'En caso de sesiones virtuales, acepto usar medios digitales acordados con el/la profesional. Me comprometo a conectarme desde un lugar privado, seguro y con conexión adecuada. Entiendo que pueden existir riesgos técnicos o de privacidad propios del uso de tecnología.' },
+    { n: 7, t: 'Comunicación fuera de sesión', p: 'Los mensajes, llamadas o correos se usarán principalmente para coordinación de citas o aspectos puntuales del proceso. No reemplazan una sesión terapéutica ni constituyen atención de emergencia. El/la profesional responderá dentro de tiempos razonables según disponibilidad.' },
+    { n: 8, t: 'Emergencias', p: 'En situaciones emocionales urgentes podré contactar al centro o a mi terapeuta por los medios acordados, entendiendo que la respuesta dependerá de la disponibilidad profesional y no constituye atención de emergencia 24/7. Si existe riesgo inmediato, no recibo respuesta o la situación supera la contención por este medio, debo comunicarme con el ECU 911, acudir a emergencias o pedir apoyo a una persona de confianza.' },
+    { n: 9, t: 'Grabaciones, informes y contacto con terceros', p: 'Si se requiere grabar una sesión o realizar algún registro audiovisual, seré informado/a previamente y se solicitará mi autorización expresa. Me comprometo a no grabar, tomar capturas ni difundir contenido de las sesiones sin autorización del/la profesional. Certificados, informes o contacto con familiares, instituciones u otros profesionales requerirán mi autorización previa, salvo obligación legal, requerimiento de autoridad competente o situación de riesgo.' },
+    { n: 10, t: 'Honorarios, atrasos y cancelaciones', p: 'He sido informado/a sobre el valor de la sesión, su duración, forma de pago, política de atrasos, cancelaciones y reagendamientos del centro. El pago deberá realizarse al finalizar cada sesión, salvo que se haya acordado previamente otra modalidad. Acepto cumplir estos acuerdos como parte del proceso de atención.' },
+    { n: 11, t: 'Derechos y responsabilidades', p: 'Tengo derecho a hacer preguntas, recibir información clara, participar activamente, solicitar aclaraciones, pedir derivación o segunda opinión, suspender el proceso y revocar este consentimiento. Me comprometo a brindar información veraz, asistir puntualmente, respetar los acuerdos terapéuticos y tratar con respeto al personal del centro.' },
+    { n: 12, t: 'Interconsulta y derivación', p: 'Entiendo que, si el/la profesional lo considera necesario para una mejor atención, podrá sugerir interconsulta, derivación o coordinación con otros profesionales, como psiquiatría, medicina, neuropsicología, psicopedagogía u otras áreas pertinentes. La decisión será conversada conmigo y cualquier envío de información o contacto directo con terceros requerirá mi autorización previa, salvo situaciones de riesgo, obligación legal o requerimiento de autoridad competente.' },
   ],
+  cierre: 'Declaro que he leído o me ha sido leído este documento, que he podido realizar preguntas y que acepto iniciar el proceso psicoterapéutico de manera libre e informada.',
 };
 
-// Lo que incluye Dafne. El paciente consiente una sola vez a todo; qué partes
-// usa y con qué límites lo decide su terapeuta. `clave` coincide con el enum
-// modulo_app: se guarda una fila de consentimiento por módulo, todas a la vez.
+export const GRABACION = {
+  clave: 'grabacion',
+  version: 'grabacion-v1-borrador',
+  titulo: 'Autorización para grabar y transcribir mis sesiones',
+  subtitulo: 'Es la autorización expresa que menciona el punto 9 del consentimiento para la psicoterapia. Es voluntaria.',
+  secciones: [
+    { n: 1, t: 'Qué se graba y para qué', p: 'Se graba solo el audio de mis sesiones, para obtener una transcripción con la que mi terapeuta prepara las notas clínicas y el resumen de la sesión que recibo en Dafne. No se graba video.' },
+    { n: 2, t: 'Quién lo procesa', p: 'El audio se convierte en texto en un servicio externo de transcripción. La transcripción puede procesarse con inteligencia artificial de Anthropic, en Estados Unidos, para ayudar a mi terapeuta a redactar; ese servicio no la guarda y no recibe mi nombre. Autorizo esta transferencia internacional para este fin.' },
+    { n: 3, t: 'Cuánto se guarda', p: 'El audio se guarda una semana y después se borra. La transcripción se borra cuando mi terapeuta termina las notas de la sesión. Lo que queda son las notas clínicas, que forman parte de mi historia clínica.' },
+    { n: 4, t: 'Es voluntario', p: 'Puedo no autorizarlo, y mi atención sigue igual. Puedo pedir que una sesión concreta no se grabe, y retirar esta autorización cuando quiera, para las sesiones siguientes, desde "Mi privacidad" o diciéndoselo a mi terapeuta.' },
+  ],
+  cierre: 'Autorizo que mis sesiones se graben y se transcriban en estas condiciones.',
+};
+
+export const APP = {
+  clave: 'app',
+  version: 'app-v0.4-borrador',
+  titulo: 'Consentimiento para usar la app Dafne',
+  subtitulo: 'Cómo funciona Dafne y cómo se cuidan tus datos.',
+  secciones: [
+    { n: 1, t: 'Qué es Dafne', p: 'Dafne es una aplicación de EJE para acompañarme entre sesiones. Usarla es opcional: si no la uso, mi proceso terapéutico sigue igual. No reemplaza la terapia, no es un servicio de emergencias y nadie la está mirando en tiempo real. Si estoy en peligro, debo llamar al ECU 911 o a la línea 171, opción 6; la app siempre tiene un botón para hacerlo. Mi terapeuta decide qué partes de Dafne uso y con qué límites.' },
+    { n: 2, t: 'Lo que mi terapeuta ve en Dafne', p: 'Después de cada sesión recibiré un resumen con lo acordado, que mi terapeuta revisa y firma. Mi terapeuta verá lo que responda sobre cómo me fue en la sesión (GPS), los cuestionarios que responda (como PHQ-9, GAD-7, RUMBO o MAPA) y las tareas que le entregue; todo ello forma parte de mi historia clínica. Lo que deje a medias no lo ve hasta que lo entregue. Si una respuesta a un cuestionario indica riesgo, mi terapeuta recibe un aviso con esa respuesta.' },
+    { n: 3, t: 'Mi diario y mis conversaciones con Dafne', p: 'Son privados: ni mi terapeuta ni EJE pueden leerlos. El diario se cifra en mi teléfono con un código de recuperación que solo tengo yo; si lo pierdo, nadie puede recuperarlo. Dafne es una inteligencia artificial: no es mi terapeuta y puede equivocarse. Si dicto en lugar de escribir, el audio se convierte en texto en servidores externos y no se guarda. De este uso, mi terapeuta solo sabe cuántas veces uso la app.\n\nLa app revisa de forma automática, en mi propio teléfono y sin que nadie lo lea, si lo que escribo contiene frases de riesgo. Si encuentra una, me muestra a quién llamar y mi terapeuta recibe un aviso con la hora, sin nada de lo que escribí; solo si yo acepto en ese momento, recibe también un resumen de la conversación. Esa revisión automática puede equivocarse en los dos sentidos.' },
+    { n: 4, t: 'Dónde se guardan mis datos y quién los trata', p: 'Los datos de Dafne se guardan en servidores de Supabase en São Paulo, Brasil. La app se publica desde Netlify y los correos se envían por un servicio externo de correo. Cuando uso funciones de inteligencia artificial, el texto se procesa en servidores de Anthropic en Estados Unidos y EJE no lo guarda; la inteligencia artificial nunca recibe mi nombre. Brasil y Estados Unidos tienen leyes de protección de datos distintas de la ecuatoriana. Autorizo esta transferencia internacional de mis datos para estos fines.' },
+    { n: 5, t: 'Cuánto tiempo se guardan', p: 'Lo que forma parte de mi historia clínica (resúmenes de sesión, GPS, cuestionarios y tareas entregadas) se conserva el tiempo que exige la normativa sobre historias clínicas. Mi diario y lo que guardo en él se conservan hasta que yo lo borre o pida eliminar mi cuenta.' },
+    { n: 6, t: 'Mis derechos sobre mis datos', p: 'El responsable del tratamiento es EJE - Procesos de Cambio Humano. Solo mi terapeuta, y el equipo clínico que yo conozca, accede a lo que comparto con él o ella. Puedo pedir acceso a mis datos, corregirlos, eliminarlos, llevármelos, oponerme a su uso o suspenderlo. Puedo retirar este consentimiento cuando quiera desde "Mi privacidad", sin dar explicaciones; lo hecho antes sigue siendo válido. Contacto: ' + CONTACTO_DATOS + '. Si considero que mis derechos no se respetan, puedo presentar un reclamo ante la Superintendencia de Protección de Datos Personales.' },
+  ],
+  cierre: 'Declaro que he leído esta información y acepto usar Dafne en estas condiciones.',
+};
+
+// Los cuatro módulos de la app (enum modulo_app). El consentimiento de la app
+// es uno solo: se guarda una fila por módulo, todas a la vez.
 export const MODULOS = [
-  {
-    clave: 'evaluaciones',
-    titulo: 'Tu sesión y tus cuestionarios',
-    texto: 'Después de cada sesión recibes un resumen con lo que acordaron, que tu terapeuta revisa y firma. Te preguntaremos cómo te fue (GPS) y a veces te enviaremos cuestionarios como PHQ-9, GAD-7, RUMBO o MAPA. Tus respuestas llegan a tu terapeuta y quedan en tu historia clínica. Si una respuesta indica riesgo, tu terapeuta recibe un aviso con esa respuesta.',
-  },
-  {
-    clave: 'tareas',
-    titulo: 'Tareas entre sesiones',
-    texto: 'Tu terapeuta podrá enviarte hojas de trabajo, lecturas o registros para hacer entre sesiones. Lo que entregues lo ve tu terapeuta y queda en tu historia clínica. Lo que dejes a medias no lo ve hasta que lo entregues.',
-  },
-  {
-    clave: 'diario',
-    titulo: 'Tu diario',
-    texto: 'Un diario que solo lees tú: ni tu terapeuta ni EJE pueden leerlo. Puedes escribir libre o seguir una guía. Puede ayudarte a ponerle nombre a lo que sientes, pero no te dice qué sentir. Si dictas en vez de escribir, el audio se convierte en texto en servidores externos y no se guarda. Si lo que escribes muestra una señal de riesgo, te mostraremos a quién llamar y tu terapeuta recibirá un aviso sin el contenido.',
-  },
-  {
-    clave: 'chat',
-    titulo: 'Conversar con Dafne',
-    texto: 'Dafne es una inteligencia artificial. No es tu terapeuta ni lo reemplaza, y puede equivocarse. Conoce tu plan de tratamiento, tus objetivos, tus valores y el mapa que armaste con tu terapeuta, y te ayuda a tenerlos presentes. Tus conversaciones son privadas: tu terapeuta no las lee. Si detecta una señal de riesgo, te mostrará a quién llamar, tu terapeuta recibirá un aviso sin el contenido y, solo si tú aceptas en ese momento, un resumen de la conversación.',
-  },
+  { clave: 'evaluaciones' }, { clave: 'tareas' }, { clave: 'diario' }, { clave: 'chat' },
 ];
 
-// Todo el consentimiento en un solo texto: lo que el paciente leyó y aceptó.
-export function textoCompleto() {
-  const g = GENERAL.secciones.map((x) => x.t + '\n' + x.p).join('\n\n');
-  const m = MODULOS.map((x) => x.titulo + '\n' + x.texto).join('\n\n');
-  return VERSION + '\n\n' + GENERAL.titulo + '\n\n' + g + '\n\nQué incluye Dafne\n\n' + m;
+// Un documento entero en un solo texto, en su forma genérica (sin los datos de
+// quien firma): lo que entra en la huella que se guarda.
+export function textoDe(doc) {
+  return [doc.version, doc.titulo, doc.subtitulo, doc.declaracion?.(), doc.acepto,
+    ...doc.secciones.map((x) => `${x.n}. ${x.t}. ${x.p}`), doc.cierre].filter(Boolean).join('\n\n');
 }
 
 // ── GPS de la sesión ────────────────────────────────────────────────────────

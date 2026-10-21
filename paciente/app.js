@@ -14,7 +14,7 @@
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
-import { VERSION, GENERAL, MODULOS, CONTACTO_DATOS, GPS, textoCompleto } from './textos.js';
+import { TERAPIA, GRABACION, APP, MODULOS, CONTACTO_DATOS, GPS, textoDe } from './textos.js';
 import { crearDiario } from './diario.js';
 import { crearTareas } from './tareas.js';
 import { icono, aplicarTema } from './ui.js';
@@ -146,7 +146,7 @@ async function arrancar() {
 
   if (!(await cargarPaciente())) return pantallaSinVinculo();
   await cargarConsentimientos();
-  if (!consentimientoVigente()) return pantallaConsentimiento();
+  if (!consentimientoVigente()) return chat.bienvenida({ actualizado: consintioAntes() });
   pantallaInicio();
 }
 
@@ -167,9 +167,16 @@ async function cargarConsentimientos() {
 }
 
 const vigente = (clave) => estado.consentimientos.find((c) => c.modulo === clave && !c.revocado_en);
-// El consentimiento es único (v0.2): se otorgan todos los módulos a la vez y
-// se retiran todos a la vez. Basta con que haya alguno vigente.
-const consentimientoVigente = () => MODULOS.some((m) => vigente(m.clave));
+// Tres consentimientos separados (textos.js). Para usar la app hacen falta el
+// de terapia y el de la app, vigentes y de la versión actual de su texto: si
+// un texto cambió, hay que leerlo y aceptarlo de nuevo. La grabación es
+// voluntaria y no bloquea nada.
+const alDia = (clave, doc) => vigente(clave)?.version_texto === doc.version;
+const terapiaVigente = () => alDia('terapia', TERAPIA);
+const appVigente = () => MODULOS.some((m) => alDia(m.clave, APP));
+const consentimientoVigente = () => terapiaVigente() && appVigente();
+// ¿Había aceptado algo antes (otra versión)? Entonces no es su primera vez.
+const consintioAntes = () => estado.consentimientos.some((c) => !c.revocado_en);
 
 // ── Pantalla: correo ────────────────────────────────────────────────────────
 
@@ -278,74 +285,57 @@ async function salir() {
   pantallaCorreo();
 }
 
-// ── Pantalla: consentimiento ────────────────────────────────────────────────
+// ── Consentimiento ──────────────────────────────────────────────────────────
 
-function bloqueGeneral() {
-  return `
-    <section class="tarjeta legal" aria-labelledby="t-general">
-      <h2 id="t-general">${esc(GENERAL.titulo)}</h2>
-      ${GENERAL.secciones.map((s) => `<h3>${esc(s.t)}</h3><p>${esc(s.p)}</p>`).join('')}
-    </section>`;
+// El consentimiento se da en la conversación con Dafne (chat.js), con el
+// texto completo de textos.js por partes. Aquí se guarda y se arma el texto
+// completo para leerlo (en el chat y en Mi privacidad).
+
+// Quién firma: el paciente (o su representante) y su terapeuta, si ya se sabe.
+const datosFirma = () => ({
+  nombre: estado.paciente.nombre_visible,
+  profesional: estado.partes[0]?.terapeuta || 'que me atiende',
+  representante: estado.paciente.menor_de_15 ? estado.paciente.representante : null,
+});
+
+// Un documento completo, para leerlo (en el chat y en Mi privacidad).
+function documentoHTML(doc) {
+  return `<p class="sub">${esc(doc.titulo)}</p>${doc.subtitulo ? `<p class="suave">${esc(doc.subtitulo)}</p>` : ''}
+    ${doc.declaracion ? `<p>${esc(doc.declaracion(datosFirma()))}</p>` : ''}${doc.acepto ? `<p>${esc(doc.acepto)}</p>` : ''}
+    ${doc.secciones.map((x) => `<h3>${x.n}. ${esc(x.t)}</h3>${parrafos(x.p)}`).join('')}
+    <p>${esc(doc.cierre)}</p>
+    <p class="nota">Versión del texto: ${esc(doc.version)}</p>`;
 }
 
-function pantallaConsentimiento() {
-  const p = estado.paciente;
-  const porRepresentante = p.menor_de_15;
-  const retirado = estado.consentimientos.length > 0;
-  pintar(`
-    ${cabecera()}
-    <main>
-      <h1 tabindex="-1">Antes de empezar</h1>
-      <p class="suave">${retirado
-        ? 'Retiraste tu consentimiento. Para volver a usar Dafne, léelo de nuevo y acéptalo.'
-        : 'Lee con calma. Es lo que Dafne hace con lo que escribes y respondes.'}</p>
-      ${porRepresentante ? `<p class="aviso aviso-info">Como tienes menos de 15 años, este consentimiento lo da tu representante legal, <strong>${esc(p.representante)}</strong> (art. 21 de la Ley de Protección de Datos).</p>` : ''}
-      ${bloqueGeneral()}
-      <section class="tarjeta legal" aria-labelledby="t-incluye">
-        <h2 id="t-incluye">Qué incluye Dafne</h2>
-        ${MODULOS.map((m) => `<h3>${esc(m.titulo)}</h3><p>${esc(m.texto)}</p>`).join('')}
-        <p class="nota">Tu terapeuta decide qué partes de Dafne usas y con qué límites.</p>
-      </section>
-      <form id="f-consent" novalidate>
-        <label class="confirmar">
-          <input type="checkbox" id="leido" required>
-          <span>${porRepresentante
-            ? `Soy ${esc(p.representante)}, representante legal. Leí esta información y doy mi consentimiento.`
-            : 'Leí esta información y doy mi consentimiento.'}</span>
-        </label>
-        <div data-aviso hidden></div>
-        <button class="boton" type="submit">Aceptar y continuar</button>
-        <p class="nota">Versión del texto: ${esc(VERSION)}</p>
-      </form>
-    </main>
-    ${barraCrisis}`);
+// Los módulos de la base en que se guarda cada documento.
+const modulosDe = (doc) => (doc === APP ? MODULOS.map((m) => m.clave) : [doc.clave]);
 
-  document.getElementById('f-consent').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!document.getElementById('leido').checked) return aviso('Confirma que leíste la información para continuar.');
-    const boton = e.submitter; ocupado(boton, true); aviso('');
-    try {
-      await otorgarTodo(porRepresentante);
-      await cargarConsentimientos();
-      pantallaInicio();
-    } catch (err) {
-      ocupado(boton, false);
-      aviso(mensajeDe(err));
+// Guarda la aceptación de un documento: una fila por módulo, con la versión y
+// la huella del texto. Si había una vigente de otra versión, queda cerrada y
+// la nueva la reemplaza (la base no admite dos vigentes por módulo).
+async function otorgar(doc, porRepresentante) {
+  const huella = await sha256(textoDe(doc));
+  for (const modulo of modulosDe(doc)) {
+    if (vigente(modulo) && vigente(modulo).version_texto !== doc.version) {
+      const { error: e } = await sb.rpc('revocar_consentimiento', { p_modulo: modulo });
+      if (e) throw e;
     }
-  });
-}
-
-// Una fila por módulo, todas con la misma versión y la huella del texto
-// completo: así la base conserva el detalle aunque el paciente acepte una vez.
-async function otorgarTodo(porRepresentante) {
-  const huella = await sha256(textoCompleto());
-  for (const m of MODULOS) {
     const { error } = await sb.rpc('otorgar_consentimiento', {
-      p_modulo: m.clave, p_version: VERSION, p_sha256: huella,
+      p_modulo: modulo, p_version: doc.version, p_sha256: huella,
       p_por: porRepresentante ? 'representante' : 'titular',
     });
     if (error) throw error;
   }
+  await cargarConsentimientos();
+}
+
+async function retirar(doc) {
+  for (const modulo of modulosDe(doc)) {
+    if (!vigente(modulo)) continue;
+    const { error } = await sb.rpc('revocar_consentimiento', { p_modulo: modulo });
+    if (error) throw error;
+  }
+  await cargarConsentimientos();
 }
 
 // ── Partes de sesión ────────────────────────────────────────────────────────
@@ -444,6 +434,8 @@ const chat = crearChat({
   pantallaSesiones: () => pantallaSesiones(),
   pantallaPrivacidad: () => pantallaPrivacidad(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+  TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar,
+  falta: { terapia: () => !terapiaVigente(), app: () => !appVigente() },
 });
 
 // ── Pantalla: crisis ────────────────────────────────────────────────────────
@@ -553,42 +545,69 @@ function pantallaSesiones() {
 
 // ── Pantalla: mi privacidad ─────────────────────────────────────────────────
 
+// Los tres consentimientos, cada uno con su fecha, su texto y lo que se puede
+// hacer con él. El de terapia no se retira desde aquí: dejar la terapia se
+// conversa con el terapeuta, y la historia clínica se conserva por ley.
 function pantallaPrivacidad() {
-  const c = MODULOS.map((m) => vigente(m.clave)).find(Boolean);
+  const fecha = (c) => new Date(c.otorgado_en).toLocaleDateString('es-EC');
+  const quien = (c) => (c.otorgado_por === 'representante' ? ', por medio de tu representante' : '');
+  const ter = vigente('terapia');
+  const app = MODULOS.map((m) => vigente(m.clave)).find(Boolean);
+  const grab = vigente('grabacion');
   pintar(`
     ${cabecera('<button class="enlace" id="volver" type="button">Volver</button>')}
     <main>
       <h1 tabindex="-1">Mi privacidad</h1>
-      <p class="suave">Diste tu consentimiento el ${esc(new Date(c.otorgado_en).toLocaleDateString('es-EC'))}${c.otorgado_por === 'representante' ? ', por medio de tu representante' : ''}. Versión ${esc(c.version_texto)}.</p>
       <div data-aviso hidden></div>
-      <details class="tarjeta legal"><summary>${esc(GENERAL.titulo)}</summary>
-        ${GENERAL.secciones.map((x) => `<h3>${esc(x.t)}</h3><p>${esc(x.p)}</p>`).join('')}
-      </details>
-      <details class="tarjeta legal"><summary>Qué incluye Dafne</summary>
-        ${MODULOS.map((m) => `<h3>${esc(m.titulo)}</h3><p>${esc(m.texto)}</p>`).join('')}
-      </details>
+
+      <section class="tarjeta" aria-labelledby="p-ter">
+        <h2 id="p-ter">Tu terapia</h2>
+        <p class="suave">${ter ? `Aceptado el ${esc(fecha(ter))}${quien(ter)}. Versión ${esc(ter.version_texto)}.` : 'Sin aceptar.'}</p>
+        <details class="legal"><summary>Leer el consentimiento para la psicoterapia</summary>${documentoHTML(TERAPIA)}</details>
+        <p class="nota">Para revocarlo o dejar la terapia, conversa con tu terapeuta o escribe a ${esc(CONTACTO_DATOS)}. Tu historia clínica se conserva por ley.</p>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="p-grab">
+        <h2 id="p-grab">Grabación de tus sesiones</h2>
+        <p class="suave">${grab ? `Autorizada el ${esc(fecha(grab))}${quien(grab)}.` : 'No autorizada: tus sesiones no se graban.'}</p>
+        <details class="legal"><summary>Leer la autorización</summary>${documentoHTML(GRABACION)}</details>
+        <button class="boton secundario ${grab ? 'peligro' : ''}" id="grabacion" type="button">${grab ? 'Retirar la autorización' : 'Autorizar la grabación'}</button>
+      </section>
+
+      <section class="tarjeta" aria-labelledby="p-app">
+        <h2 id="p-app">La app Dafne</h2>
+        <p class="suave">${app ? `Aceptado el ${esc(fecha(app))}${quien(app)}. Versión ${esc(app.version_texto)}.` : 'Sin aceptar.'}</p>
+        <details class="legal"><summary>Leer el consentimiento de la app</summary>${documentoHTML(APP)}</details>
+        <button class="boton secundario peligro" id="retirar" type="button">Retirar mi consentimiento para usar Dafne</button>
+        <p class="nota">Si lo retiras, dejas de usar Dafne hasta que lo vuelvas a dar. Lo que ya compartiste con tu terapeuta queda en tu historia clínica.</p>
+      </section>
+
       <div class="acciones">
         <button class="boton secundario" id="descargar" type="button">Descargar mis datos</button>
         <button class="boton secundario" id="salir" type="button">Cerrar sesión</button>
-        <button class="boton secundario peligro" id="retirar" type="button">Retirar mi consentimiento</button>
       </div>
-      <p class="nota">Si lo retiras, dejas de usar Dafne hasta que lo vuelvas a dar. Lo que ya compartiste con tu terapeuta queda en tu historia clínica. Para corregir o eliminar tus datos escribe a ${esc(CONTACTO_DATOS)}.</p>
+      <p class="nota">Para corregir o eliminar tus datos escribe a ${esc(CONTACTO_DATOS)}.</p>
     </main>
     ${barraCrisis}`);
 
   document.getElementById('volver').addEventListener('click', pantallaInicio);
   document.getElementById('salir').addEventListener('click', salir);
   document.getElementById('descargar').addEventListener('click', descargarMisDatos);
-  document.getElementById('retirar').addEventListener('click', async (e) => {
-    if (!confirm('¿Retirar tu consentimiento? Dejarás de usar Dafne hasta que lo vuelvas a dar. No tienes que explicar por qué.')) return;
+  document.getElementById('grabacion').addEventListener('click', async (e) => {
+    const pregunta = grab
+      ? '¿Retirar la autorización? Tus próximas sesiones no se grabarán. Tu terapia sigue igual.'
+      : '¿Autorizas que tus sesiones se graben y se transcriban en las condiciones de la autorización?';
+    if (!confirm(pregunta)) return;
     ocupado(e.currentTarget, true);
-    for (const m of MODULOS) {
-      if (!vigente(m.clave)) continue;
-      const { error } = await sb.rpc('revocar_consentimiento', { p_modulo: m.clave });
-      if (error) { ocupado(e.currentTarget, false); return aviso(mensajeDe(error)); }
-    }
-    await cargarConsentimientos();
-    pantallaConsentimiento();
+    try { await (grab ? retirar(GRABACION) : otorgar(GRABACION, estado.paciente.menor_de_15)); }
+    catch (err) { ocupado(e.currentTarget, false); return aviso(mensajeDe(err)); }
+    pantallaPrivacidad();
+  });
+  document.getElementById('retirar').addEventListener('click', async (e) => {
+    if (!confirm('¿Retirar tu consentimiento para usar Dafne? Dejarás de usarla hasta que lo vuelvas a dar. No tienes que explicar por qué.')) return;
+    ocupado(e.currentTarget, true);
+    try { await retirar(APP); } catch (err) { ocupado(e.currentTarget, false); return aviso(mensajeDe(err)); }
+    chat.bienvenida({ retirado: true });
   });
 }
 
