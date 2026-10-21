@@ -700,7 +700,7 @@
               'invitaciones(id,creada_en,expira_en,usada_en),alertas(id,estado),consentimientos(modulo,revocado_en)')
       .eq('activo', true).order('nombre_visible', { ascending: true });
     if (r.error) throw r.error;
-    // Última vez que el paciente usó la app. Es solo un dato de contexto: si falla, no se pierde la lista.
+    // Último día con actividad en el diario (la app solo cuenta uso del diario, no del resto). Es contexto: si falla, no se pierde la lista.
     var ultimo = {};
     try {
       var u = await cliente().from('uso_diario').select('paciente_id,fecha').order('fecha', { ascending: false }).limit(2000);
@@ -759,7 +759,7 @@
                : '<span class="nube-etiqueta">sin invitar</span>') +
         (x.alertasNuevas ? '<span class="nube-etiqueta rojo">⚠ ' + x.alertasNuevas + (x.alertasNuevas === 1 ? ' alerta nueva' : ' alertas nuevas') + '</span>' : '');
       var meta = esc(x.seudonimo || '') + (x.caso ? ' · caso actualizado ' + esc(fechaCorta(x.caso.actualizado_en || x.caso.creado_en)) : ' · sin caso todavía') +
-        (x.ultimoUso ? ' · usó la app el ' + esc(fechaDia(x.ultimoUso)) : '');
+        (x.ultimoUso ? ' · último registro en su diario: ' + esc(fechaDia(x.ultimoUso)) : '');
       return '<div class="nube-fila' + (activo ? ' activa' : '') + '"><div class="nube-fila-txt">' +
         '<div class="nube-nombre">' + esc(x.nombre) + '</div><div class="nube-etiquetas">' + etiquetas + '</div>' +
         '<div class="nube-meta">' + meta + '</div></div><div class="nube-acciones">' +
