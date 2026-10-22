@@ -176,6 +176,19 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   configurar *Authentication → SMTP* en Supabase (remitente, plantillas con
   código). Hoy sale por el servicio gratuito, que solo llega a miembros de la
   organización. Bloquea pasar a producción.
+- **Mapa compartido y cuestionarios, lado del terapeuta (22 oct)**: en *Enviar al
+  paciente* hay una sección **Mi mapa**: se arma desde el ARF (ciclo principal en
+  orden, protectores, valores y objetivos), se pasa a palabras sencillas del
+  paciente (con IA si se quiere, con los nombres ocultos), se ve una vista previa
+  y se comparte como foto fija (`mapas_compartidos`, db/25). Al compartir, el
+  paciente recibe el aviso por correo (`db/27_aviso_mapa.sql`). Se puede retirar.
+  Prueba: `db/28_prueba_aviso_mapa.sql` (6/6). Además, los **cuestionarios PHQ-9
+  y GAD-7** (db/23) se asignan desde el catálogo y al leerlos se ve el puntaje, su
+  severidad, cada respuesta, el ítem de riesgo y la evolución; y la etiqueta
+  "usa la app" cuenta solo los cuatro módulos de la app (no terapia ni
+  grabación), con una marca de si autoriza grabar y transcribir. **Pendiente:**
+  guardar el nombre en palabras del paciente por nodo (`nodos.nombre_paciente`)
+  para no escribirlo cada vez; hoy se escribe al compartir.
 - **Falta**: aplicar `aal2` en la base (coordinar con la sesión del paciente y con
   las pruebas que usan claims sin `aal`), pantalla de invitaciones y alertas
   sección *Tareas* (etapa 6), pantalla del parte de sesión, proxy con

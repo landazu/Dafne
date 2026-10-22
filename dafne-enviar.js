@@ -28,7 +28,7 @@
     pendiente: ['Pendiente', 'aviso'], entregada: ['Entregada · por leer', 'rojo'],
     revisada: ['Revisada', 'ok'], omitida: ['Retirada', ''],
   };
-  var TIPOS = { hoja: 'Hoja de trabajo', lectura: 'Lectura', registro: 'Registro' };
+  var TIPOS = { hoja: 'Hoja de trabajo', lectura: 'Lectura', registro: 'Registro', cuestionario: 'Cuestionario' };
 
   var cache = { materiales: null };
 
@@ -62,7 +62,7 @@
   async function cargarTareas(pid) {
     var r = await A.cliente().from('tareas')
       .select('id,estado,vence,instrucciones,asignada_en,entregada_en,revisada_en,nodo_id,' +
-              'material:materiales(id,titulo,tipo,campos),respuesta:tarea_respuestas(respuestas,entregada_en)')
+              'material:materiales(id,clave,titulo,tipo,campos),respuesta:tarea_respuestas(respuestas,entregada_en,puntaje)')
       .eq('paciente_id', pid).order('asignada_en', { ascending: false });
     if (r.error) throw r.error;
     return (r.data || []).map(function (t) {
@@ -73,7 +73,8 @@
 
   function estadoApp(p) {
     if (p.app) return '<span class="nube-etiqueta ok">app activada</span>' +
-      (p.consiente ? '' : '<span class="nube-etiqueta aviso">sin consentimiento vigente: no podrá guardar tareas</span>');
+      (p.consiente ? '' : '<span class="nube-etiqueta aviso">sin consentimiento vigente: no podrá guardar tareas</span>') +
+      (p.graba ? '<span class="nube-etiqueta ok">autoriza grabar y transcribir</span>' : '<span class="nube-etiqueta aviso">sin autorización para grabar</span>');
     if (p.invitacion === 'pendiente') return '<span class="nube-etiqueta aviso">invitación pendiente: aún no entra a la app</span>';
     if (p.invitacion === 'vencida') return '<span class="nube-etiqueta aviso">invitación vencida</span>';
     return '<span class="nube-etiqueta aviso">todavía no tiene la app</span>';
@@ -82,7 +83,7 @@
   function filaTarea(t) {
     var est = ESTADOS[t.estado] || [t.estado, ''];
     var m = t.material || {};
-    var meta = (TIPOS[m.tipo] || '') + (t.vence ? ' · para el ' + A.fechaDia(t.vence) : '') +
+    var meta = (TIPOS[m.tipo] || '') + (t.respuesta && t.respuesta.puntaje != null ? ' · puntaje ' + t.respuesta.puntaje : '') + (t.vence ? ' · para el ' + A.fechaDia(t.vence) : '') +
       ' · asignada el ' + A.fechaDia(t.asignada_en) + (t.entregada_en ? ' · entregada el ' + A.fechaDia(t.entregada_en) : '');
     var acc = '';
     if (t.estado === 'entregada' || t.estado === 'revisada') acc += '<button class="nube-btn mini" data-leer="' + esc(t.id) + '">Leer lo entregado</button>';
@@ -113,13 +114,20 @@
 
       htmlResumen() +
 
+      '<section class="enviar-seccion" id="enviar-mapa"><div class="enviar-cab"><h3>Mi mapa (ARF para el paciente)</h3>' +
+      '<button class="nube-btn mini" id="enviar-mapa-nuevo">＋ Compartir un mapa</button></div>' +
+      '<p class="enviar-sub">No se envía la red completa: se arma una versión para el paciente con su ciclo, lo que lo ayuda y hacia dónde va, en palabras sencillas. Cada mapa es una foto fija; si cambia, compartes uno nuevo y el paciente ve qué cambió.</p>' +
+      '<div id="enviar-mapas"><p class="enviar-sub">Cargando…</p></div></section>' +
+
       '<section class="enviar-seccion"><h3>Evaluaciones</h3>' +
-      '<p class="enviar-sub">Próximo paso: elegir un instrumento (RUMBO, MAPA, PHQ-9, GAD-7…), enviarlo y ver el resultado graficado en Progreso → Evaluaciones. Hoy el paciente solo responde el GPS, después de recibir su resumen.</p></section>';
+      '<p class="enviar-sub"><strong>PHQ-9 y GAD-7</strong> ya se envían: asígnalos como una tarea desde <em>Asignar tarea → Catálogo EJE</em>. El paciente los responde en el chat y aquí ves el puntaje, su severidad, las respuestas y la evolución; si marca el ítem de riesgo del PHQ-9, llega una alerta. ' +
+      'Próximo paso: RUMBO y MAPA (los propios) en la app del paciente, con sus resultados graficados en Progreso → Evaluaciones.</p></section>';
 
     enlazarResumen(pac);
+    enlazarMapa(pac);
     if ($('enviar-invitar')) $('enviar-invitar').onclick = function () { A.invitar(pac); };
     $('enviar-asignar').onclick = function () { asignar(pac); };
-    cont.querySelectorAll('[data-leer]').forEach(function (b) { b.onclick = function () { leer(tareas.filter(function (t) { return t.id === b.dataset.leer; })[0]); }; });
+    cont.querySelectorAll('[data-leer]').forEach(function (b) { b.onclick = function () { leer(tareas.filter(function (t) { return t.id === b.dataset.leer; })[0], tareas); }; });
     cont.querySelectorAll('[data-retirar]').forEach(function (b) { b.onclick = function () { cambiarEstado(b.dataset.retirar, 'omitida'); }; });
     cont.querySelectorAll('[data-reactivar]').forEach(function (b) { b.onclick = function () { cambiarEstado(b.dataset.reactivar, 'pendiente'); }; });
     cont.querySelectorAll('[data-borrar]').forEach(function (b) {
@@ -159,11 +167,47 @@
     }
   }
 
-  function leer(t) {
+  // Cortes de los instrumentos (sumas de ítems 0-3). Fuente: validación original de cada escala.
+  var CORTES = {
+    phq9: [[0, 'mínima'], [5, 'leve'], [10, 'moderada'], [15, 'moderadamente grave'], [20, 'grave']],
+    gad7: [[0, 'mínima'], [5, 'leve'], [10, 'moderada'], [15, 'grave']],
+  };
+  function banda(clave, puntaje) {
+    var c = CORTES[clave]; if (!c || puntaje == null) return '';
+    var e = ''; c.forEach(function (x) { if (puntaje >= x[0]) e = x[1]; });
+    return e;
+  }
+
+  // Lo entregado de un cuestionario: puntaje, banda, cada respuesta y las anteriores.
+  function cuerpoCuestionario(t, todas) {
+    var def = (t.material.campos || [])[0] || {};
+    var r = (t.respuesta && t.respuesta.respuestas) || {};
+    var puntaje = t.respuesta ? t.respuesta.puntaje : null;
+    var opc = {}; (def.opciones || []).forEach(function (o) { opc[o.v] = o.t; });
+    var anteriores = todas.filter(function (x) {
+      return x.id !== t.id && x.material && x.material.clave === t.material.clave && x.respuesta && x.respuesta.puntaje != null && x.respuesta.entregada_en &&
+             x.respuesta.entregada_en < (t.respuesta.entregada_en || '9999');
+    }).sort(function (a, b) { return a.respuesta.entregada_en.localeCompare(b.respuesta.entregada_en); });
+    var riesgoItem = def.riesgo && def.riesgo.item;
+    var filas = (def.items || []).map(function (it) {
+      var v = r[it.clave], marcado = it.clave === riesgoItem && Number(v) >= 1;
+      return '<div class="enviar-resp' + (marcado ? ' enviar-riesgo' : '') + '"><div class="enviar-preg">' + esc(it.texto) + '</div>' +
+        '<div class="enviar-txt">' + (v != null ? esc(opc[v] != null ? opc[v] + ' (' + v + ')' : v) : '<em>sin responder</em>') + (marcado ? ' · ⚠ ítem de riesgo' : '') + '</div></div>';
+    }).join('');
+    var dif = def.dificultad && r[def.dificultad.clave];
+    var b = banda(t.material.clave, puntaje);
+    return '<div class="enviar-puntaje"><strong>' + (puntaje != null ? puntaje : '—') + '</strong><span>' + (b ? 'severidad ' + esc(b) : 'puntaje') + '</span></div>' +
+      (anteriores.length ? '<p class="enviar-sub">Anteriores: ' + anteriores.map(function (x) { return x.respuesta.puntaje; }).join(' → ') + ' → <strong>' + puntaje + '</strong></p>' : '') +
+      '<p class="enviar-sub">El puntaje es una orientación, no un diagnóstico. Las alertas por el ítem de riesgo llegan por separado (botón ⚠ del encabezado).</p>' +
+      filas + (dif ? '<div class="enviar-resp"><div class="enviar-preg">' + esc(def.dificultad.texto) + '</div><div class="enviar-txt">' + esc(dif) + '</div></div>' : '');
+  }
+
+  function leer(t, todas) {
     var p = A.panel();
     var campos = (t.material && t.material.campos) || [];
     var r = (t.respuesta && t.respuesta.respuestas) || {};
-    var cuerpo = campos.filter(function (c) { return c.tipo !== 'pausa'; }).map(function (c) {
+    var esCuestionario = t.material && t.material.tipo === 'cuestionario';
+    var cuerpo = esCuestionario ? cuerpoCuestionario(t, todas || []) : campos.filter(function (c) { return c.tipo !== 'pausa'; }).map(function (c) {
       var txt = legible(c, r[c.clave]);
       return '<div class="enviar-resp"><div class="enviar-preg">' + esc(c.pregunta) + '</div>' +
         '<div class="enviar-txt">' + (txt ? esc(txt).replace(/\n/g, '<br>') : '<em>sin responder</em>') + '</div></div>';
@@ -578,6 +622,245 @@
     if (!sel) return;
     sel.onchange = cargarParte;
     cargarParte();
+  }
+
+
+  // ── Compartir el mapa (ARF) con el paciente ───────────────────────────────
+  // db/25_mapa_compartido.sql: el terapeuta arma una versión para el paciente (el
+  // ciclo principal, lo que lo protege y hacia dónde va) y la COMPARTE. Es una
+  // foto fija: no se edita; si cambia, se comparte otra, y el paciente ve qué
+  // cambió. Lo que no se comparte (hipótesis, la red completa) nunca sale.
+
+  var SISTEMA_MAPA = [
+    'Eres un asistente de un psicoterapeuta de EJE — Procesos de Cambio Humano.',
+    'Conviertes partes del mapa clínico de un paciente (su red funcional) en la versión que él o ella leerá en su app, con palabras sencillas y suyas.',
+    'Recibes tres listas: "ciclo" (lo que pasa paso a paso y se repite), "protege" (lo que lo ayuda) y "rumbo" (hacia dónde va). Cada elemento trae una etiqueta clínica, una descripción y su función.',
+    'Para cada elemento devuelve:',
+    '- "nombre": una frase corta (hasta 8 palabras) en primera persona, como la diría la persona ("Pienso que me van a dejar", "Me enojo y reclamo"). Si recibes frases suyas de la sesión, úsalas.',
+    '- "descripcion": 1 o 2 frases en segunda persona ("tú"), cálidas y sin juicio, que expliquen qué pasa y por qué tiene sentido, sin jerga clínica, sin diagnosticar y sin culpar.',
+    'Mantén el mismo orden y la misma cantidad de elementos en cada lista. Deja códigos como [PERSONA_1] exactamente como aparecen.',
+    'Devuelve únicamente un JSON válido, sin texto antes ni después: {"ciclo":[{"nombre":"...","descripcion":"..."}],"protege":[...],"rumbo":[...]}',
+  ].join('\n');
+
+  var M = { ciclo: [], protege: [], rumbo: [], nota: '' };
+
+  function limpiarEtiqueta(n) { return String(n.label || '').replace(/\n/g, ' ').trim(); }
+
+  // Punto de partida a partir del ARF: ciclo principal en orden, protectores y
+  // objetivos/valores. Los nombres son los clínicos: el terapeuta (o la IA) los
+  // pasa a las palabras del paciente.
+  function mapaDesdeArf() {
+    var nodes = (typeof state !== 'undefined' && state.nodes) || [];
+    var ciclo = ((typeof state !== 'undefined' && state.mainCycle) || []);
+    var enCiclo = {}; ciclo.forEach(function (id) { enCiclo[id] = true; });
+    var item = function (n) {
+      return { nodoLocal: n.id, nombre: limpiarEtiqueta(n), descripcion: '', ficha: { etiqueta: limpiarEtiqueta(n), descripcion: n.desc || '', funcion: n.fn || '' } };
+    };
+    var m = { ciclo: [], protege: [], rumbo: [], nota: '' };
+    ciclo.forEach(function (id) { var n = nodes.filter(function (x) { return x.id === id; })[0]; if (n) m.ciclo.push(item(n)); });
+    // Valores y objetivos van a "hacia dónde vas"; el resto de los protectores, a "lo que te ayuda".
+    var usados = {};
+    nodes.forEach(function (n) {
+      if (enCiclo[n.id]) return;
+      if (n.type === 'valor' || n.role === 'objetivo') { m.rumbo.push(item(n)); usados[n.id] = true; }
+    });
+    nodes.forEach(function (n) {
+      if (enCiclo[n.id] || usados[n.id]) return;
+      if (n.role === 'protector' || n.type === 'fortaleza') { m.protege.push(item(n)); usados[n.id] = true; }
+    });
+    (((state.formulation || {}).objectives) || []).forEach(function (o) {
+      if (!String(o.text || '').trim()) return;
+      m.rumbo.push({ nodoLocal: o.nodeId && nodes.some(function (x) { return x.id === o.nodeId; }) ? o.nodeId : null, nombre: String(o.text).trim().slice(0, 120),
+        descripcion: o.indicator ? 'Lo notarás en: ' + o.indicator : '', ficha: { etiqueta: String(o.text).trim(), descripcion: o.indicator || '', funcion: 'objetivo' } });
+    });
+    ['ciclo', 'protege', 'rumbo'].forEach(function (k) { m[k] = m[k].slice(0, 8); });
+    return m;
+  }
+
+  var GRUPOS = [
+    ['ciclo', 'Tu ciclo', 'Lo que pasa, paso a paso, y cómo vuelve a empezar. En orden. Conviene entre 3 y 6 pasos.'],
+    ['protege', 'Lo que te ayuda', 'Recursos y fortalezas que ya tiene.'],
+    ['rumbo', 'Hacia dónde vas', 'Objetivos y valores, con sus palabras.'],
+  ];
+
+  async function cargarMapas(pac) {
+    var cont = $('enviar-mapas'); if (!cont) return;
+    var r = await A.cliente().from('mapas_compartidos').select('id,compartido_en,visto_en,nota,contenido').eq('paciente_id', pac.id).order('compartido_en', { ascending: false });
+    if (r.error) { cont.innerHTML = '<div class="nube-msg error" style="display:block">' + esc(A.traducirError(r.error)) + '</div>'; return; }
+    var lista = r.data || [];
+    cont.innerHTML = lista.length ? lista.map(function (m) {
+      var c = m.contenido || {};
+      return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">Mapa del ' + esc(A.fechaCorta(m.compartido_en)) + '</div>' +
+        '<div class="nube-etiquetas">' + (m.visto_en ? '<span class="nube-etiqueta ok">lo abrió el ' + esc(A.fechaDia(m.visto_en)) + '</span>' : '<span class="nube-etiqueta aviso">aún no lo abre</span>') + '</div>' +
+        '<div class="nube-meta">' + esc((c.ciclo || []).map(function (x) { return x.nombre; }).join(' → ')) + '</div></div>' +
+        '<div class="nube-acciones"><button class="nube-btn mini sec" data-mapa-retirar="' + esc(m.id) + '">Retirar</button></div></div>';
+    }).join('') : '<p class="enviar-sub">Aún no has compartido ningún mapa.</p>';
+    cont.querySelectorAll('[data-mapa-retirar]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('¿Retirar este mapa? El paciente deja de verlo en su app. Los mapas siguientes no cambian.')) return;
+        var d = await A.cliente().from('mapas_compartidos').delete().eq('id', b.dataset.mapaRetirar);
+        if (d.error) return alert('No se pudo retirar: ' + A.traducirError(d.error));
+        cargarMapas(pac);
+      };
+    });
+  }
+
+  function enlazarMapa(pac) {
+    var b = $('enviar-mapa-nuevo'); if (!b) return;
+    b.onclick = function () { abrirMapa(pac); };
+    cargarMapas(pac);
+  }
+
+  // Lee de la pantalla lo que el terapeuta escribió (antes de volver a pintar).
+  function leerMapaDom() {
+    GRUPOS.forEach(function (g) {
+      M[g[0]].forEach(function (x, i) {
+        var n = $('mp-' + g[0] + '-n-' + i), d = $('mp-' + g[0] + '-d-' + i);
+        if (n) x.nombre = n.value; if (d) x.descripcion = d.value;
+      });
+    });
+    var nota = $('mp-nota'); if (nota) M.nota = nota.value;
+  }
+
+  function pintarMapa(pac) {
+    var p = A.panel();
+    var grupo = function (g) {
+      var k = g[0], items = M[k];
+      return '<div class="mp-grupo"><h4>' + esc(g[1]) + '</h4><p class="nube-sub">' + esc(g[2]) + '</p>' +
+        (items.length ? items.map(function (x, i) {
+          return '<div class="mp-item"><div class="mp-cab">' +
+            '<input type="text" id="mp-' + k + '-n-' + i + '" maxlength="120" placeholder="Nombre, en sus palabras" value="' + esc(x.nombre) + '">' +
+            '<button type="button" class="nube-btn mini sec" data-mp="sube" data-k="' + k + '" data-i="' + i + '" title="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button type="button" class="nube-btn mini sec" data-mp="baja" data-k="' + k + '" data-i="' + i + '" title="Bajar"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button>' +
+            '<button type="button" class="nube-btn mini sec" data-mp="quita" data-k="' + k + '" data-i="' + i + '" title="Quitar">✕</button></div>' +
+            '<textarea id="mp-' + k + '-d-' + i + '" rows="2" maxlength="1000" placeholder="Descripción corta, en segunda persona">' + esc(x.descripcion) + '</textarea></div>';
+        }).join('') : '<p class="nube-sub"><em>Vacío</em></p>') +
+        (items.length < 8 ? '<button type="button" class="nube-btn mini sec" data-mp="agrega" data-k="' + k + '">＋ Agregar</button>' : '') + '</div>';
+    };
+    p.innerHTML = '<div class="nube-panel-card"><h3>Compartir un mapa con ' + esc(pac.nombre) + '</h3>' +
+      '<p class="nube-sub">Partimos de tu ARF. Pasa cada elemento a las palabras del paciente: lo que se comparte es <strong>solo esto</strong>, no la red ni tus hipótesis.</p>' +
+      '<div class="nube-barra" style="justify-content:flex-start"><button type="button" class="nube-btn mini" id="mp-ia">✨ Redactar con palabras sencillas</button>' +
+      '<button type="button" class="nube-btn mini sec" id="mp-prev">Vista previa</button></div>' +
+      '<details class="enviar-priv"><summary>Opciones de la IA y privacidad</summary>' +
+      '<p class="nube-sub">A la IA viaja la etiqueta, la descripción y la función de cada nodo, con el nombre del paciente cambiado por su código. Agrega abajo otros nombres que aparezcan.</p>' +
+      '<label for="mp-ocultar">Otros nombres a ocultar (coma)</label><input type="text" id="mp-ocultar" placeholder="Ej.: Teresa, Lucho">' +
+      '<label class="nube-chk"><input type="checkbox" id="mp-frases"> Usar frases de la última sesión para sus palabras (más lento)</label></details>' +
+      GRUPOS.map(grupo).join('') +
+      '<label for="mp-nota">Unas palabras tuyas para el paciente (opcional)</label>' +
+      '<textarea id="mp-nota" rows="2" maxlength="1000" placeholder="Ej.: Lo armamos juntos hoy. Mira cómo se te ve el ciclo y qué te ayuda."></textarea>' +
+      '<div id="mp-vista" style="display:none"></div>' +
+      '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" id="mp-compartir">Compartir con el paciente</button><button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
+    A.mostrarPanel(false);
+    $('mp-nota').value = M.nota || '';
+    $('nube-x').onclick = function () { A.ocultarPanel(); };
+    p.querySelectorAll('[data-mp]').forEach(function (b) {
+      b.onclick = function () {
+        leerMapaDom();
+        var k = b.dataset.k, i = Number(b.dataset.i), l = M[k], a = b.dataset.mp;
+        if (a === 'agrega') l.push({ nodoLocal: null, nombre: '', descripcion: '', ficha: null });
+        else if (a === 'quita') l.splice(i, 1);
+        else if (a === 'sube' && i > 0) { var t = l[i - 1]; l[i - 1] = l[i]; l[i] = t; }
+        else if (a === 'baja' && i < l.length - 1) { var u = l[i + 1]; l[i + 1] = l[i]; l[i] = u; }
+        var ocultar = $('mp-ocultar').value, fr = $('mp-frases').checked;
+        pintarMapa(pac); $('mp-ocultar').value = ocultar; $('mp-frases').checked = fr;
+      };
+    });
+    $('mp-prev').onclick = function () { leerMapaDom(); vistaMapa(); };
+    $('mp-ia').onclick = function () { redactarMapa(pac, this); };
+    $('mp-compartir').onclick = function () { compartirMapa(pac, this); };
+  }
+
+  function vistaMapa() {
+    var v = $('mp-vista'); v.style.display = '';
+    var lista = function (k, titulo, ordenada) {
+      var it = M[k].filter(function (x) { return (x.nombre || '').trim(); });
+      if (!it.length) return '';
+      return '<h4>' + esc(titulo) + '</h4><' + (ordenada ? 'ol' : 'ul') + '>' + it.map(function (x) {
+        return '<li><strong>' + esc(x.nombre) + '</strong>' + (x.descripcion ? '<br><span class="nube-meta">' + esc(x.descripcion) + '</span>' : '') + '</li>';
+      }).join('') + '</' + (ordenada ? 'ol' : 'ul') + '>' + (ordenada ? '<p class="nube-meta">↺ y vuelve a empezar</p>' : '');
+    };
+    v.innerHTML = '<div class="enviar-firmado"><p class="enviar-preg">Así lo verá el paciente</p>' + (M.nota ? '<p><em>' + esc(M.nota) + '</em></p>' : '') +
+      lista('ciclo', 'Tu ciclo', true) + lista('protege', 'Lo que te ayuda', false) + lista('rumbo', 'Hacia dónde vas', false) + '</div>';
+  }
+
+  function mapaAbrirNuevo(pac) { M = mapaDesdeArf(); pintarMapa(pac); }
+
+  async function abrirMapa(pac) {
+    var tieneArf = typeof state !== 'undefined' && (state.nodes || []).length;
+    if (!tieneArf) return alert('Este caso todavía no tiene red (ARF). Arma la red antes de compartir un mapa.');
+    mapaAbrirNuevo(pac);
+  }
+
+  function parsearMapa(t) {
+    var limpio = String(t || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var ini = limpio.indexOf('{'), fin = limpio.lastIndexOf('}');
+    return JSON.parse(ini >= 0 && fin > ini ? limpio.slice(ini, fin + 1) : limpio);
+  }
+
+  async function redactarMapa(pac, btn) {
+    leerMapaDom(); A.mensaje('', '');
+    if (typeof callClaudeAPI !== 'function') return A.mensaje('error', 'La IA no está disponible en esta pantalla.');
+    var carga = {};
+    GRUPOS.forEach(function (g) {
+      carga[g[0]] = M[g[0]].map(function (x) { return x.ficha ? { etiqueta: x.ficha.etiqueta, descripcion: x.ficha.descripcion, funcion: x.ficha.funcion } : { etiqueta: x.nombre, descripcion: x.descripcion }; });
+    });
+    var contenido = JSON.stringify(carga, null, 1);
+    if ($('mp-frases').checked) {
+      var ss = state.sessions || [], conNotas = ss.filter(function (x) { return (x.notes || '').trim(); });
+      var u = conNotas[conNotas.length - 1];
+      if (u) contenido += '\n\nFrases de la persona en su última sesión (para usar sus palabras):\n' + String(u.notes).trim().slice(-10000);
+    }
+    A.ocupado(btn, true, 'Redactando…');
+    try {
+      var extras = ($('mp-ocultar').value || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      var txt = await callClaudeAPI({ system: SISTEMA_MAPA, max_tokens: 3000, model: 'claude-haiku-4-5', mascara: crearMascara(extras), messages: [{ role: 'user', content: contenido }] });
+      var j = parsearMapa(txt);
+      GRUPOS.forEach(function (g) {
+        var k = g[0], nuevos = Array.isArray(j[k]) ? j[k] : [];
+        M[k].forEach(function (x, i) {
+          if (nuevos[i] && String(nuevos[i].nombre || '').trim()) { x.nombre = String(nuevos[i].nombre).trim().slice(0, 120); x.descripcion = String(nuevos[i].descripcion || '').trim().slice(0, 1000); }
+        });
+      });
+      var ocultar = $('mp-ocultar').value, fr = $('mp-frases').checked;
+      pintarMapa(pac); $('mp-ocultar').value = ocultar; $('mp-frases').checked = fr;
+      A.mensaje('info', 'Redactado por IA. Léelo con calma y ajusta cada frase: es lo que verá el paciente.');
+    } catch (e) { A.ocupado(btn, false); A.mensaje('error', (e && e.message) || A.traducirError(e)); }
+  }
+
+  async function compartirMapa(pac, btn) {
+    leerMapaDom(); A.mensaje('', '');
+    var cont = {}, aviso = '';
+    for (var g = 0; g < GRUPOS.length; g++) {
+      var k = GRUPOS[g][0];
+      cont[k] = M[k].filter(function (x) { return (x.nombre || '').trim(); });
+    }
+    if (!cont.ciclo.length) return A.mensaje('error', 'El ciclo necesita al menos un paso con nombre.');
+    if (cont.ciclo.length > 6) aviso = '\n\nOjo: un ciclo de más de 6 pasos puede ser difícil de leer.';
+    if (!confirm('Vas a compartir este mapa con ' + pac.nombre + '.\n\nSe verá como una foto fija en su app: no se puede editar (si cambia, compartes uno nuevo) y le llegará un aviso por correo. Podrás retirarlo después.' + aviso + '\n\n¿Compartir?')) return;
+    A.ocupado(btn, true, 'Compartiendo…');
+    try {
+      var S = A.S, cli = A.cliente(), locales = [];
+      GRUPOS.forEach(function (g) { cont[g[0]].forEach(function (x) { if (x.nodoLocal != null && locales.indexOf(x.nodoLocal) < 0) locales.push(x.nodoLocal); }); });
+      var ids = {};
+      if (locales.length) {
+        if (state.dirty && !(await A.guardar({ manual: true }))) throw new Error('No pude guardar el caso antes de ligar los nodos. Espera el ✓ Guardado e inténtalo de nuevo.');
+        var nd = await cli.from('nodos').select('id,id_local').eq('caso_id', S.caso.id).in('id_local', locales);
+        if (nd.error) throw nd.error;
+        (nd.data || []).forEach(function (n) { ids[n.id_local] = n.id; });
+      }
+      var contenido = {};
+      GRUPOS.forEach(function (g) {
+        contenido[g[0]] = cont[g[0]].map(function (x) {
+          var o = { nombre: x.nombre.trim().slice(0, 120), descripcion: (x.descripcion || '').trim().slice(0, 1000) };
+          if (x.nodoLocal != null && ids[x.nodoLocal]) o.nodo_id = ids[x.nodoLocal];
+          return o;
+        });
+      });
+      var ins = await cli.from('mapas_compartidos').insert({ paciente_id: pac.id, caso_id: S.caso.id, contenido: contenido, nota: (M.nota || '').trim() || null });
+      if (ins.error) throw ins.error;
+      A.ocultarPanel(); A.aviso('Mapa compartido ✓ El paciente lo verá al abrir la app'); abrir();
+    } catch (e) { A.ocupado(btn, false); A.mensaje('error', (e && e.message && !e.code) ? e.message : A.traducirError(e)); }
   }
 
   window.Enviar = { abrir: abrir, parteFirmado: parteFirmado, _legible: legible, _borrador: borradorDeKernel, _parsear: parsearResumen };

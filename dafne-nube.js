@@ -724,7 +724,10 @@
         caso: casos[0] || null,
         invitacion: invitacion, invVence: inv ? inv.expira_en : null,
         alertasNuevas: (p.alertas || []).filter(function (a) { return a.estado === 'nueva'; }).length,
-        consiente: (p.consentimientos || []).some(function (c) { return !c.revocado_en; }),
+        // "Usa la app" = alguno de los cuatro módulos de la app vigente (no cuentan terapia ni grabación).
+        consiente: (p.consentimientos || []).some(function (c) { return !c.revocado_en && ['evaluaciones', 'tareas', 'diario', 'chat'].indexOf(c.modulo) >= 0; }),
+        graba: (p.consentimientos || []).some(function (c) { return !c.revocado_en && c.modulo === 'grabacion'; }),
+        terapia: (p.consentimientos || []).some(function (c) { return !c.revocado_en && c.modulo === 'terapia'; }),
         ultimoUso: ultimo[p.id] || null,
       };
     });
