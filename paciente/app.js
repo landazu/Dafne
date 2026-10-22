@@ -17,7 +17,7 @@ import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
 import { TERAPIA, GRABACION, APP, MODULOS, CONTACTO_DATOS, GPS, textoDe } from './textos.js';
 import { crearDiario } from './diario.js';
 import { crearTareas } from './tareas.js';
-import { icono, aplicarTema, caraDafne } from './ui.js';
+import { icono, aplicarTema, caraDafne, firma } from './ui.js';
 import { crearChat } from './chat.js';
 import { crearPortada } from './portada.js';
 import { crearHistorial } from './historial.js';
@@ -59,13 +59,41 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 function pintar(html, enfocar) {
   aplicarTema();
+  const esPortada = html.includes('class="portada"');
   document.body.classList.toggle('en-chat', html.includes('class="chat"'));
-  document.body.classList.toggle('en-portada', html.includes('class="portada"'));
+  document.body.classList.toggle('en-portada', esPortada);
   $app.innerHTML = html;
+  // Cada pantalla entra con un fundido corto (estilos.css, "Movimiento").
+  $app.classList.remove('entra');
+  void $app.offsetWidth;
+  $app.classList.add('entra');
   const f = enfocar && $app.querySelector(enfocar);
-  (f || $app.querySelector('h1'))?.focus();
+  (f || $app.querySelector('h1'))?.focus({ preventScroll: true });
   window.scrollTo(0, 0);
+  marcarHistoria(esPortada);
 }
+
+// El botón "atrás" del teléfono (Android, o el gesto) vuelve a la portada en
+// vez de cerrar la app. Se activa al llegar a la portada por primera vez: antes
+// (ingreso, consentimiento) no hay adónde volver. Desde la portada, atrás sale.
+let conHistoria = false;
+let ignorarAtras = false;
+function marcarHistoria(esPortada) {
+  if (esPortada) {
+    conHistoria = true;
+    if (history.state?.dafne) { ignorarAtras = true; history.back(); }
+  } else if (conHistoria && !history.state?.dafne) {
+    history.pushState({ dafne: 1 }, '');
+  }
+}
+window.addEventListener('popstate', () => {
+  if (ignorarAtras) { ignorarAtras = false; return; }
+  if (!conHistoria) return;
+  // Si el menú del chat está abierto, atrás solo lo cierra.
+  const menu = document.getElementById('menu-panel');
+  if (menu && !menu.hidden) { menu.querySelector('[data-menu="cerrar"]')?.click(); history.pushState({ dafne: 1 }, ''); return; }
+  pantallaInicio();
+});
 
 function aviso(texto, tipo = 'error') {
   const el = $app.querySelector('[data-aviso]');
@@ -109,12 +137,36 @@ const barraCrisis = `
     <span><strong>¿Estás en peligro o en crisis?</strong> Llama al ECU 911</span>
   </a>`;
 
-const cabecera = (derecha = '') => `
+// La barra de arriba, igual en todas las pantallas. Si la pantalla trae un
+// botón "Volver" o "Salir", va a la izquierda como flecha o cruz (con el mismo
+// id, así cada pantalla lo sigue enlazando igual) y la marca queda a la
+// derecha, pequeña. Si no, la marca va a la izquierda.
+const cabecera = (derecha = '') => {
+  const m = derecha.match(/^<button class="enlace" id="([\w-]+)" type="button">(Volver|Salir)<\/button>$/);
+  const entorno = ENTORNO !== 'produccion' ? '<span class="entorno">pruebas</span>' : '';
+  if (m) {
+    const [, id, texto] = m;
+    return `
+  <header class="cabecera con-atras">
+    <button class="atras" id="${id}" type="button">${icono(texto === 'Salir' ? 'cerrar' : 'atras')}<span>${texto}</span></button>
+    <span class="cabecera-der">${entorno}<img class="marca-mini" src="anillo.png" alt="Dafne" width="24" height="24"></span>
+  </header>`;
+  }
+  return `
   <header class="cabecera">
     <span class="marca"><img src="anillo.png" alt="" width="26" height="26">Dafne</span>
-    ${ENTORNO !== 'produccion' ? '<span class="entorno">pruebas</span>' : ''}
+    ${entorno}
     <span class="cabecera-der">${derecha}</span>
   </header>`;
+};
+
+// Mientras carga: Dafne y los puntos de "escribiendo", no una pantalla vacía.
+const cargando = (texto = 'Cargando…') => `
+  <main class="centro cargando">
+    <img class="cara-cargando" src="${caraDafne('neutral')}" alt="">
+    <div class="burbuja de-dafne escribiendo" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="suave" role="status">${esc(texto)}</p>
+  </main>`;
 
 // ── Invitación en la URL ────────────────────────────────────────────────────
 // El token va en el fragmento (#), que el navegador nunca envía al servidor.
@@ -133,7 +185,7 @@ const invitacionPendiente = () => almacen.getItem(CLAVE_INVITACION);
 // ── Arranque: decide qué pantalla toca ──────────────────────────────────────
 
 async function arrancar() {
-  pintar(`${cabecera()}<main class="centro"><p class="suave" role="status">Cargando…</p></main>`);
+  pintar(`${cabecera()}${cargando()}`);
 
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return pantallaCorreo();
@@ -261,15 +313,20 @@ function pantallaCodigo() {
 
 // ── Pantallas de salida ─────────────────────────────────────────────────────
 
+// Un error de carga o de cuenta: Dafne serena, qué pasó en palabras simples y
+// qué se puede hacer (reintentar primero; cerrar sesión, si no se arregla).
 function pantallaError(texto) {
   pintar(`
     ${cabecera()}
-    <main class="centro">
-      <h1 tabindex="-1">No pudimos activar tu cuenta</h1>
-      <p>${esc(texto)}</p>
+    <main class="centro estado-vacio">
+      <img class="cara-estado" src="${caraDafne('serena')}" alt="">
+      <h1 tabindex="-1">Algo no salió bien</h1>
+      <p class="suave">${esc(texto)}</p>
+      <button class="boton" id="reintentar" type="button">Volver a intentar</button>
       <button class="boton secundario" id="salir" type="button">Cerrar sesión</button>
     </main>
     ${barraCrisis}`);
+  document.getElementById('reintentar').addEventListener('click', () => location.reload());
   document.getElementById('salir').addEventListener('click', salir);
 }
 
@@ -441,6 +498,7 @@ const chat = crearChat({
   pantallaSesiones: () => pantallaSesiones(),
   pantallaPrivacidad: () => pantallaPrivacidad(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+  pantallaRecursos: () => recursos.pantallaLista(),
   TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar,
   falta: { terapia: () => !terapiaVigente(), app: () => !appVigente() },
   irAPortada: () => pantallaInicio(),
@@ -455,6 +513,7 @@ const historial = crearHistorial({
 });
 const recursos = crearRecursos({
   pintar, esc, cabecera, barraCrisis, volverAlInicio: () => pantallaInicio(), planDeCrisis: () => tareas.planDeCrisis(),
+  escribir: (tema) => chat.abrir({ intencion: 'diario', tema }),
 });
 const mapa = crearMapa({
   sb, pintar, esc, cabecera, barraCrisis, estado, chat, primerNombre, volverAlInicio: () => pantallaInicio(),
@@ -534,6 +593,7 @@ async function pantallaParte(parte, volver = pantallaInicio) {
       <section class="tarjeta resumen" aria-labelledby="t-resumen">
         <h2 id="t-resumen">Lo que hablamos</h2>
         ${parrafos(parte.resumen)}
+        ${firma(parte.terapeuta, esc, 'Lo revisó y firmó')}
       </section>
       ${gps}
     </main>
@@ -558,6 +618,11 @@ function pantallaSesiones() {
     ${cabecera('<button class="enlace" id="ses-volver" type="button">Volver</button>')}
     <main>
       <h1 tabindex="-1">Mis sesiones</h1>
+      ${estado.partes.length ? '' : `<div class="estado-vacio">
+        <img class="cara-estado" src="${caraDafne('neutral')}" alt="">
+        <p>Todavía no hay resúmenes de sesión.</p>
+        <p class="suave">Después de cada sesión, tu terapeuta te deja aquí lo que hablaron y lo que acordaron.</p>
+      </div>`}
       <ul class="lista-sesiones">
         ${estado.partes.map((p) => `
           <li><button type="button" data-parte="${p.id}">

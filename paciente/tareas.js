@@ -201,7 +201,8 @@ export function crearTareas(ctx) {
   function pantallaEntregada(t, volver) {
     pintar(`
       ${cabecera()}
-      <main class="centro">
+      <main class="centro estado-vacio">
+        <div class="hecho grande" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.3 3.3L17 9"/></svg></div>
         <h1 tabindex="-1">Entregada</h1>
         <p>${esc(terapeutaDe(t))} la va a leer antes de tu próxima sesión.</p>
         <p class="suave">Hacerla ya es parte del trabajo, salga como salga.</p>

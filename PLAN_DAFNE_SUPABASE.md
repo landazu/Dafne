@@ -296,6 +296,20 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **IA en el chat del paciente, paso 1 (22 oct): `db/29_ia_chat.sql`**,
+  aplicado en `dafne-pruebas`, prueba `db/30_prueba_ia_chat.sql` (8/8), y la
+  Edge Function `supabase/functions/dafne-entender`, desplegada en
+  `dafne-pruebas`. Decisión de David: el paciente escribe con sus palabras y
+  la IA solo entiende qué quiere hacer; la app lo lleva ahí con sus guiones.
+  La función pide turno a la base (`pedir_turno_ia`: paciente activo,
+  consentimiento `chat` vigente, 40 por día) y a la IA le manda solo el
+  mensaje y la fecha. Se guardan conteos por día (`uso_ia`), nunca el texto.
+  **Para que funcione:** David pone `ANTHROPIC_API_KEY` (la rotada) en
+  Supabase → Edge Functions → Secrets de `dafne-pruebas`. Sin ella, la app
+  sigue como sin IA. **Producción:** aplicar 29 y desplegar la función a
+  mano cuando se apruebe. **Para Dafne-terapeuta:** nada; el terapeuta no ve
+  ni el texto ni los conteos.
+
 - **Mapa compartido (22 oct): `db/25_mapa_compartido.sql`**, aplicado en
   `dafne-pruebas`, prueba `db/26_prueba_mapa.sql` (9/9). Decisión de David:
   el ARF entra en la app del paciente como una versión para él, que el

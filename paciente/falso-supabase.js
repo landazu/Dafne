@@ -130,6 +130,22 @@ function consulta(t) {
   return b;
 }
 
+function falsaIA(texto) {
+  if (q.get('ia') === 'no') return { accion: 'ninguna', motivo: 'sin_clave' };
+  const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const de = (accion, respuesta, extra = {}) => ({ accion, fecha: null, tema: null, senal_riesgo: false, respuesta, ...extra });
+  if (/martes/.test(t)) return de('ver_dia', 'Claro, veamos lo del martes.', { fecha: '2026-10-20' });
+  if (/tarea|ejercicio|cuestionario/.test(t)) return de('ver_tareas', 'Claro, vamos a tus tareas.');
+  if (/resumen|acuerdo/.test(t)) return de('ver_resumen', 'Aquí está el resumen de tu última sesión.');
+  if (/sesion/.test(t)) return de('ver_sesiones', 'Claro, veamos tus sesiones.');
+  if (/mapa|ciclo/.test(t)) return de('ver_mapa', 'Vamos a tu mapa.');
+  if (/respira|calmar|tecnica/.test(t)) return de('recursos', 'Te llevo a los recursos.');
+  if (/escribir sobre (.+)/.test(t)) return de('escribir_diario', 'Claro.', { tema: texto.match(/escribir sobre (.+)/i)[1] });
+  if (/escribir|diario|desahog/.test(t)) return de('escribir_diario', 'Claro, vamos a tu diario.');
+  if (/sin salida|no tiene sentido nada/.test(t)) return de('otra', 'Gracias por contármelo.', { senal_riesgo: true });
+  return de('otra', 'Gracias por contármelo.');
+}
+
 export function createClient() {
   return {
     auth: {
@@ -141,6 +157,14 @@ export function createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     },
     from: consulta,
+    // La IA del chat (dafne-entender), de mentira: palabras clave. `?ia=no`
+    // hace como si no hubiera clave.
+    functions: {
+      invoke: (nombre, { body } = {}) => {
+        __llamadas.push(['fn:' + nombre, body]);
+        return new Promise((ok) => setTimeout(() => ok({ data: falsaIA(body?.texto || ''), error: null }), 600));
+      },
+    },
     rpc: (n, a = {}) => {
       __llamadas.push([n, a]);
       if (n === 'mis_mapas') return r(JSON.parse(JSON.stringify(db.mapas)));

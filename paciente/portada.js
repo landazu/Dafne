@@ -9,7 +9,7 @@
 // Dafne es la ilustración de David (paciente/dafne/): sonríe más si hay un
 // resumen nuevo esperando.
 
-import { icono, saludo, caraDafne } from './ui.js';
+import { icono, saludo, caraDafne, avatar } from './ui.js';
 
 export function crearPortada(ctx) {
   const {
@@ -27,9 +27,12 @@ export function crearPortada(ctx) {
         : `${saludo()}${nombre ? ', ' + nombre : ''}. Todavía no hay una próxima sesión agendada.`,
     ];
     if (ultimo) {
-      const extra = !ultimo.visto ? ' Te dejaron el resumen: tócame y lo vemos.'
-        : gpsPendiente(ultimo) ? ' ¿Me cuentas cómo te fue?' : '';
-      lista.push(`Tu última sesión fue el <strong>${esc(fechaSesion(ultimo.fecha))}</strong>.${extra}`);
+      const quien = primerNombre(ultimo.terapeuta);
+      const conQuien = quien ? `${avatar(ultimo.terapeuta, esc)}<strong>${esc(quien)}</strong>` : '';
+      const fecha = `<strong>${esc(fechaSesion(ultimo.fecha))}</strong>`;
+      lista.push(!ultimo.visto
+        ? `${conQuien ? `${conQuien} te dejó` : 'Te dejaron'} el resumen de tu sesión del ${fecha}. Tócame y lo vemos.`
+        : `Tu última sesión${conQuien ? ` con ${conQuien}` : ''} fue el ${fecha}.${gpsPendiente(ultimo) ? ' ¿Me cuentas cómo te fue?' : ''}`);
     }
     if (mapa.nuevo()) {
       const quien = primerNombre(estado.mapas[0].terapeuta) || 'Tu terapeuta';
@@ -40,8 +43,25 @@ export function crearPortada(ctx) {
 
   const insignia = (n) => (n ? `<span class="insignia" aria-label="${n} pendientes">${n}</span>` : '');
 
+  // Si cargar tarda, se ve la forma de la portada mientras tanto (no una
+  // pantalla en blanco). Si es rápido, no aparece: evita el parpadeo.
+  function esqueleto() {
+    return `
+      <div class="portada esqueleto" aria-busy="true">
+        <header class="cabecera"><span class="marca"><img src="anillo.png" alt="" width="26" height="26">Dafne</span></header>
+        <section class="portada-arriba">
+          <div class="portada-dafne"><img src="${caraDafne('neutral')}" alt=""></div>
+          <div class="portada-globos"><div class="globos"><span class="hueso globo-hueso"></span><span class="hueso globo-hueso corto"></span></div></div>
+        </section>
+        <div class="portada-botones">${'<span class="hueso boton-hueso"></span>'.repeat(6)}</div>
+        <p class="solo-lector" role="status">Cargando…</p>
+      </div>`;
+  }
+
   async function abrir() {
-    try { await cargarTodo(); } catch (err) { return pantallaError(mensajeDe(err)); }
+    let listo = false;
+    const espera = setTimeout(() => { if (!listo) pintar(esqueleto()); }, 250);
+    try { await cargarTodo(); } catch (err) { return pantallaError(mensajeDe(err)); } finally { listo = true; clearTimeout(espera); }
     const nTareas = tareas.pendientes().length;
     const nTests = tareas.cuestionariosPendientes().length;
     pintar(`
@@ -49,7 +69,7 @@ export function crearPortada(ctx) {
         <header class="cabecera">
           <span class="marca"><img src="anillo.png" alt="" width="26" height="26">Dafne</span>
           ${entorno !== 'produccion' ? '<span class="entorno">pruebas</span>' : ''}
-          <span class="cabecera-der"><button class="enlace" id="p-privacidad" type="button">Privacidad</button></span>
+          <span class="cabecera-der"><button class="pildora" id="p-privacidad" type="button">${icono('candado')}<span>Privacidad</span></button></span>
         </header>
         <h1 class="solo-lector" tabindex="-1">Dafne</h1>
 
@@ -60,16 +80,16 @@ export function crearPortada(ctx) {
           <div class="portada-globos">
             <button class="globo-flecha" type="button" data-mover="-1" aria-label="Globo anterior" hidden>▲</button>
             <div class="globos" id="globos">
-              ${globos().map((g) => (g.mapa
-                ? `<button class="globo" type="button" data-mapa>${g.html}</button>`
-                : `<button class="globo" type="button" data-chat>${g}</button>`)).join('')}
+              ${globos().map((g, i) => (g.mapa
+                ? `<button class="globo" type="button" data-mapa style="--i:${i}">${g.html}</button>`
+                : `<button class="globo" type="button" data-chat style="--i:${i}">${g}</button>`)).join('')}
             </div>
             <button class="globo-flecha" type="button" data-mover="1" aria-label="Globo siguiente" hidden>▼</button>
           </div>
         </section>
 
         <nav class="portada-botones" aria-label="Lo tuyo">
-          ${estado.mapas.length ? `<button type="button" id="b-mapa" class="boton-mapa">${icono('mapa')}<span>Mi mapa</span>${mapa.nuevo() ? '<span class="insignia">nuevo</span>' : ''}</button>` : ''}
+          ${estado.mapas.length ? `<button type="button" id="b-mapa" class="boton-mapa">${icono('mapa')}<span>Mi mapa</span>${mapa.nuevo() ? '<span class="insignia late">nuevo</span>' : ''}</button>` : ''}
           <button type="button" id="b-diario">${icono('pluma')}<span>Diario</span></button>
           <button type="button" id="b-historial">${icono('calendario')}<span>Historial</span></button>
           <button type="button" id="b-recursos">${icono('libro')}<span>Recursos</span></button>

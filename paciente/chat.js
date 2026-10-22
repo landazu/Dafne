@@ -8,11 +8,12 @@
 // lleva a todo: lo pendiente, sesiones, tareas, diario, privacidad y el
 // tutorial otra vez.
 //
-// Todavía SIN IA. Cada mensaje de Dafne está escrito aquí y depende de lo que
-// hay (parte nuevo, GPS pendiente, tareas, borrador del diario). Lo que el
-// paciente escribe libremente se le ofrece guardar en su diario: no hay nadie
-// "leyendo" al otro lado y Dafne no finge responder. Cuando llegue la IA
-// (ia.js), entra en estos mismos lugares.
+// Cada mensaje de Dafne está escrito aquí y depende de lo que hay (parte
+// nuevo, GPS pendiente, tareas, borrador del diario). La IA entra en un solo
+// lugar (paso 1, David, 22 oct): cuando el paciente escribe sin que Dafne
+// pregunte, la IA entiende QUÉ QUIERE HACER y Dafne lo lleva ahí con estos
+// mismos guiones (ia.js, entenderMensaje). La IA no conversa de terapia. Si no
+// hay IA (sin clave, sin conexión), Dafne ofrece guardarlo en el diario.
 //
 // El hilo vive solo en memoria mientras la app está abierta: al volver de otra
 // pantalla sigue donde estaba; al abrir la app de nuevo, Dafne saluda otra vez.
@@ -21,15 +22,15 @@
 import { DIARIOS, CIERRES } from './plantillas.js';
 import { crearFormulario } from './formulario.js';
 import { nivelDeRiesgo, RIESGO } from './riesgo.js';
-import { respuestaDeDafne } from './ia.js';
-import { icono, saludo, caraDafne } from './ui.js';
+import { respuestaDeDafne, entenderMensaje } from './ia.js';
+import { icono, saludo, caraDafne, PISTA_DICTAR, firma } from './ui.js';
 import { diaLocal } from './historial.js';
 
 export function crearChat(ctx) {
   const {
     sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
     gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
-    pantallaSesiones, pantallaPrivacidad, pantallaCrisis,
+    pantallaSesiones, pantallaPrivacidad, pantallaCrisis, pantallaRecursos,
     TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta, irAPortada, mapaNuevo, irAMapa,
   } = ctx;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto, bloqueLectura } = crearFormulario({ esc });
@@ -43,7 +44,10 @@ export function crearChat(ctx) {
   const ponerCara = (nombre) => {
     cara = nombre;
     const img = document.getElementById('c-cara');
-    if (img) img.src = caraDafne(nombre);
+    if (img && !img.src.endsWith(caraDafne(nombre))) {
+      img.src = caraDafne(nombre);
+      img.classList.remove('cambia'); void img.offsetWidth; img.classList.add('cambia');
+    }
   };
   const lento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pausa = (ms) => new Promise((r) => setTimeout(r, lento ? ms : 0));
@@ -70,7 +74,9 @@ export function crearChat(ctx) {
         <div id="hilo" class="hilo" role="log" aria-live="polite">${historial.join('')}</div>
         <div id="rapidas" class="respuestas-rapidas"></div>
         <div id="menu-panel" class="menu-panel" hidden></div>
+        <p class="pista-dictar pista-chat" id="pista-dictar" hidden>${esc(PISTA_DICTAR)}</p>
         <form id="compositor" class="compositor" novalidate>
+          <button class="dictar" type="button" id="c-dictar" aria-label="Dictar">${icono('micro')}</button>
           <label for="mensaje" class="solo-lector">Mensaje para Dafne</label>
           <textarea id="mensaje" rows="1" maxlength="20000" placeholder="Escribe o dicta…"></textarea>
           <button class="enviar" type="submit" aria-label="Enviar">${icono('enviar')}</button>
@@ -87,6 +93,16 @@ export function crearChat(ctx) {
     document.getElementById('c-menu')?.addEventListener('click', abrirMenu);
     document.getElementById('c-volver')?.addEventListener('click', () => { interrumpir(); irAPortada(); });
     const campo = document.getElementById('mensaje');
+    // Dictar: abre el teclado y dice dónde está su micrófono (ui.js).
+    let pistaHasta = null;
+    document.getElementById('c-dictar').addEventListener('click', () => {
+      const pista = document.getElementById('pista-dictar');
+      campo.focus();
+      pista.hidden = false;
+      bajar();
+      clearTimeout(pistaHasta);
+      pistaHasta = setTimeout(() => { pista.hidden = true; }, 9000);
+    });
     const crecer = () => { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 160) + 'px'; };
     campo.addEventListener('input', crecer);
     campo.addEventListener('keydown', (e) => {
@@ -107,7 +123,11 @@ export function crearChat(ctx) {
   // Devuelve la posición en el historial (para reemplazar un control ya usado).
   function agregar(html) {
     historial.push(html);
-    $hilo()?.insertAdjacentHTML('beforeend', html);
+    const h = $hilo();
+    if (h) {
+      h.insertAdjacentHTML('beforeend', html);
+      h.lastElementChild?.classList.add('nueva');   // solo lo nuevo entra animado
+    }
     bajar();
     return historial.length - 1;
   }
@@ -123,6 +143,13 @@ export function crearChat(ctx) {
     agregar(`<div class="burbuja de-dafne ${clase}">${html ? texto : esc(texto)}</div>`);
   }
 
+  // Algo terminado (entregado, enviado, guardado): Dafne contenta y una marca
+  // de "hecho" que se dibuja. Sin confeti: reconoce el paso, no lo festeja.
+  async function celebrar(texto, carita = 'feliz') {
+    ponerCara(carita);
+    await dafne(`<div class="hecho"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5"/><path d="M7 12.5l3.3 3.3L17 9"/></svg><p>${esc(texto)}</p></div>`, { html: true, clase: 'celebra' });
+  }
+
   const yo = (texto) => agregar(`<div class="burbuja mia">${esc(texto)}</div>`);
 
   // ── Respuestas del paciente ───────────────────────────────────────────────
@@ -134,7 +161,7 @@ export function crearChat(ctx) {
   function opciones(lista) {
     return new Promise((resolver) => {
       const r = document.getElementById('rapidas');
-      r.innerHTML = lista.map((o, i) => `<button type="button" data-i="${i}">${esc(typeof o === 'object' ? o.etiqueta : o)}</button>`).join('');
+      r.innerHTML = lista.map((o, i) => `<button type="button" data-i="${i}" style="--i:${i}">${esc(typeof o === 'object' ? o.etiqueta : o)}</button>`).join('');
       bajar();
       r.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
         const o = lista[Number(b.dataset.i)];
@@ -255,44 +282,94 @@ export function crearChat(ctx) {
     return lista;
   }
 
-  // Dafne cuenta lo que hay y el paciente elige. `saludar`: al abrir la app;
-  // `listar`: cuenta lo pendiente (al abrir y tras la bienvenida). Si no,
-  // después de terminar algo, solo "¿Seguimos?".
+  // Dafne pregunta qué quiere hacer y ofrece un menú corto y siempre igual
+  // (David, 22 oct: la lista de pendientes al entrar abrumaba). Lo pendiente
+  // no se enumera: se marca en la opción ("· nuevo", el número) y aparece al
+  // elegirla. `saludar`: al abrir la app; `listar`: es el comienzo (al abrir y
+  // tras la bienvenida). Si no, después de terminar algo, "¿Qué más?".
   async function agenda({ saludar: conSaludo = false, listar = conSaludo } = {}) {
-    const lista = await pendientes();
-    const inicio = listar;
-    // Al saludar, contenta; al preguntar por dónde empezar, pensativa; si no,
-    // pasado el momento, vuelve la de siempre.
     ponerCara(conSaludo ? 'contenta' : listar ? 'pensativa' : 'neutral');
     if (conSaludo) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
     }
-    if (lista.length) {
-      if (inicio) {
-        await dafne(lista.length === 1 ? 'Hoy tienes una cosa pendiente:' : `Hoy tienes ${lista.length} cosas pendientes:`);
-        await dafne(`<ul class="lista-chat">${lista.map((x) => `<li>${esc(x.linea)}</li>`).join('')}</ul>`, { html: true });
-        if (estado.proxima) await dafne(`Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`, { clase: 'suave' });
-        await dafne('¿Por dónde quieres empezar?');
-      } else {
-        await dafne('¿Seguimos con algo más?');
-      }
-    } else {
-      await dafne(inicio
-        ? 'No tienes nada pendiente. Si quieres, cuéntame cómo estás: lo puedo guardar en tu diario, que solo lees tú.'
-        : 'Eso es todo lo pendiente por ahora.');
-      if (inicio && estado.proxima) await dafne(`Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`, { clase: 'suave' });
-    }
+    await dafne(listar ? '¿Qué quieres hacer? Toca una opción o escríbemelo.' : '¿Qué más quieres hacer?');
     ocupada = false;
+    const ultimo = estado.partes[0];
+    const sesionNueva = ultimo && !ultimo.visto;
+    const nTareas = tareas.pendientes().length + tareas.cuestionariosPendientes().length;
     const eleccion = await opciones([
-      ...lista.map((x, i) => ({ etiqueta: x.boton, valor: i })),
-      { etiqueta: 'Escribir en mi diario', valor: 'diario' },
-      { etiqueta: 'Por ahora nada', valor: 'nada' },
+      { etiqueta: `Ver mis sesiones${sesionNueva ? ' · nuevo' : ''}`, valor: verSesiones },
+      { etiqueta: `Ver mis tareas${nTareas ? ` (${nTareas})` : ''}`, valor: verTareas },
+      { etiqueta: 'Escribir en mi diario', valor: escribirDiario },
+      ...(estado.mapas?.length ? [{ etiqueta: `Ver mi mapa${mapaNuevo() ? ' · nuevo' : ''}`, valor: verMapa }] : []),
+      { etiqueta: 'Nada por ahora', valor: 'nada' },
     ]);
     if (eleccion === 'nada') {
       return dafne('Aquí estaré. Puedes escribirme cuando quieras, o tocar Menú, arriba, para ver todo lo tuyo.');
     }
-    correr(eleccion === 'diario' ? elegirDiario : lista[eleccion].hacer);
+    correr(eleccion);
+  }
+
+  // Las sesiones: si hay un resumen sin ver, ese primero; si no, la última y
+  // la próxima, y desde ahí el resumen, el GPS o la lista completa.
+  async function verSesiones() {
+    const ultimo = estado.partes[0];
+    if (!ultimo) {
+      return dafne(estado.proxima
+        ? `Todavía no hay resúmenes de sesión. Tu próxima sesión es el ${fechaSesion(estado.proxima)}.`
+        : 'Todavía no hay resúmenes de sesión. Aparecen aquí cuando tu terapeuta los firma.');
+    }
+    if (!ultimo.visto) return verResumen(ultimo);
+    await dafne(`Tu última sesión fue el ${fechaSesion(ultimo.fecha)}.${estado.proxima ? ` La próxima es el ${fechaSesion(estado.proxima)}.` : ''}`);
+    const que = await opciones([
+      { etiqueta: 'Ver el resumen', valor: 'resumen' },
+      ...(gpsPendiente(ultimo) ? [{ etiqueta: 'Contar cómo me fue', valor: 'gps' }] : []),
+      ...(estado.partes.length > 1 ? [{ etiqueta: 'Ver todas mis sesiones', valor: 'todas' }] : []),
+      { etiqueta: 'Volver', valor: null },
+    ]);
+    if (que === 'resumen') return verResumen(ultimo);
+    if (que === 'gps') return gps(ultimo);
+    if (que === 'todas') { ocupada = false; pantallaSesiones(); throw SALIR; }
+  }
+
+  // Tareas y cuestionarios juntos: una línea y un botón por cada uno.
+  async function verTareas() {
+    const hojas = tareas.pendientes();
+    const tests = tareas.cuestionariosPendientes();
+    const n = hojas.length + tests.length;
+    if (!n) return dafne('No tienes tareas pendientes. Las que entregaste están en Menú → Mis tareas.');
+    await dafne(n === 1 ? 'Tienes una tarea pendiente. ¿La hacemos?' : `Tienes ${n} tareas pendientes. ¿Cuál quieres hacer?`);
+    const t = await opciones([
+      ...hojas.map((x) => ({ etiqueta: `«${x.material.titulo}»${x.vence ? ' · ' + tareas.cuando(x).toLowerCase() : ''}`, valor: x })),
+      ...tests.map((x) => ({ etiqueta: `«${x.material.titulo}»`, valor: x })),
+      { etiqueta: 'Después', valor: null },
+    ]);
+    if (!t) return;
+    if (tareas.esCuestionario(t)) return cuestionario(t);
+    ocupada = false; tareas.abrir(t, volverAlChat); throw SALIR;
+  }
+
+  // El diario: si quedó una entrada a medias, Dafne pregunta si la sigue.
+  async function escribirDiario() {
+    const borrador = await leerBorradorSeguro();
+    if (borrador) {
+      const p = DIARIOS.find((d) => d.clave === borrador.tipo);
+      await dafne(`Tienes una entrada sin terminar («${p.titulo}»). ¿La sigues? Si empiezas una nueva, esa se descarta.`);
+      if ((await opciones([{ etiqueta: 'Seguirla', valor: 'si' }, { etiqueta: 'Empezar una nueva', valor: 'no' }])) === 'si') {
+        return diarioGuiado(p, borrador);
+      }
+      diario.descartarBorrador();
+    }
+    return elegirDiario();
+  }
+
+  function verMapa() { ocupada = false; irAMapa(); throw SALIR; }
+
+  // Desde una parte del mapa, o cuando el paciente dice sobre qué escribir.
+  async function diarioSobre(tema) {
+    await dafne(`Escribamos sobre «${tema}». Puede ser algo que pasó, o lo que notas en ti cuando lo piensas.`);
+    await elegirDiario();
   }
 
   async function verResumen(p) {
@@ -311,7 +388,8 @@ export function crearChat(ctx) {
     await dafne(`
       <p class="etiqueta-pequena">Sesión ${esc(p.numero)} · ${esc(fechaSesion(p.fecha))}</p>
       <div class="resumen">${parrafos(p.resumen)}</div>
-      ${p.acuerdos?.length ? `<p class="sub">Lo que acordaron</p>${acuerdosMarcables(p)}` : ''}`,
+      ${p.acuerdos?.length ? `<p class="sub">Lo que acordaron</p>${acuerdosMarcables(p)}` : ''}
+      ${firma(p.terapeuta, esc, 'Lo revisó y firmó')}`,
     { html: true, clase: 'tarjeta-parte' });
     enlazarAcuerdos($hilo().lastElementChild);
   }
@@ -550,8 +628,7 @@ export function crearChat(ctx) {
     });
     if (error) return dafne(`No se pudo enviar: ${mensajeDe(error)}`);
     parte.gps = { ...r };
-    ponerCara('feliz');
-    await dafne(`Gracias. Esto le llega a ${terapeuta}.`);
+    await celebrar(`Gracias. Esto le llega a ${terapeuta}.`);
   }
 
   // ── Diario guiado ─────────────────────────────────────────────────────────
@@ -581,12 +658,22 @@ export function crearChat(ctx) {
     await diarioGuiado(DIARIOS.find((d) => d.clave === clave));
   }
 
+  // La primera vez que escribe en el diario, Dafne le cuenta que puede dictar.
+  function yaSabeDictar() {
+    try {
+      if (localStorage.getItem('dafne-dictar-visto')) return true;
+      localStorage.setItem('dafne-dictar-visto', '1');
+    } catch { /* sin almacenamiento: se lo dice cada vez */ }
+    return false;
+  }
+
   async function diarioGuiado(p, borrador = null) {
     if (!(await asegurarDiario())) return;
     const r = borrador?.respuestas || {};
     const inicio = borrador?.inicio || Date.now();
     if (!borrador && p.intro) await dafne(p.intro);
     await dafne('Solo tú vas a leer esto.', { clase: 'suave' });
+    if (!yaSabeDictar()) await dafne('Si prefieres hablar en vez de escribir, toca el micrófono que está junto a la caja de texto.', { clase: 'suave' });
     for (let i = borrador?.paso ?? 0; i < p.pasos.length; i += 1) {
       const paso = p.pasos[i];
       const v = await preguntar(paso, r[paso.clave]);
@@ -614,7 +701,8 @@ export function crearChat(ctx) {
     if (nivel === RIESGO.NINGUNO) ponerCara('contenta');
     const nombradas = Object.values(r).filter((v) => v && typeof v === 'object' && Array.isArray(v.palabras))
       .flatMap((v) => [...v.palabras, v.propia].filter(Boolean));
-    await dafne(`Guardado en tu diario. ${nombradas.length ? `Hoy le pusiste nombre a: ${nombradas.join(', ')}. ` : ''}${CIERRES[Math.floor(Math.random() * CIERRES.length)]}`);
+    const cierre = `Guardado en tu diario. ${nombradas.length ? `Hoy le pusiste nombre a: ${nombradas.join(', ')}. ` : ''}${CIERRES[Math.floor(Math.random() * CIERRES.length)]}`;
+    if (nivel === RIESGO.NINGUNO) await celebrar(cierre, 'contenta'); else await dafne(cierre);
     if (p.cierre) await dafne(p.cierre, { clase: 'suave' });
     const respuesta = await respuestaDeDafne(entrada);   // lugar reservado para la IA
     if (respuesta) await dafne(respuesta);
@@ -627,36 +715,82 @@ export function crearChat(ctx) {
   }
 
   // ── Lo que el paciente escribe sin que Dafne pregunte ────────────────────
-  // Sin IA, Dafne no inventa respuestas: ofrece guardarlo en el diario. Si hay
-  // una señal de riesgo, primero la ayuda.
+  // Primero, el riesgo, en el teléfono (riesgo.js): si hay señal, la ayuda y
+  // nada de IA. Si no, la IA entiende qué quiere hacer y Dafne lo lleva ahí.
+  // Si no hay IA, o lo que escribió no pide nada, ofrece guardarlo en el diario.
 
   function escribioLibre(texto) {
+    limpiarRapidas();   // el menú que estaba abierto ya no responde
     yo(texto);
     correr(async () => {
       const nivel = nivelDeRiesgo(texto);
       if (nivel === RIESGO.CLARO) {
         sb.rpc('registrar_alerta_privada', { p_origen: 'chat', p_nivel: 3 });
         await crisisEnChat();
-      } else if (nivel === RIESGO.POSIBLE) {
+        return ofrecerGuardar(texto, nivel);
+      }
+      if (nivel === RIESGO.POSIBLE) {
         await apoyoEnChat();
+        return ofrecerGuardar(texto, nivel);
       }
-      await dafne('¿Quieres que lo guarde en tu diario? Solo tú lo vas a poder leer.');
-      if ((await opciones([{ etiqueta: 'Guárdalo', valor: 'si' }, { etiqueta: 'No, gracias', valor: 'no' }])) !== 'si') {
-        return dafne('Está bien, no lo guardé.');
+      const r = await pensando(() => entenderMensaje(sb, texto));
+      if (r?.senal_riesgo) {
+        await apoyoEnChat();
+        return ofrecerGuardar(texto, RIESGO.POSIBLE);
       }
-      if (!(await asegurarDiario())) return;
-      const p = DIARIOS.find((d) => d.clave === 'abierto');
-      const r = { [p.pasos[0].clave]: texto };
-      const pasoEmocion = p.pasos.find((x) => x.tipo === 'emocion');
-      if (pasoEmocion) {
-        await dafne('¿Le quieres poner nombre a lo que sientes?');
-        if ((await opciones([{ etiqueta: 'Sí', valor: 'si' }, { etiqueta: 'Así está bien', valor: 'no' }])) === 'si') {
-          const v = await preguntar(pasoEmocion);
-          if (v != null) r[pasoEmocion.clave] = v;
-        }
-      }
-      await guardarEnDiario(p, r, Date.now(), { yaAvisado: nivel !== RIESGO.NINGUNO });
+      const guion = r && guionDe(r);
+      // El diario con tema ya se presenta solo ("Escribamos sobre…").
+      if (r?.respuesta && !(guion && r.accion === 'escribir_diario' && r.tema)) await dafne(r.respuesta);
+      if (guion) return guion();
+      return ofrecerGuardar(texto, nivel);
     });
+  }
+
+  // Los puntos de "escribiendo…" mientras la IA piensa.
+  async function pensando(fn) {
+    $hilo()?.insertAdjacentHTML('beforeend', '<div class="burbuja de-dafne escribiendo" id="pensando" aria-hidden="true"><span></span><span></span><span></span></div>');
+    bajar();
+    try { return await fn(); } finally { document.getElementById('pensando')?.remove(); }
+  }
+
+  // De la acción que eligió la IA al guion de la app. null: no pide nada.
+  function guionDe({ accion, fecha, tema }) {
+    const ultimo = estado.partes[0];
+    const salirA = (pantalla) => () => { ocupada = false; pantalla(); throw SALIR; };
+    switch (accion) {
+      case 'ver_sesiones': return verSesiones;
+      case 'ver_resumen': return ultimo ? () => verResumen(ultimo) : verSesiones;
+      case 'contar_gps': return ultimo && gpsPendiente(ultimo) ? () => gps(ultimo) : verSesiones;
+      case 'ver_dia': return fecha ? () => verDia(fecha) : verSesiones;
+      case 'ver_tareas': return verTareas;
+      case 'escribir_diario': return tema ? () => diarioSobre(tema) : escribirDiario;
+      case 'ver_mapa': return estado.mapas?.length ? verMapa
+        : () => dafne('Todavía no hay un mapa compartido. Cuando lo armen en sesión, tu terapeuta lo va a compartir aquí.');
+      case 'recursos': return salirA(pantallaRecursos);
+      case 'ayuda_urgente': return salirA(() => pantallaCrisis({ manual: true, alContinuar: volverAlChat }));
+      case 'privacidad': return salirA(pantallaPrivacidad);
+      case 'como_funciona': return async () => { await comoFunciona(); await queHayAqui(); };
+      default: return null;
+    }
+  }
+
+  async function ofrecerGuardar(texto, nivel) {
+    await dafne('¿Quieres que lo guarde en tu diario? Solo tú lo vas a poder leer.');
+    if ((await opciones([{ etiqueta: 'Guárdalo', valor: 'si' }, { etiqueta: 'No, gracias', valor: 'no' }])) !== 'si') {
+      return dafne('Está bien, no lo guardé.');
+    }
+    if (!(await asegurarDiario())) return;
+    const p = DIARIOS.find((d) => d.clave === 'abierto');
+    const r = { [p.pasos[0].clave]: texto };
+    const pasoEmocion = p.pasos.find((x) => x.tipo === 'emocion');
+    if (pasoEmocion) {
+      await dafne('¿Le quieres poner nombre a lo que sientes?');
+      if ((await opciones([{ etiqueta: 'Sí', valor: 'si' }, { etiqueta: 'Así está bien', valor: 'no' }])) === 'si') {
+        const v = await preguntar(pasoEmocion);
+        if (v != null) r[pasoEmocion.clave] = v;
+      }
+    }
+    await guardarEnDiario(p, r, Date.now(), { yaAvisado: nivel !== RIESGO.NINGUNO });
   }
 
   // ── Riesgo, dentro de la conversación ─────────────────────────────────────
@@ -757,8 +891,7 @@ export function crearChat(ctx) {
       const { error } = await sb.rpc('guardar_tarea', { p_tarea: t.id, p_respuestas: r, p_entregar: true });
       if (error) { await dafne(`No se pudo enviar: ${mensajeDe(error)}`); continue; }
       Object.assign(t, { estado: 'entregada', entregada_en: new Date().toISOString(), respuestas: { ...r } });
-      ponerCara('feliz');
-      return dafne(`Enviado. ${terapeuta} lo va a ver antes de tu próxima sesión. Gracias por responderlo.`);
+      return celebrar(`Enviado. ${terapeuta} lo va a ver antes de tu próxima sesión. Gracias por responderlo.`);
     }
   }
 
@@ -834,11 +967,7 @@ export function crearChat(ctx) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
     }
-    const conTema = async () => {
-      await dafne(`Escribamos sobre «${tema}». Puede ser algo que pasó esta semana, o lo que notas cuando aparece.`);
-      await elegirDiario();
-    };
-    const guion = { diario: tema ? conTema : elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
+    const guion = { diario: tema ? () => diarioSobre(tema) : elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
     correr(guion || (() => {}));
   }
 

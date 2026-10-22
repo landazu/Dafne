@@ -17,6 +17,7 @@
 // ("campo", "cuerpo", "intensidad").
 
 import { CUADRANTES } from './plantillas.js';
+import { icono, PISTA_DICTAR } from './ui.js';
 
 export function crearFormulario({ esc }) {
   const $ = (sel) => document.querySelector(sel);
@@ -67,6 +68,8 @@ export function crearFormulario({ esc }) {
       case 'texto':
         return `${titulo}
           <textarea id="campo" rows="${paso.filas || 5}" maxlength="20000" placeholder="Escribe o dicta con el micrófono del teclado">${esc(valor || '')}</textarea>
+          <button type="button" class="boton-dictar" data-dictar>${icono('micro')}<span>Dictar</span></button>
+          <p class="pista-dictar" data-pista-dictar hidden>${esc(PISTA_DICTAR)}</p>
           ${paso.pistas ? `<details class="pistas"><summary>Preguntas que ayudan</summary>
             <ul>${paso.pistas.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`;
       case 'emocion': {
@@ -125,6 +128,11 @@ export function crearFormulario({ esc }) {
   }
 
   function enlazarPaso(paso) {
+    // Dictar: abre el teclado en el campo y muestra dónde está su micrófono.
+    $$('[data-dictar]').forEach((b) => b.addEventListener('click', () => {
+      document.getElementById('campo')?.focus();
+      $$('[data-pista-dictar]').forEach((p) => { p.hidden = false; });
+    }));
     // Mapa de emociones: al elegir un cuadrante aparecen sus palabras. Lo
     // marcado en otro cuadrante se conserva.
     $$('[data-cuadrante]').forEach((b) => b.addEventListener('click', () => {

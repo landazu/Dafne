@@ -6,13 +6,24 @@
    pizarra (lo profundo y lo propio: el diario). Fondo crema, no blanco
    clínico. La terracota queda solo para la ayuda en crisis.
 
-   Dos tipografías: serif para lo que "habla" (saludo, preguntas, acuerdos, lo
-   que escribe el paciente) y sans para lo funcional. Son las del sistema: no
-   se descarga nada de terceros (ni la IP del paciente viaja a Google).
+   Dos tipografías (22 oct): Fraunces, serif cálida, para lo que "habla"
+   (títulos, preguntas, acuerdos, historias, lo que escribe el paciente) y
+   Figtree, sans cercana y muy legible, para lo funcional. Las dos van DENTRO
+   de la app (fuentes/, licencia OFL): no se descarga nada de terceros, ni la
+   IP del paciente viaja a Google.
 
    De noche (20:00–6:00, o si el teléfono está en modo oscuro) la app pasa a un
    azul pizarra profundo: una pantalla blanca a las tres de la mañana es hostil.
    ═════════════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'Figtree'; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url('fuentes/figtree.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces'; font-style: normal; font-weight: 400 600; font-display: swap;
+  src: url('fuentes/fraunces.woff2') format('woff2');
+}
 
 :root {
   --fondo: #F5F2EA;        --superficie: #FFFFFF;     --superficie-2: #FBF9F4;
@@ -36,8 +47,15 @@
 
   --r-md: 13px; --r-lg: 18px; --r-xl: 24px; --r-pill: 999px;
   --sombra: 0 1px 3px rgba(35, 42, 49, 0.07), 0 1px 2px rgba(35, 42, 49, 0.04);
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, "Noto Serif", serif;
+  --sombra-2: 0 8px 22px rgba(35, 42, 49, 0.08), 0 1px 3px rgba(35, 42, 49, 0.06);
+  --punteado: rgba(94, 102, 66, 0.07);
+  /* Movimiento: corto y suave, que acompañe sin llamar la atención. */
+  --rapido: 160ms; --medio: 280ms; --lento: 460ms;
+  --salida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sans: 'Figtree', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --serif: 'Fraunces', ui-serif, Georgia, "Noto Serif", serif;
+  /* Escala de tamaños: pocos y siempre los mismos. */
+  --t-xs: 0.78rem; --t-sm: 0.9rem; --t-md: 1rem; --t-lg: 1.15rem; --t-xl: 1.4rem; --t-2xl: 1.8rem;
 }
 
 :root[data-tema="noche"] {
@@ -59,7 +77,9 @@
   --q-bajo: #22303F;       --q-bajo-t: #B9C8DB;
   --q-calma: #283224;      --q-calma-t: #CFD6B2;
 
-  --sombra: none;
+  --sombra: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --sombra-2: 0 6px 18px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --punteado: rgba(238, 241, 234, 0.035);
 }
 
 * { box-sizing: border-box; }
@@ -67,7 +87,8 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--fondo); color: var(--tinta);
-  font: 17px/1.5 var(--sans);
+  font: 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   padding-bottom: calc(76px + env(safe-area-inset-bottom));
   transition: background-color 0.4s ease;
 }
@@ -75,9 +96,9 @@ body {
 main { padding: 8px 0 24px; }
 .centro { min-height: 60vh; display: flex; flex-direction: column; justify-content: center; }
 
-h1 { font-family: var(--serif); font-weight: 500; font-size: 1.7rem; line-height: 1.2; margin: 16px 0 8px; color: var(--oliva-titulo); outline: none; }
-h2 { font-size: 1.1rem; margin: 0 0 8px; color: var(--oliva-titulo); }
-h3 { font-size: 0.95rem; margin: 14px 0 2px; color: var(--tinta); }
+h1 { font-family: var(--serif); font-weight: 500; font-size: var(--t-2xl); line-height: 1.15; letter-spacing: -0.01em; margin: 18px 0 10px; color: var(--oliva-titulo); outline: none; font-variation-settings: 'opsz' 72; }
+h2 { font-size: var(--t-lg); font-weight: 650; letter-spacing: -0.005em; margin: 0 0 8px; color: var(--oliva-titulo); }
+h3 { font-size: var(--t-md); font-weight: 650; margin: 14px 0 2px; color: var(--tinta); }
 p { margin: 0 0 12px; }
 .subtitulo { margin: 24px 0 10px; }
 .suave { color: var(--tinta-2); }
@@ -117,7 +138,8 @@ input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visib
 .boton.secundario { background: var(--superficie); color: var(--oliva-titulo); border: 1px solid var(--borde-fuerte); }
 .boton.pequeno { width: auto; min-height: 44px; margin: 0; padding: 0 16px; flex-shrink: 0; }
 a.boton { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
-.enlace { background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; color: var(--accion); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.enlace { background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; color: var(--accion); font-weight: 650; cursor: pointer; text-decoration: none; text-underline-offset: 3px; }
+.enlace:hover { text-decoration: underline; }
 .acciones { display: grid; gap: 4px; margin-top: 12px; }
 .peligro { color: var(--peligro); border-color: var(--peligro-tinte); }
 
@@ -226,6 +248,12 @@ body.en-chat { padding-bottom: 0; background: var(--fondo-chat); }
   flex: 1; resize: none; max-height: 160px; border-radius: 22px; padding: 10px 16px;
   font: inherit; font-family: var(--sans); line-height: 1.35; background: var(--superficie);
 }
+.dictar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta); display: grid; place-items: center; cursor: pointer; }
+.dictar .icono { width: 1.3em; height: 1.3em; }
+.pista-dictar { margin: 6px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--borde); font-size: 0.92em; line-height: 1.4; }
+.pista-chat { margin: 0 12px 6px; }
+.boton-dictar { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 14px; min-height: 44px; border-radius: 22px; border: 1px solid var(--borde); background: var(--superficie); color: var(--tinta); font: inherit; cursor: pointer; }
+.boton-dictar .icono { width: 1.2em; height: 1.2em; }
 .enviar { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 0; background: var(--accion); color: var(--sobre-accion); display: grid; place-items: center; cursor: pointer; }
 .enviar .icono { width: 1.25em; height: 1.25em; }
 @media (prefers-reduced-motion: reduce) { .escribiendo span { animation: none; } }
@@ -329,6 +357,26 @@ button.dia { border: 1px solid var(--borde-fuerte); background: var(--superficie
 .mapa-lista.protege details { border-left: 4px solid var(--oliva); }
 .mapa-lista.rumbo details { border-left: 4px solid var(--pizarra); }
 
+/* Vista diagrama: el ciclo como círculo. Los pasos van encima de los arcos. */
+.selector-vista { margin: 6px 0 4px; }
+.diagrama-ciclo { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 6px auto 0; color: var(--oliva); }
+.diagrama-ciclo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.diagrama-ciclo .arco { stroke: currentColor; stroke-width: 0.9; stroke-linecap: round; }
+.centro-ciclo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--oliva-titulo); font-size: 0.8rem; line-height: 1.1; }
+.centro-ciclo span { display: block; font-size: 1.8rem; }
+.nodo-diagrama {
+  position: absolute; transform: translate(-50%, -50%); min-height: 44px; padding: 7px 8px;
+  background: var(--superficie); color: var(--tinta); border: 1.5px solid var(--oliva); border-radius: var(--r-md);
+  font: inherit; font-family: var(--serif); font-size: 0.8rem; line-height: 1.2; cursor: pointer; box-shadow: var(--sombra);
+}
+.nodo-diagrama span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.nodo-diagrama[aria-pressed="true"], .etiquetas-mapa button[aria-pressed="true"] { outline: 3px solid var(--oliva); outline-offset: 1px; }
+.detalle-mapa h3 { margin-top: 2px; font-family: var(--serif); font-size: 1.05rem; }
+.etiquetas-mapa { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.etiquetas-mapa button { min-height: 40px; padding: 6px 12px; border-radius: var(--r-pill); font: inherit; font-size: 0.92rem; cursor: pointer; color: var(--tinta); }
+.etiquetas-mapa.protege button { background: var(--oliva-tinte); border: 1.5px solid var(--oliva); }
+.etiquetas-mapa.rumbo button { background: var(--pizarra-tinte); border: 1.5px solid var(--pizarra); }
+
 /* ── Recursos ─────────────────────────────────────────────────────────── */
 .ficha-pasos { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }
 .ficha-pasos li { display: grid; gap: 2px; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; }
@@ -417,3 +465,341 @@ input[type=range].sin-tocar::-moz-range-thumb { opacity: 0; }
   background: var(--crisis); color: #fff; text-decoration: none; font-size: 0.95rem;
 }
 .crisis .icono { width: 1.3em; height: 1.3em; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Movimiento y profundidad (David, 22 oct: "la app es muy plana")
+   ════════════════════════════════════════════════════════════════════════════
+   Criterio: calma, no espectáculo. Todo entra suave y desde donde tiene
+   sentido (las burbujas desde su lado, la hoja del menú desde abajo); nada
+   rebota ni parpadea; lo único que se mueve solo es Dafne respirando. Con
+   "reducir movimiento" en el teléfono, nada de esto corre. */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada pantalla nueva entra con un fundido corto. */
+  #app.entra > * { animation: entra var(--medio) var(--salida) both; }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+
+  /* Chat: cada burbuja nueva aparece desde su lado. */
+  .burbuja.nueva { animation: burbuja var(--medio) var(--salida) both; }
+  .de-dafne.nueva { transform-origin: left bottom; }
+  .mia.nueva { transform-origin: right bottom; }
+  @keyframes burbuja { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+  .escribiendo { animation: burbuja var(--rapido) var(--salida) both; transform-origin: left bottom; }
+
+  /* Las opciones suben una tras otra. */
+  .respuestas-rapidas button { animation: sube var(--medio) var(--salida) both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
+  @keyframes sube { from { opacity: 0; transform: translateY(10px); } }
+
+  /* La cara de Dafne cambia con un fundido. */
+  .chat-avatar.cambia { animation: cara var(--lento) var(--salida); }
+  @keyframes cara { from { opacity: 0.2; transform: scale(0.9); } }
+
+  /* El menú: el fondo se oscurece y la hoja sube. */
+  .menu-panel:not([hidden]) { animation: fundido var(--rapido) ease-out both; }
+  .menu-panel:not([hidden]) .menu-hoja { animation: hoja var(--medio) var(--salida) both; }
+  @keyframes fundido { from { opacity: 0; } }
+  @keyframes hoja { from { transform: translateY(40px); opacity: 0.4; } }
+
+  /* Portada: Dafne respira (el mismo ritmo lento de la pausa), los globos
+     aparecen como si hablara y los botones suben en orden. */
+  .portada-dafne img { animation: flota 7s ease-in-out infinite; }
+  @keyframes flota { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(-1deg); } }
+  .portada-dafne::before { animation: halo 7s ease-in-out infinite; }
+  @keyframes halo { 0%, 100% { transform: scale(0.94); opacity: 0.75; } 50% { transform: scale(1.04); opacity: 1; } }
+  .globo { animation: globo var(--lento) var(--salida) both; animation-delay: calc(var(--i, 0) * 140ms + 180ms); transform-origin: left bottom; }
+  @keyframes globo { from { opacity: 0; transform: translateX(-8px) scale(0.94); } }
+  .portada-botones > * { animation: sube var(--lento) var(--salida) both; }
+  .portada-botones > :nth-child(2) { animation-delay: 40ms; }
+  .portada-botones > :nth-child(3) { animation-delay: 80ms; }
+  .portada-botones > :nth-child(4) { animation-delay: 120ms; }
+  .portada-botones > :nth-child(5) { animation-delay: 160ms; }
+  .portada-botones > :nth-child(6) { animation-delay: 200ms; }
+  .portada-botones > :nth-child(7) { animation-delay: 240ms; }
+  /* "nuevo" late tres veces y se queda quieto. */
+  .insignia.late { animation: late 1.6s ease-in-out 0.8s 3; }
+  @keyframes late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+
+  /* Al marcar un acuerdo, la casilla responde. */
+  .acuerdo input:checked { animation: marca var(--medio) var(--salida); }
+  @keyframes marca { 40% { transform: scale(1.25); } }
+
+  /* Al tocar, lo que se toca se hunde un poco: se siente que respondió. */
+  .portada-botones button, .globo, .respuestas-rapidas button, .boton, .lista-sesiones button, .chips button,
+  .enviar, .dictar, .boton-dictar, .chat-boton-menu, .cuadrante, .nodo-diagrama, .menu-lista button, button.dia {
+    transition: transform var(--rapido) var(--salida), background-color var(--medio) ease, box-shadow var(--medio) ease, border-color var(--medio) ease;
+  }
+  .portada-botones button:active, .globo:active, .respuestas-rapidas button:active, .boton:active, .lista-sesiones button:active,
+  .chips button:active, .enviar:active, .dictar:active, .boton-dictar:active, .chat-boton-menu:active, .cuadrante:active,
+  .nodo-diagrama:active, button.dia:active { transform: scale(0.97); }
+  .menu-lista button:active { background: var(--superficie-2); }
+}
+
+/* Profundidad: superficies que flotan apenas sobre el fondo. */
+.portada-botones button, .lista-sesiones button, .tarjeta, .calendario { box-shadow: var(--sombra-2); }
+.portada-botones button { border-color: transparent; }
+.lista-sesiones button { border-color: transparent; position: relative; padding-right: 36px; }
+.lista-sesiones button::after { content: '›'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 1.5rem; line-height: 1; color: var(--tinta-3); }
+.lista-sesiones.compacta button::after { content: none; }
+@media (hover: hover) {
+  .portada-botones button:hover, .lista-sesiones button:hover, .globo:hover { box-shadow: 0 10px 26px rgba(35, 42, 49, 0.12), 0 2px 4px rgba(35, 42, 49, 0.06); }
+}
+
+/* Portada: un halo detrás de Dafne y un fondo que nace de ella, sin cortes. */
+body.en-portada {
+  background: radial-gradient(130% 55% at 26% 20%, var(--oliva-tinte) 0%, var(--fondo) 64%) no-repeat, var(--fondo);
+}
+.portada .cabecera { border-bottom: 0; }
+.portada-arriba { background: none; }
+.portada-dafne { position: relative; isolation: isolate; }
+.portada-dafne::before {
+  content: ''; position: absolute; inset: 8% 4%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, color-mix(in srgb, var(--oliva) 28%, transparent) 0%, transparent 68%);
+}
+.portada-dafne img { position: relative; }
+/* Los globos tienen la colita hacia Dafne: es ella la que habla. */
+.globo { border-color: transparent; box-shadow: var(--sombra-2); }
+.globo::after {
+  content: ''; position: absolute; left: -6px; bottom: 10px; width: 12px; height: 12px;
+  background: var(--superficie); transform: rotate(45deg); border-radius: 2px;
+}
+/* Cada botón con su ícono en un círculo de color: se reconocen sin leer. */
+.portada-botones .icono {
+  width: 2.3em; height: 2.3em; padding: 0.5em; border-radius: 50%;
+  background: var(--oliva-tinte); color: var(--accion);
+}
+.portada-botones #b-diario .icono { background: var(--pizarra-tinte); color: var(--pizarra); }
+.portada-botones .boton-ayuda .icono { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.portada-botones .boton-mapa .icono { width: 2em; height: 2em; padding: 0.4em; background: var(--superficie); }
+.portada-botones button { min-height: 82px; gap: 2px; }
+.portada-botones .boton-mapa { min-height: 56px; }
+
+/* Chat: un fondo con textura apenas visible, como el de WhatsApp. */
+.hilo { background-image: radial-gradient(var(--punteado) 1px, transparent 1.3px); background-size: 20px 20px; }
+.chat-cabecera { border-bottom-color: transparent; box-shadow: 0 1px 0 var(--borde), 0 4px 12px rgba(35, 42, 49, 0.04); position: relative; z-index: 2; }
+.burbuja { box-shadow: 0 1px 2px rgba(35, 42, 49, 0.08); }
+.respuestas-rapidas button { box-shadow: 0 1px 2px rgba(35, 42, 49, 0.06); }
+/* La hoja del menú, con su asa. */
+.menu-hoja::before { content: ''; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--borde-fuerte); margin: 0 auto 10px; }
+.menu-hoja { box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12); }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Recursos vivos (22 oct): rueda de emociones, hojas en el río, respiración,
+   ejercicios guiados y metáforas con dibujo.
+   ═════════════════════════════════════════════════════════════════════════ */
+:root {
+  --e-alegria: #F3E3A6;  --e-alegria-t: #5C4A0E;
+  --e-calma: #D5E4CF;    --e-calma-t: #2F4A2A;
+  --e-sorpresa: #F2D9C2; --e-sorpresa-t: #6B3F1A;
+  --e-miedo: #DCD3EA;    --e-miedo-t: #3F3260;
+  --e-enojo: #F0C9BE;    --e-enojo-t: #7A2E1C;
+  --e-rechazo: #DDE3C2;  --e-rechazo-t: #485220;
+  --e-tristeza: #CFDCEB; --e-tristeza-t: #2E4260;
+  --e-verguenza: #EDD3DD; --e-verguenza-t: #6A2D45;
+  --rio: #CFE0DE; --rio-2: #B7D1CE; --hoja: #9BAA6A;
+}
+:root[data-tema="noche"] {
+  --e-alegria: #4A4220;  --e-alegria-t: #F0E3B0;
+  --e-calma: #2A3A28;    --e-calma-t: #CFE0C8;
+  --e-sorpresa: #4A3526; --e-sorpresa-t: #F2D2B4;
+  --e-miedo: #352E47;    --e-miedo-t: #DAD0EE;
+  --e-enojo: #4A2A23;    --e-enojo-t: #F2C3B5;
+  --e-rechazo: #353C22;  --e-rechazo-t: #DCE5BE;
+  --e-tristeza: #24344A; --e-tristeza-t: #C9D8EC;
+  --e-verguenza: #42283A; --e-verguenza-t: #F0CDDA;
+  --rio: #1D3236; --rio-2: #234046; --hoja: #7F8C55;
+}
+.e-alegria { --e: var(--e-alegria); --et: var(--e-alegria-t); }
+.e-calma { --e: var(--e-calma); --et: var(--e-calma-t); }
+.e-sorpresa { --e: var(--e-sorpresa); --et: var(--e-sorpresa-t); }
+.e-miedo { --e: var(--e-miedo); --et: var(--e-miedo-t); }
+.e-enojo { --e: var(--e-enojo); --et: var(--e-enojo-t); }
+.e-rechazo { --e: var(--e-rechazo); --et: var(--e-rechazo-t); }
+.e-tristeza { --e: var(--e-tristeza); --et: var(--e-tristeza-t); }
+.e-verguenza { --e: var(--e-verguenza); --et: var(--e-verguenza-t); }
+
+/* Lista de recursos: la etiqueta del tipo arriba del título. */
+.tipo-recurso { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--accion); font-weight: 700; }
+.lista-recursos { margin-top: 0; }
+
+/* Rueda */
+.rueda { width: 100%; max-width: 340px; margin: 8px auto 4px; }
+.rueda svg { width: 100%; height: auto; display: block; overflow: visible; }
+.rueda-giro { transform: rotate(var(--giro)); transition: transform 0.7s var(--salida); }
+.rueda-sector path { fill: var(--e); stroke: var(--fondo); stroke-width: 2; transition: opacity 0.4s ease, transform 0.4s var(--salida); }
+.rueda-sector { cursor: pointer; outline: none; }
+.rueda-sector:focus-visible path { stroke: var(--oliva); stroke-width: 3; }
+.rueda-etq { fill: var(--et); font: 600 9px var(--sans); transform: rotate(calc(-1 * var(--giro))); transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--salida); pointer-events: none; }
+.rueda.con-eleccion .rueda-sector:not(.elegido) path { opacity: 0.45; }
+.rueda-sector.elegido path { transform: scale(1.05); }
+.rueda-centro { fill: var(--superficie); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)); }
+.rueda-centro-texto { fill: var(--oliva-titulo); font: 500 10px var(--serif); }
+.detalle-emocion { border-left: 6px solid var(--e, var(--borde)); }
+.detalle-emocion h2 { font-family: var(--serif); font-weight: 500; font-size: 1.3rem; color: var(--et, var(--oliva-titulo)); }
+.detalle-emocion .chips button[aria-pressed="true"] { background: var(--e); color: var(--et); border-color: var(--et); }
+@media (prefers-reduced-motion: reduce) { .rueda-giro, .rueda-etq { transition: none; } }
+
+/* Hojas en el río */
+.rio { position: relative; height: 200px; margin: 12px 0 14px; border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(180deg, var(--rio), var(--rio-2)); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08); }
+.rio-agua { position: absolute; inset: 0; opacity: 0.5; background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(255, 255, 255, 0.35) 22px 24px, transparent 24px 60px); background-size: 240px 100%; }
+.hoja {
+  position: absolute; left: 0; top: var(--y); max-width: 70%; padding: 8px 16px; min-width: 34px; min-height: 22px;
+  background: var(--hoja); color: #fff; font: 500 0.92rem/1.3 var(--serif);
+  border-radius: 2px 60% 2px 60%; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  animation: corriente var(--dur) linear forwards;
+}
+.hoja:not(.con-texto) { width: 34px; height: 22px; padding: 0; opacity: 0.85; }
+@keyframes corriente {
+  0% { transform: translateX(-110%) translateY(0) rotate(-6deg); opacity: 0; }
+  8% { opacity: 1; }
+  50% { transform: translateX(calc(50vw - 40%)) translateY(10px) rotate(4deg); }
+  92% { opacity: 1; }
+  100% { transform: translateX(min(100vw, 520px)) translateY(-4px) rotate(-3deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rio-agua { animation: agua 6s linear infinite; }
+  @keyframes agua { to { background-position: 240px 0; } }
+}
+.fila-hoja { display: flex; gap: 8px; align-items: center; }
+.fila-hoja input { flex: 1; }
+
+/* Respiración */
+.respiracion { display: grid; place-items: center; height: 260px; margin: 8px 0; }
+.burbuja-aire {
+  width: 220px; height: 220px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 35%, var(--superficie), var(--oliva-tinte) 70%);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--oliva) 12%, transparent), var(--sombra-2);
+  transform: scale(0.6); transition-property: transform; transition-timing-function: ease-in-out;
+}
+.burbuja-aire.inhala { transform: scale(1); }
+.burbuja-aire.exhala { transform: scale(0.6); }
+.burbuja-aire span { font: 500 1.3rem var(--serif); color: var(--oliva-titulo); transform: scale(1.2); }
+.centrado { justify-content: center; text-align: center; }
+
+/* Ejercicio guiado */
+.guia { position: relative; min-height: 240px; display: grid; place-items: center; margin: 10px 0 6px; padding: 24px 12px; border-radius: var(--r-xl); overflow: hidden; background: var(--superficie-2); box-shadow: var(--sombra-2); }
+.guia-fondo { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--oliva) 22%, transparent), transparent 70%); }
+.guia-paso { position: relative; font: 500 1.25rem/1.5 var(--serif); color: var(--tinta); text-align: center; margin: 0; }
+.puntos-guia { display: flex; gap: 6px; justify-content: center; margin: 4px 0 14px; }
+.puntos-guia span { width: 8px; height: 8px; border-radius: 50%; background: var(--borde-fuerte); transition: background-color var(--medio) ease; }
+.puntos-guia span.actual { background: var(--oliva); }
+@media (prefers-reduced-motion: no-preference) {
+  .guia-fondo { animation: respira-guia 11s ease-in-out infinite; }
+  @keyframes respira-guia { 0%, 100% { transform: scale(0.7); } 45% { transform: scale(1.25); } }
+  .guia-paso.cambia { animation: entra var(--lento) var(--salida) both; }
+}
+
+/* Metáforas: dibujo de línea y la historia en serif. */
+.dibujo-metafora { margin: 8px 0 12px; padding: 12px; border-radius: var(--r-lg); background: var(--oliva-tinte); color: var(--accion); }
+.ilustra { width: 100%; height: auto; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ilustra text { fill: var(--crisis); stroke: none; font: italic 600 11px var(--serif); }
+.ilu-camino { stroke-dasharray: 14 10; }
+.ilu-arena { stroke: var(--oliva); }
+.ilu-cielo { stroke: none; }
+.ilu-fondo-cielo { fill: var(--pizarra-tinte); }
+.ilu-nube { fill: var(--superficie); }
+.ilu-sol { fill: var(--e-alegria); stroke: var(--e-alegria-t); stroke-width: 1.5; }
+.ilu-monstruo { fill: var(--e-miedo); stroke: var(--e-miedo-t); }
+.ilu-monstruo circle { fill: var(--e-miedo-t); stroke: none; }
+.ilu-monstruo .ilu-boca { fill: none; }
+.ilu-abismo { stroke-dasharray: 3 5; opacity: 0.6; }
+.historia p { font: 1.08rem/1.6 var(--serif); color: var(--tinta); }
+@media (prefers-reduced-motion: no-preference) {
+  .ilu-camino { animation: camino 1.2s linear infinite; }
+  @keyframes camino { to { stroke-dashoffset: -24; } }
+  .ilu-bus { animation: traqueteo 0.6s ease-in-out infinite alternate; }
+  @keyframes traqueteo { to { transform: translateY(-1.5px); } }
+  .ilu-voces text { animation: voz 2.4s ease-in-out infinite; }
+  .ilu-voces text + text { animation-delay: 1.2s; }
+  @keyframes voz { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  .ilu-arena.a1 { animation: ola 4s ease-in-out infinite alternate; }
+  .ilu-arena.a2 { animation: ola 5s ease-in-out infinite alternate-reverse; }
+  @keyframes ola { to { transform: translateX(-12px); } }
+  .ilu-flota { animation: flotar 4s ease-in-out infinite; }
+  @keyframes flotar { 50% { transform: translateY(-4px); } }
+  .ilu-nube.n1 { animation: nube 18s linear infinite alternate; }
+  .ilu-nube.n2 { animation: nube 24s linear infinite alternate-reverse; }
+  @keyframes nube { to { transform: translateX(40px); } }
+  .ilu-cuerda { animation: tensa 2.6s ease-in-out infinite; }
+  @keyframes tensa { 50% { d: path("M58 64 Q120 70 176 62"); } }
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Acabado profesional (22 oct): barra superior única, estados de carga,
+   vacío y error, la firma del terapeuta y el "hecho".
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* La barra de arriba: fija al desplazar, con el fondo un poco translúcido. */
+.cabecera {
+  position: sticky; top: 0; z-index: 8; margin: 0 -16px; padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top));
+  background: color-mix(in srgb, var(--fondo) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid color-mix(in srgb, var(--borde) 70%, transparent);
+}
+.portada .cabecera { position: static; margin: 0; padding: 12px 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; }
+.cabecera-der { display: flex; align-items: center; gap: 8px; }
+.atras {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-left: -8px; padding: 0 10px 0 4px;
+  border: 0; border-radius: var(--r-pill); background: none; color: var(--accion); font: inherit; font-weight: 650; cursor: pointer;
+}
+.atras .icono { width: 1.35em; height: 1.35em; stroke-width: 2.2; }
+.atras:active { background: var(--oliva-tinte); }
+.marca-mini { width: 24px; height: 24px; border-radius: 50%; background: #fff; opacity: 0.9; }
+.pildora {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill);
+  border: 1px solid var(--borde); background: color-mix(in srgb, var(--superficie) 70%, transparent);
+  color: var(--tinta-2); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer;
+}
+.pildora .icono { width: 1em; height: 1em; }
+
+/* Cargando: Dafne y los puntos, no una pantalla vacía. */
+.cargando { align-items: center; text-align: center; gap: 4px; }
+.cara-cargando { width: 120px; height: 120px; object-fit: contain; }
+.cargando .escribiendo { align-self: center; box-shadow: var(--sombra-2); }
+.esqueleto .hueso { display: block; border-radius: var(--r-lg); background: linear-gradient(90deg, var(--borde) 0%, var(--superficie-2) 50%, var(--borde) 100%); background-size: 200% 100%; opacity: 0.7; }
+.globo-hueso { height: 64px; border-radius: 16px !important; }
+.globo-hueso.corto { height: 46px; width: 80%; }
+.boton-hueso { min-height: 82px; }
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto .hueso { animation: brillo 1.4s ease-in-out infinite; }
+  @keyframes brillo { to { background-position: -200% 0; } }
+}
+
+/* Estados vacíos y de error: una cara de Dafne, una frase clara, qué hacer. */
+.estado-vacio { text-align: center; align-items: center; }
+.estado-vacio .boton { max-width: 340px; }
+.cara-estado { width: 112px; height: 112px; object-fit: contain; display: block; margin: 12px auto 4px; }
+:root[data-tema="noche"] .cara-estado, :root[data-tema="noche"] .cara-cargando { filter: drop-shadow(0 0 14px rgba(238, 241, 234, 0.22)); }
+
+/* El terapeuta: iniciales en un círculo y su firma al pie de lo que deja. */
+.avatar {
+  display: inline-grid; place-items: center; width: 1.7em; height: 1.7em; margin: 0 0.3em 0 0.1em; vertical-align: -0.45em;
+  border-radius: 50%; background: var(--pizarra); color: #fff; font: 700 0.62em/1 var(--sans); letter-spacing: 0.02em;
+}
+:root[data-tema="noche"] .avatar { color: var(--fondo); }
+.firma { display: flex; align-items: center; gap: 6px; margin: 14px 0 0; padding-top: 10px; border-top: 1px dashed var(--borde-fuerte); font-size: var(--t-sm); color: var(--tinta-2); }
+.firma .avatar { font-size: 0.95rem; margin: 0; }
+.firma strong { color: var(--tinta); font-weight: 650; }
+
+/* "Hecho": un círculo y una marca que se dibujan. */
+.hecho { display: flex; gap: 10px; align-items: center; }
+.hecho p { margin: 0; }
+.hecho svg { width: 30px; height: 30px; flex-shrink: 0; fill: none; stroke: var(--accion); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hecho circle { fill: var(--oliva-tinte); stroke: var(--oliva); stroke-width: 1.4; }
+.hecho.grande { justify-content: center; margin: 8px 0 4px; }
+.hecho.grande svg { width: 84px; height: 84px; stroke-width: 1.6; }
+.burbuja.celebra { background: var(--superficie); border: 1px solid var(--oliva-tinte); }
+@media (prefers-reduced-motion: no-preference) {
+  .hecho circle { stroke-dasharray: 66; stroke-dashoffset: 66; animation: trazo 0.6s var(--salida) 0.1s forwards; }
+  .hecho path { stroke-dasharray: 18; stroke-dashoffset: 18; animation: trazo 0.45s var(--salida) 0.55s forwards; }
+  @keyframes trazo { to { stroke-dashoffset: 0; } }
+  .hecho.grande svg { animation: crece 0.6s var(--salida) both; }
+  @keyframes crece { from { transform: scale(0.7); opacity: 0; } }
+}
+
+/* Detalles de tipografía en lo que se lee. */
+.burbuja { font-size: var(--t-md); line-height: 1.5; }
+.chat-quien h1 { font-family: var(--sans); font-weight: 650; letter-spacing: 0; }
+.portada-botones button { font-weight: 650; letter-spacing: 0.005em; }
+.globo { font-size: var(--t-sm); line-height: 1.38; }
+.subtitulo { font-size: var(--t-sm); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-3); font-weight: 700; margin: 28px 0 10px; }

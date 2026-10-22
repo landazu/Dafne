@@ -15,6 +15,10 @@ const TRAZOS = {
   mapa: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 7h7M16.8 9.2l-3.4 6.6M10.6 15.8 7.2 9.2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   enviar: '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>',
+  atras: '<path d="M15 5l-7 7 7 7"/>',
+  cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
 };
 
 // Las caras de Dafne (ilustraciones de David, 22 oct; originales en
@@ -25,6 +29,25 @@ const TRAZOS = {
 //   o respondido · pensativa: "¿por dónde quieres empezar?" · serena: ayuda
 //   y riesgo (calma, no tristeza).
 // Falta `tranquila` (ojos cerrados, para la respiración): hasta tenerla, neutral.
+// Dictar (David, 22 oct). El dictado lo hace el teclado del teléfono: es
+// gratis, muchas veces ocurre en el propio teléfono y EJE no toca el audio
+// (el diario sigue cifrado y privado). Una página web no puede abrir el
+// micrófono del teclado, así que el botón Dictar abre el teclado en el campo
+// y dice dónde está su micrófono.
+export const PISTA_DICTAR = 'Toca el micrófono de tu teclado y habla. En iPhone suele estar abajo a la derecha; en Android, arriba a la derecha del teclado.';
+
+// El terapeuta, con sus iniciales en un círculo (hasta que Dafne-terapeuta
+// permita subir una foto): que se vea que detrás hay una persona.
+export function iniciales(nombre = '') {
+  const p = String(nombre).trim().split(/\s+/).filter(Boolean);
+  return ((p[0]?.[0] || '') + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+}
+export const avatar = (nombre, esc) => (nombre ? `<span class="avatar" aria-hidden="true">${esc(iniciales(nombre))}</span>` : '');
+
+// La firma del terapeuta al pie de lo que él o ella deja.
+export const firma = (nombre, esc, texto = 'Lo dejó') => (nombre
+  ? `<p class="firma">${avatar(nombre, esc)}<span>${esc(texto)} <strong>${esc(nombre)}</strong></span></p>` : '');
+
 export const caraDafne = (nombre = 'neutral') => `dafne/${nombre}.webp`;
 
 export function icono(nombre, etiqueta = '') {
