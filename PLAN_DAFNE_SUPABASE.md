@@ -296,6 +296,22 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 ## Abierto
 
+- **Mapa compartido (22 oct): `db/25_mapa_compartido.sql`**, aplicado en
+  `dafne-pruebas`, prueba `db/26_prueba_mapa.sql` (9/9). Decisión de David:
+  el ARF entra en la app del paciente como una versión para él, que el
+  terapeuta COMPARTE: el ciclo principal (1 a 8 pasos, en orden), lo que lo
+  protege y hacia dónde va, con las palabras del paciente. Tabla
+  `mapas_compartidos`: el terapeuta inserta (`paciente_id`, `caso_id`,
+  `parte_id`, `nota`, `contenido`); quién y cuándo lo pone la base; no se
+  edita (para cambiarlo se comparte uno nuevo, y el paciente ve qué cambió);
+  se puede retirar con `delete`. Forma de `contenido`: `{ciclo: [{nombre,
+  descripcion, nodo_id?}], protege: [...], rumbo: [...]}`.
+  **Para Dafne-terapeuta:** botón "Compartir el mapa con el paciente" en el
+  ARF: elegir los nodos del ciclo principal (en orden), los protectores y
+  los objetivos/valores; escribir o revisar su nombre en palabras del
+  paciente (`nodos.nombre_paciente`, punto 9); vista previa de cómo lo verá;
+  una nota opcional; compartir.
+
 - **Cuestionarios PHQ-9 y GAD-7 (21 oct): `db/23_cuestionarios.sql`**, aplicado
   en `dafne-pruebas`, prueba `db/24_prueba_cuestionarios.sql` (6/6). Son
   materiales de tipo `cuestionario` (claves `phq9`, `gad7`) que se asignan como

@@ -6,15 +6,15 @@
 //   Abajo, seis botones: Diario, Historial, Recursos, Tareas, Tests y Ayuda
 //   ahora. Tareas y Tests muestran cuántos hay pendientes.
 //
-// La imagen de Dafne es provisional (dafne.svg) hasta que David entregue la
-// suya, estilo kawaii.
+// Dafne es la ilustración de David (paciente/dafne/): sonríe más si hay un
+// resumen nuevo esperando.
 
-import { icono, saludo } from './ui.js';
+import { icono, saludo, caraDafne } from './ui.js';
 
 export function crearPortada(ctx) {
   const {
     pintar, esc, estado, entorno, cargarTodo, primerNombre, fechaSesion, gpsPendiente, tareas, chat,
-    pantallaHistorial, pantallaRecursos, pantallaPrivacidad, pantallaCrisis, pantallaError, mensajeDe,
+    pantallaHistorial, pantallaRecursos, mapa, pantallaPrivacidad, pantallaCrisis, pantallaError, mensajeDe,
   } = ctx;
 
   // Lo que dice Dafne en sus globos. Los dos primeros son los del boceto.
@@ -30,6 +30,10 @@ export function crearPortada(ctx) {
       const extra = !ultimo.visto ? ' Te dejaron el resumen: tócame y lo vemos.'
         : gpsPendiente(ultimo) ? ' ¿Me cuentas cómo te fue?' : '';
       lista.push(`Tu última sesión fue el <strong>${esc(fechaSesion(ultimo.fecha))}</strong>.${extra}`);
+    }
+    if (mapa.nuevo()) {
+      const quien = primerNombre(estado.mapas[0].terapeuta) || 'Tu terapeuta';
+      lista.push({ mapa: true, html: `${esc(quien)} compartió <strong>tu mapa</strong>. Tócame y lo vemos.` });
     }
     return lista;
   }
@@ -51,18 +55,21 @@ export function crearPortada(ctx) {
 
         <section class="portada-arriba" aria-label="Dafne">
           <button class="portada-dafne" type="button" data-chat aria-label="Hablar con Dafne">
-            <img src="dafne.svg" alt="">
+            <img src="${caraDafne(estado.partes[0] && !estado.partes[0].visto ? 'contenta' : 'neutral')}" alt="">
           </button>
           <div class="portada-globos">
             <button class="globo-flecha" type="button" data-mover="-1" aria-label="Globo anterior" hidden>▲</button>
             <div class="globos" id="globos">
-              ${globos().map((g) => `<button class="globo" type="button" data-chat>${g}</button>`).join('')}
+              ${globos().map((g) => (g.mapa
+                ? `<button class="globo" type="button" data-mapa>${g.html}</button>`
+                : `<button class="globo" type="button" data-chat>${g}</button>`)).join('')}
             </div>
             <button class="globo-flecha" type="button" data-mover="1" aria-label="Globo siguiente" hidden>▼</button>
           </div>
         </section>
 
         <nav class="portada-botones" aria-label="Lo tuyo">
+          ${estado.mapas.length ? `<button type="button" id="b-mapa" class="boton-mapa">${icono('mapa')}<span>Mi mapa</span>${mapa.nuevo() ? '<span class="insignia">nuevo</span>' : ''}</button>` : ''}
           <button type="button" id="b-diario">${icono('pluma')}<span>Diario</span></button>
           <button type="button" id="b-historial">${icono('calendario')}<span>Historial</span></button>
           <button type="button" id="b-recursos">${icono('libro')}<span>Recursos</span></button>
@@ -73,6 +80,8 @@ export function crearPortada(ctx) {
       </div>`);
 
     document.querySelectorAll('[data-chat]').forEach((b) => b.addEventListener('click', () => chat.abrir()));
+    document.querySelectorAll('[data-mapa]').forEach((b) => b.addEventListener('click', () => mapa.pantalla()));
+    document.getElementById('b-mapa')?.addEventListener('click', () => mapa.pantalla());
     document.getElementById('b-diario').addEventListener('click', () => chat.abrir({ intencion: 'diario' }));
     document.getElementById('b-historial').addEventListener('click', pantallaHistorial);
     document.getElementById('b-recursos').addEventListener('click', pantallaRecursos);

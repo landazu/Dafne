@@ -256,24 +256,28 @@ body.en-chat { padding-bottom: 0; background: var(--fondo-chat); }
 body.en-portada { padding-bottom: 0; }
 .portada { display: flex; flex-direction: column; min-height: 100dvh; }
 .portada-arriba {
-  flex: 0 0 auto; height: 50dvh; min-height: 300px; display: flex; align-items: center; gap: 6px;
+  flex: 0 0 auto; height: 44dvh; min-height: 260px; display: flex; align-items: center; gap: 6px;
   margin: 0 -16px; padding: 12px 14px; background: linear-gradient(180deg, var(--oliva-tinte), var(--fondo));
 }
-.portada-dafne { flex: 0 0 44%; height: 100%; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
-.portada-dafne img { width: 100%; max-height: 100%; object-fit: contain; }
+.portada-dafne { flex: 0 0 50%; height: 100%; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.portada-dafne img { width: 108%; max-width: none; max-height: 100%; object-fit: contain; margin-left: -6%; }
 .portada-globos { flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
-.globos { flex: 1; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 4px 2px; scrollbar-width: none; }
+.globos { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px; scrollbar-width: none; }
+/* Centrados si caben; si no, se desplazan desde el primero (justify-content:
+   center recortaría el de arriba sin dejar llegar a él). */
+.globos > :first-child { margin-top: auto; }
+.globos > :last-child { margin-bottom: auto; }
 .globos::-webkit-scrollbar { display: none; }
 .globo {
-  position: relative; text-align: left; font: inherit; font-size: 0.98rem; line-height: 1.35; color: var(--tinta);
+  position: relative; text-align: left; font: inherit; font-size: 0.95rem; line-height: 1.32; color: var(--tinta);
   background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; border-bottom-left-radius: 4px;
   padding: 10px 12px; box-shadow: var(--sombra); cursor: pointer;
 }
 .globo strong { color: var(--oliva-titulo); }
 .globo-flecha { border: 0; background: none; color: var(--tinta-3); font-size: 0.9rem; min-height: 28px; cursor: pointer; }
-.portada-botones { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 0 calc(16px + env(safe-area-inset-bottom)); align-content: start; }
+.portada-botones { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom)); align-content: start; }
 .portada-botones button {
-  position: relative; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  position: relative; min-height: 74px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   border-radius: var(--r-lg); border: 1px solid var(--borde); background: var(--superficie); color: var(--oliva-titulo);
   font: inherit; font-weight: 600; cursor: pointer; box-shadow: var(--sombra);
 }
@@ -283,6 +287,12 @@ body.en-portada { padding-bottom: 0; }
   position: absolute; top: 8px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill);
   background: var(--accion); color: var(--sobre-accion); font-size: 0.8rem; display: grid; place-items: center;
 }
+/* De noche, un halo suave para que el anillo azul no se pierda en el fondo. */
+:root[data-tema="noche"] .portada-dafne img,
+:root[data-tema="noche"] .chat-avatar { filter: drop-shadow(0 0 14px rgba(238, 241, 234, 0.22)); }
+.chat-avatar { border: 0; background: none; object-fit: contain; }
+.cara-ayuda { width: 96px; height: 96px; object-fit: contain; align-self: center; margin-top: 8px; }
+:root[data-tema="noche"] .cara-ayuda { filter: drop-shadow(0 0 14px rgba(238, 241, 234, 0.22)); }
 .chat-volver { border: 0; background: none; font-size: 1.8rem; line-height: 1; color: var(--tinta-2); padding: 0 4px 0 0; min-height: 44px; cursor: pointer; }
 
 /* ── Historial ────────────────────────────────────────────────────────── */
@@ -302,6 +312,22 @@ button.dia { border: 1px solid var(--borde-fuerte); background: var(--superficie
 .punto.tarea { background: var(--crisis); }
 .cal-leyenda { display: flex; gap: 14px; justify-content: center; font-size: 0.78rem; color: var(--tinta-2); margin-top: 8px; }
 .cal-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── Mi mapa ──────────────────────────────────────────────────────────── */
+.portada-botones .boton-mapa { grid-column: 1 / -1; min-height: 54px; flex-direction: row; gap: 10px; background: var(--oliva-tinte); border-color: var(--oliva-tinte); }
+.portada-botones .boton-mapa .insignia { width: auto; }
+.ciclo { list-style: none; margin: 8px 0 0; padding: 0 0 0 22px; position: relative; display: grid; gap: 22px; }
+.ciclo::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 18px; border-left: 2px dashed var(--oliva); }
+.paso-ciclo { position: relative; }
+.paso-ciclo::before { content: ''; position: absolute; left: -21px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--oliva); }
+.paso-ciclo + .paso-ciclo::after { content: '↓'; position: absolute; left: 50%; top: -20px; color: var(--oliva); font-size: 0.95rem; }
+.ciclo details, .mapa-lista details { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; box-shadow: var(--sombra); }
+.ciclo summary, .mapa-lista summary { cursor: pointer; font-family: var(--serif); font-size: 1.05rem; color: var(--tinta); }
+.ciclo details p, .mapa-lista details p { margin: 8px 0 0; color: var(--tinta-2); }
+.vuelta { margin: 10px 0 0 22px; color: var(--oliva-titulo); font-weight: 600; font-size: 0.95rem; }
+.mapa-lista { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.mapa-lista.protege details { border-left: 4px solid var(--oliva); }
+.mapa-lista.rumbo details { border-left: 4px solid var(--pizarra); }
 
 /* ── Recursos ─────────────────────────────────────────────────────────── */
 .ficha-pasos { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }

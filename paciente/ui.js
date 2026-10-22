@@ -12,9 +12,20 @@ const TRAZOS = {
   libro: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/>',
   lista: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
   test: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8 10h8M8 14h8M8 18h5"/>',
+  mapa: '<circle cx="6" cy="7" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.5 7h7M16.8 9.2l-3.4 6.6M10.6 15.8 7.2 9.2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   enviar: '<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>',
 };
+
+// Las caras de Dafne (ilustraciones de David, 22 oct; originales en
+// diseno/dafne-originales): personaje ilustrado, no humano, feminizado a
+// propósito y sin manos. `neutral` es la de siempre; las demás acompañan
+// momentos:
+//   contenta: saludo, resumen nuevo, diario guardado · feliz: algo entregado
+//   o respondido · pensativa: "¿por dónde quieres empezar?" · serena: ayuda
+//   y riesgo (calma, no tristeza).
+// Falta `tranquila` (ojos cerrados, para la respiración): hasta tenerla, neutral.
+export const caraDafne = (nombre = 'neutral') => `dafne/${nombre}.webp`;
 
 export function icono(nombre, etiqueta = '') {
   const accesible = etiqueta ? `role="img" aria-label="${etiqueta}"` : 'aria-hidden="true"';

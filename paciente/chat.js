@@ -22,7 +22,7 @@ import { DIARIOS, CIERRES } from './plantillas.js';
 import { crearFormulario } from './formulario.js';
 import { nivelDeRiesgo, RIESGO } from './riesgo.js';
 import { respuestaDeDafne } from './ia.js';
-import { icono, saludo } from './ui.js';
+import { icono, saludo, caraDafne } from './ui.js';
 import { diaLocal } from './historial.js';
 
 export function crearChat(ctx) {
@@ -30,7 +30,7 @@ export function crearChat(ctx) {
     sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
     gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
     pantallaSesiones, pantallaPrivacidad, pantallaCrisis,
-    TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta, irAPortada,
+    TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta, irAPortada, mapaNuevo, irAMapa,
   } = ctx;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto, bloqueLectura } = crearFormulario({ esc });
 
@@ -38,6 +38,13 @@ export function crearChat(ctx) {
   let esperandoTexto = null; // resolver de una pregunta abierta
   let ocupada = false;       // Dafne está en medio de un guion
   let conMenu = true;        // antes del consentimiento no hay menú: solo Ayuda
+  let cara = 'neutral';      // la cara de Dafne en la cabecera (ui.js, caraDafne)
+  // Dafne cambia de cara según el momento; la cabecera se actualiza al vuelo.
+  const ponerCara = (nombre) => {
+    cara = nombre;
+    const img = document.getElementById('c-cara');
+    if (img) img.src = caraDafne(nombre);
+  };
   const lento = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pausa = (ms) => new Promise((r) => setTimeout(r, lento ? ms : 0));
 
@@ -52,7 +59,7 @@ export function crearChat(ctx) {
       <div class="chat">
         <header class="chat-cabecera">
           ${conMenu ? '<button class="chat-volver" type="button" id="c-volver" aria-label="Volver al inicio">‹</button>' : ''}
-          <img src="dafne.svg" alt="" width="38" height="38" class="chat-avatar">
+          <img src="${caraDafne(cara)}" alt="" width="38" height="38" class="chat-avatar" id="c-cara">
           <div class="chat-quien">
             <h1 tabindex="-1">Dafne</h1>
             <p>es una IA</p>
@@ -226,6 +233,10 @@ export function crearChat(ctx) {
       lista.push({ linea: `Contarle a ${terapeutaDe(ultimo)} cómo te fue en tu sesión del ${fechaSesion(ultimo.fecha)}`,
         boton: 'Contar cómo me fue', hacer: () => gps(ultimo) });
     }
+    if (mapaNuevo()) {
+      lista.push({ linea: 'Tu terapeuta compartió tu mapa', boton: 'Ver mi mapa',
+        hacer: () => { ocupada = false; irAMapa(); throw SALIR; } });
+    }
     for (const t of tareas.pendientes()) {
       lista.push({ linea: `Tarea: «${t.material.titulo}»${t.vence ? ' · ' + tareas.cuando(t).toLowerCase() : ''}`,
         boton: `Hacer «${t.material.titulo}»`,
@@ -250,6 +261,9 @@ export function crearChat(ctx) {
   async function agenda({ saludar: conSaludo = false, listar = conSaludo } = {}) {
     const lista = await pendientes();
     const inicio = listar;
+    // Al saludar, contenta; al preguntar por dónde empezar, pensativa; si no,
+    // pasado el momento, vuelve la de siempre.
+    ponerCara(conSaludo ? 'contenta' : listar ? 'pensativa' : 'neutral');
     if (conSaludo) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
@@ -307,6 +321,7 @@ export function crearChat(ctx) {
   const SALIR = Symbol('salir');
   async function correr(guion) {
     ocupada = true;
+    ponerCara('neutral');
     try { await guion(); } catch (e) {
       if (e === SALIR) return;
       await dafne(`No pude completar eso: ${mensajeDe(e)}`);
@@ -338,6 +353,7 @@ export function crearChat(ctx) {
           : '<p class="suave">Nada pendiente.</p>'}
         <p class="etiqueta-pequena">Lo tuyo</p>
         <ul class="menu-lista">
+          <li><button type="button" data-menu="mapa">Mi mapa</button></li>
           <li><button type="button" data-menu="sesiones">Mis sesiones</button></li>
           <li><button type="button" data-menu="tareas">Mis tareas</button></li>
           <li><button type="button" data-menu="diario">Mi diario</button></li>
@@ -366,7 +382,7 @@ export function crearChat(ctx) {
       if (que === 'escribir') { interrumpir(); return correr(elegirDiario); }
       if (que === 'tutorial') { interrumpir(); return correr(async () => { await comoFunciona(); await queHayAqui(); }); }
       ({
-        sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, privacidad: pantallaPrivacidad,
+        mapa: irAMapa, sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, privacidad: pantallaPrivacidad,
         urgente: () => pantallaCrisis({ manual: true, alContinuar: volverAlChat }),
       })[que]();
     }));
@@ -534,6 +550,7 @@ export function crearChat(ctx) {
     });
     if (error) return dafne(`No se pudo enviar: ${mensajeDe(error)}`);
     parte.gps = { ...r };
+    ponerCara('feliz');
     await dafne(`Gracias. Esto le llega a ${terapeuta}.`);
   }
 
@@ -594,6 +611,7 @@ export function crearChat(ctx) {
     } else if (!yaAvisado && nivel === RIESGO.POSIBLE) {
       await apoyoEnChat();
     }
+    if (nivel === RIESGO.NINGUNO) ponerCara('contenta');
     const nombradas = Object.values(r).filter((v) => v && typeof v === 'object' && Array.isArray(v.palabras))
       .flatMap((v) => [...v.palabras, v.propia].filter(Boolean));
     await dafne(`Guardado en tu diario. ${nombradas.length ? `Hoy le pusiste nombre a: ${nombradas.join(', ')}. ` : ''}${CIERRES[Math.floor(Math.random() * CIERRES.length)]}`);
@@ -644,6 +662,7 @@ export function crearChat(ctx) {
   // ── Riesgo, dentro de la conversación ─────────────────────────────────────
 
   async function crisisEnChat() {
+    ponerCara('serena');
     await dafne(`
       <p><strong>Esto que me cuentas es muy importante.</strong> Suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
       <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
@@ -655,6 +674,7 @@ export function crearChat(ctx) {
   }
 
   async function apoyoEnChat() {
+    ponerCara('serena');
     await dafne(`
       <p>Lo que escribes suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: hay alguien al otro lado, a cualquier hora.</p>
       <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171, opción 6</a>
@@ -737,6 +757,7 @@ export function crearChat(ctx) {
       const { error } = await sb.rpc('guardar_tarea', { p_tarea: t.id, p_respuestas: r, p_entregar: true });
       if (error) { await dafne(`No se pudo enviar: ${mensajeDe(error)}`); continue; }
       Object.assign(t, { estado: 'entregada', entregada_en: new Date().toISOString(), respuestas: { ...r } });
+      ponerCara('feliz');
       return dafne(`Enviado. ${terapeuta} lo va a ver antes de tu próxima sesión. Gracias por responderlo.`);
     }
   }
@@ -750,6 +771,7 @@ export function crearChat(ctx) {
   // El ítem de riesgo (PHQ-9, 9): la ayuda primero, en el momento. El aviso al
   // terapeuta, con la respuesta, lo crea la base al enviar.
   async function riesgoEnCuestionario(terapeuta, valor) {
+    ponerCara('serena');
     await dafne(`
       <p>Gracias por responder esto con sinceridad. Si piensas en hacerte daño, no tienes que sostenerlo en soledad.</p>
       <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
@@ -800,7 +822,7 @@ export function crearChat(ctx) {
   // Desde la portada. `intencion`: 'agenda' (tocar a Dafne o un globo),
   // 'diario', 'tareas', 'tests' o 'dia' (con `fecha`, desde el historial).
   // La primera vez en la sesión, Dafne saluda; después sigue el mismo hilo.
-  async function abrir({ intencion = 'agenda', fecha, filtro } = {}) {
+  async function abrir({ intencion = 'agenda', fecha, filtro, tema } = {}) {
     await cargarTodo();
     const primeraVez = !historial.length;
     interrumpir();
@@ -812,7 +834,11 @@ export function crearChat(ctx) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
     }
-    const guion = { diario: elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
+    const conTema = async () => {
+      await dafne(`Escribamos sobre «${tema}». Puede ser algo que pasó esta semana, o lo que notas cuando aparece.`);
+      await elegirDiario();
+    };
+    const guion = { diario: tema ? conTema : elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
     correr(guion || (() => {}));
   }
 

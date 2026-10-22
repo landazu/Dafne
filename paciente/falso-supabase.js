@@ -8,20 +8,26 @@
 //   visto      parte ya visto, GPS pendiente
 //   singps     sin consentimiento de evaluaciones
 //   sinpartes  consentimiento dado, aún sin partes ni tareas
+//   antiguo    como `visto`, pero con el consentimiento de una versión vieja
 //   fuera      sin sesión
+// Los consentimientos de los escenarios están al día con textos.js.
 // Lo que se escribe (diario, tareas, acuerdos) dura mientras la pestaña esté abierta.
+import { TERAPIA, APP } from './textos.js';
+
 const q = new URLSearchParams(location.search);
 const esc = q.get('e') || 'parte';
 window.__llamadas = [];
-const conConsent = ['parte', 'visto', 'singps', 'sinpartes'].includes(esc);
+const conConsent = ['parte', 'visto', 'singps', 'sinpartes', 'antiguo'].includes(esc);
+const fila = (modulo, version) => ({ modulo, version_texto: version, otorgado_por: 'titular', otorgado_en: '2026-09-18T10:00:00Z', revocado_en: null });
 const db = {
   pacientes: { id: 'p1', nombre_visible: 'Ana Torres', menor_de_15: false, representante: null, creado_en: '2026-09-18' },
-  consentimientos: conConsent ? ['evaluaciones', 'tareas', 'diario', 'chat']
-    .filter((m) => esc !== 'singps' || m !== 'evaluaciones')
-    .map((m) => ({ modulo: m, version_texto: 'v0.2-borrador', otorgado_por: 'titular', otorgado_en: '2026-09-18T10:00:00Z', revocado_en: null })) : [],
+  consentimientos: !conConsent ? [] : esc === 'antiguo'
+    ? ['evaluaciones', 'tareas', 'diario', 'chat'].map((m) => fila(m, 'v0.2-borrador'))
+    : [fila('terapia', TERAPIA.version), ...['evaluaciones', 'tareas', 'diario', 'chat']
+      .filter((m) => esc !== 'singps' || m !== 'evaluaciones').map((m) => fila(m, APP.version))],
   uso_diario: [],
   partes: esc === 'sinpartes' ? [] : [
-    { id: 'pt2', numero: 2, fecha: '2026-09-23', terapeuta: 'David Landázuri', visto: esc === 'visto',
+    { id: 'pt2', numero: 2, fecha: '2026-09-23', terapeuta: 'David Landázuri', visto: esc === 'visto' || esc === 'antiguo',
       resumen: 'Hoy volvimos sobre la semana. Contaste que la urgencia de escribirle apareció tres veces, casi siempre de noche.\n\nNotamos juntos que después de escribirle venía un alivio corto y luego más ansiedad.',
       acuerdos: ['Cuando venga la urgencia de escribirle, esperar diez minutos y anotar qué pasó.', 'Una caminata corta el jueves.'],
       gps: null },
@@ -74,6 +80,23 @@ db.tareas = guardadoMock.tareas || (esc === 'sinpartes' ? [] : [
   { id: 't2', estado: 'pendiente', instrucciones: 'Una fila por día, aunque sea una sola actividad.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.registro_actividad, respuestas: null },
   { id: 't3', estado: 'entregada', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt1', entregada_en: '2026-09-20T15:00:00Z', material: M.matriz_hacia_lejos, respuestas: { lejos_hago: 'Quedarme en el celular', movimiento: 'Salir a caminar' } },
 ]);
+const ciclo = (piloto) => [
+  { nombre: 'Alguien importante no me responde', descripcion: 'Pasan unos minutos u horas sin respuesta de una persona que me importa.' },
+  piloto ? { nombre: 'El piloto automático: «si no estoy, me dejan»', descripcion: 'El nombre que le pusiste a ese pensamiento que llega solo.' }
+    : { nombre: 'Pienso: «me van a dejar»', descripcion: 'La mente salta a la peor conclusión.' },
+  { nombre: 'Ansiedad, el pecho apretado', descripcion: 'El cuerpo se acelera y la urgencia crece.' },
+  { nombre: 'Escribo muchos mensajes seguidos', descripcion: 'Para calmar la urgencia, escribo una y otra vez.' },
+  { nombre: 'Alivio corto, y después más miedo', descripcion: 'Baja un momento y vuelve más fuerte.' }];
+db.mapas = esc === 'sinpartes' ? [] : [
+  { id: 'm2', terapeuta: 'David Landázuri', compartido_en: '2026-10-20T21:00:00Z', visto: esc !== 'parte',
+    nota: 'Así quedó el ciclo que dibujamos hoy. Le pusiste nombre: el piloto automático.',
+    contenido: { ciclo: ciclo(true),
+      protege: [{ nombre: 'Esperar diez minutos y anotar qué pasó', descripcion: 'Lo lograste dos de cuatro veces.' }, { nombre: 'Caminar' }, { nombre: 'Hablar con mi hermana' }],
+      rumbo: [{ nombre: 'Relaciones tranquilas, sin miedo constante' }, { nombre: 'Cuidarme a mí también' }] } },
+  { id: 'm1', terapeuta: 'David Landázuri', compartido_en: '2026-09-24T20:00:00Z', visto: true,
+    nota: 'Un primer dibujo de lo que te pasa cuando alguien no te responde.',
+    contenido: { ciclo: ciclo(false), protege: [{ nombre: 'Hablar con mi hermana' }], rumbo: [{ nombre: 'Relaciones tranquilas, sin miedo constante' }] } },
+];
 const persistir = () => sessionStorage.setItem('mockdb', JSON.stringify({ claves: db.diario_claves, entradas: db.diario_entradas, acuerdos: db.acuerdos_hechos, tareas: db.tareas }));
 window.__db = db;
 
@@ -120,6 +143,8 @@ export function createClient() {
     from: consulta,
     rpc: (n, a = {}) => {
       __llamadas.push([n, a]);
+      if (n === 'mis_mapas') return r(JSON.parse(JSON.stringify(db.mapas)));
+      if (n === 'marcar_mapa_visto') { const m = db.mapas.find((x) => x.id === a.p_mapa); if (m) m.visto = true; return r(null); }
       if (n === 'mis_tareas') return r(JSON.parse(JSON.stringify(db.tareas)));
       if (n === 'guardar_tarea') {
         const t = db.tareas.find((x) => x.id === a.p_tarea);

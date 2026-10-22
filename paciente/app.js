@@ -17,11 +17,12 @@ import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';
 import { TERAPIA, GRABACION, APP, MODULOS, CONTACTO_DATOS, GPS, textoDe } from './textos.js';
 import { crearDiario } from './diario.js';
 import { crearTareas } from './tareas.js';
-import { icono, aplicarTema } from './ui.js';
+import { icono, aplicarTema, caraDafne } from './ui.js';
 import { crearChat } from './chat.js';
 import { crearPortada } from './portada.js';
 import { crearHistorial } from './historial.js';
 import { crearRecursos } from './recursos.js';
+import { crearMapa } from './mapa.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -49,6 +50,7 @@ const estado = {
   proxima: null,         // fecha de la próxima sesión programada, si hay
   tareas: [],            // tareas asignadas (no las retiradas), con su borrador o lo entregado
   hechos: new Set(),     // acuerdos marcados como hechos: "parteId:índice". Solo los ve el paciente
+  mapas: [],             // mapas compartidos por el terapeuta, del más reciente al más antiguo
 };
 
 // ── Utilidades ──────────────────────────────────────────────────────────────
@@ -408,7 +410,7 @@ function enlazarAcuerdos(raiz = $app) {
 }
 
 // Todo lo del proceso del paciente, de una vez.
-const cargarTodo = () => Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos()]);
+const cargarTodo = () => Promise.all([cargarPartes(), cargarProximaSesion(), tareas.cargar(), cargarHechos(), mapa.cargar()]);
 
 // El inicio es la portada (portada.js): Dafne, sus globos y seis botones.
 function pantallaInicio() {
@@ -442,6 +444,8 @@ const chat = crearChat({
   TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar,
   falta: { terapia: () => !terapiaVigente(), app: () => !appVigente() },
   irAPortada: () => pantallaInicio(),
+  mapaNuevo: () => mapa.nuevo(),
+  irAMapa: () => mapa.pantalla(),
 });
 
 // ── Portada, historial y recursos ───────────────────────────────────────────
@@ -452,9 +456,13 @@ const historial = crearHistorial({
 const recursos = crearRecursos({
   pintar, esc, cabecera, barraCrisis, volverAlInicio: () => pantallaInicio(), planDeCrisis: () => tareas.planDeCrisis(),
 });
+const mapa = crearMapa({
+  sb, pintar, esc, cabecera, barraCrisis, estado, chat, primerNombre, volverAlInicio: () => pantallaInicio(),
+});
 const portada = crearPortada({
   pintar, esc, estado, entorno: ENTORNO, cargarTodo, primerNombre, fechaSesion, gpsPendiente, tareas, chat,
   pantallaHistorial: () => historial.abrir(),
+  mapa,
   pantallaRecursos: () => recursos.pantallaLista(),
   pantallaPrivacidad: () => pantallaPrivacidad(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
@@ -472,6 +480,7 @@ function pantallaCrisis({ alContinuar, nota, manual = false } = {}) {
   pintar(`
     ${cabecera()}
     <main class="centro">
+      <img class="cara-ayuda" src="${caraDafne('serena')}" alt="" width="96" height="96">
       <h1 tabindex="-1">${manual ? 'Ayuda ahora' : 'Esto es importante'}</h1>
       <p>${manual ? 'Si estás en peligro o en crisis, llama ahora. No tienes que sostenerlo en soledad.'
         : 'Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.'}</p>
@@ -673,6 +682,7 @@ async function descargarMisDatos(e) {
           : (t.material.campos || []).filter((c) => t.respuestas?.[c.clave] != null && t.respuestas[c.clave] !== '')
             .map((c) => ({ pregunta: c.pregunta, respuesta: t.respuestas[c.clave] })),
       })),
+      mapas_compartidos: estado.mapas.map((m) => ({ compartido_en: m.compartido_en, nota: m.nota, ...m.contenido })),
       diario: diarioLegible ?? 'Tu diario está cifrado y el código no está en este teléfono. Ábrelo aquí con tu código y vuelve a descargar.',
       uso_de_la_app: uso || [],
     };
