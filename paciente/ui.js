@@ -21,14 +21,6 @@ const TRAZOS = {
   micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
 };
 
-// Las caras de Dafne (ilustraciones de David, 22 oct; originales en
-// diseno/dafne-originales): personaje ilustrado, no humano, feminizado a
-// propósito y sin manos. `neutral` es la de siempre; las demás acompañan
-// momentos:
-//   contenta: saludo, resumen nuevo, diario guardado · feliz: algo entregado
-//   o respondido · pensativa: "¿por dónde quieres empezar?" · serena: ayuda
-//   y riesgo (calma, no tristeza).
-// Falta `tranquila` (ojos cerrados, para la respiración): hasta tenerla, neutral.
 // Dictar (David, 22 oct). El dictado lo hace el teclado del teléfono: es
 // gratis, muchas veces ocurre en el propio teléfono y EJE no toca el audio
 // (el diario sigue cifrado y privado). Una página web no puede abrir el
@@ -48,7 +40,23 @@ export const avatar = (nombre, esc) => (nombre ? `<span class="avatar" aria-hidd
 export const firma = (nombre, esc, texto = 'Lo dejó') => (nombre
   ? `<p class="firma">${avatar(nombre, esc)}<span>${esc(texto)} <strong>${esc(nombre)}</strong></span></p>` : '');
 
-export const caraDafne = (nombre = 'neutral') => `dafne/${nombre}.webp`;
+// Las caras de Dafne (ilustraciones de David, 22 oct; originales en
+// diseno/dafne-originales): personaje ilustrado, no humano, feminizado a
+// propósito y sin manos. `neutral` es la de siempre; las demás acompañan
+// momentos:
+//   contenta: saludo, resumen nuevo, diario guardado · feliz: algo entregado
+//   o respondido · pensativa: "¿por dónde quieres empezar?" · serena: ayuda
+//   y riesgo (calma, no tristeza).
+//   tranquila: ojos cerrados, para respirar (22 oct; en AVIF, con respaldo
+//   PNG para teléfonos viejos).
+export const caraDafne = (nombre = 'neutral') => (nombre === 'tranquila' ? 'dafne/tranquila.avif' : `dafne/${nombre}.webp`);
+
+// Una ilustración (paciente/ilustraciones): AVIF, que pesa poco, y JPG de
+// respaldo para los teléfonos que no lo leen. Decorativa: el texto la explica.
+export const ilustracion = (nombre, ancho = 1200, alto = 800) => `<picture class="ilustracion"><source srcset="ilustraciones/${nombre}.avif" type="image/avif"><img src="ilustraciones/${nombre}.jpg" alt="" width="${ancho}" height="${alto}" decoding="async"></picture>`;
+
+// Dafne con los ojos cerrados, con su respaldo PNG.
+export const dafneTranquila = (clase = '') => `<picture class="${clase}"><source srcset="dafne/tranquila.avif" type="image/avif"><img src="dafne/tranquila.png" alt="" width="600" height="600"></picture>`;
 
 export function icono(nombre, etiqueta = '') {
   const accesible = etiqueta ? `role="img" aria-label="${etiqueta}"` : 'aria-hidden="true"';

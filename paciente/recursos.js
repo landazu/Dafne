@@ -9,11 +9,12 @@
 //
 // 22 oct (David): más recursos y que se expliquen solos. Se agrupan por para
 // qué sirven y hay cuatro tipos: ficha (para leer), metáfora de ACT (historia
-// con dibujo), ejercicio guiado de CFT (paso a paso, con respiración) e
+// con su ilustración), ejercicio guiado de CFT (paso a paso, con respiración) e
 // interactivo (rueda de emociones, hojas en el río). Los nuevos son BORRADOR
 // de la IA con palabras propias: David los revisa (recursos-vivos.js).
 
-import { ILUSTRACIONES, htmlRueda, enlazarRueda, htmlHojas, enlazarHojas,
+import { ilustracion } from './ui.js';
+import { htmlRueda, enlazarRueda, htmlHojas, enlazarHojas,
   htmlRespiracion, enlazarRespiracion, htmlGuiada, enlazarGuiada } from './recursos-vivos.js';
 
 export const GRUPOS = [
@@ -113,7 +114,7 @@ export const RECURSOS = [
     cierre: 'Los pensamientos van y vienen. Tú puedes mirarlos pasar sin tener que hacer lo que dicen.',
   },
   {
-    clave: 'autobus', grupo: 'distancia', tipo: 'metafora', dibujo: 'autobus',
+    clave: 'autobus', grupo: 'distancia', tipo: 'metafora', dibujo: 'metafora-autobus', alto: 800,
     titulo: 'Los pasajeros del autobús',
     para: 'Cuando tus pensamientos quieren decidir por ti',
     historia: [
@@ -126,7 +127,7 @@ export const RECURSOS = [
     prueba: 'Cuando aparezca un pasajero ruidoso, ponle nombre («ahí está el de "no vas a poder"») y pregúntate: ¿hacia dónde quiero llevar el autobús ahora?',
   },
   {
-    clave: 'arenas', grupo: 'distancia', tipo: 'metafora', dibujo: 'arenas',
+    clave: 'arenas', grupo: 'distancia', tipo: 'metafora', dibujo: 'metafora-arenas', alto: 800,
     titulo: 'Arenas movedizas',
     para: 'Cuando luchar contra lo que sientes lo empeora',
     historia: [
@@ -137,7 +138,7 @@ export const RECURSOS = [
     prueba: 'La próxima vez que aparezca una emoción difícil, en vez de empujarla, nota dónde la sientes en el cuerpo y respira hacia ese lugar, como dándole espacio.',
   },
   {
-    clave: 'cielo', grupo: 'distancia', tipo: 'metafora', dibujo: 'cielo',
+    clave: 'cielo', grupo: 'distancia', tipo: 'metafora', dibujo: 'metafora-cielo', ancho: 1216, alto: 684,
     titulo: 'El cielo y el clima',
     para: 'Para recordar que eres más que lo que sientes ahora',
     historia: [
@@ -148,7 +149,7 @@ export const RECURSOS = [
     prueba: 'En medio de una emoción fuerte, cambia «tengo miedo» por «estoy notando que tengo miedo». Nota si algo cambia, aunque sea un poco.',
   },
   {
-    clave: 'cuerda', grupo: 'distancia', tipo: 'metafora', dibujo: 'cuerda',
+    clave: 'cuerda', grupo: 'distancia', tipo: 'metafora', dibujo: 'metafora-cuerda', alto: 800,
     titulo: 'La cuerda y el monstruo',
     para: 'Cuando estás en una pelea que no se puede ganar',
     historia: [
@@ -160,7 +161,7 @@ export const RECURSOS = [
     prueba: '¿De qué cuerda estás tirando estos días? Si la soltaras un rato, ¿qué harías con las manos libres?',
   },
   {
-    clave: 'lugar', grupo: 'amabilidad', tipo: 'guiada',
+    clave: 'lugar', grupo: 'amabilidad', tipo: 'guiada', dibujo: 'cft-lugar',
     titulo: 'Un lugar que te calma',
     para: 'Para crear un refugio al que puedas volver',
     intro: 'Un ejercicio de imaginación para crear un lugar que te dé calma y seguridad. Busca un momento tranquilo, siéntate cómodo/a y avanza a tu ritmo. Si en vez de calma aparece algo difícil, abre los ojos, mira a tu alrededor y vuelve cuando quieras.',
@@ -177,7 +178,7 @@ export const RECURSOS = [
     cierre: 'Al principio la imagen puede ser borrosa o cambiar. Es normal: con la práctica se vuelve más clara.',
   },
   {
-    clave: 'yo_compasivo', grupo: 'amabilidad', tipo: 'guiada',
+    clave: 'yo_compasivo', grupo: 'amabilidad', tipo: 'guiada', dibujo: 'cft-yo-compasivo',
     titulo: 'Tu yo compasivo',
     para: 'Cuando te tratas con dureza',
     intro: 'Un ejercicio para practicar hablarte con la amabilidad con que hablarías a alguien que quieres. Puede sentirse raro o incómodo al principio: es una habilidad, y se entrena.',
@@ -228,7 +229,7 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     let cuerpo = '';
     if (r.tipo === 'metafora') {
       cuerpo = `
-        <div class="dibujo-metafora">${ILUSTRACIONES[r.dibujo] || ''}</div>
+        <div class="dibujo-recurso">${ilustracion(r.dibujo, r.ancho || 1200, r.alto)}</div>
         <div class="historia">${r.historia.map((p) => `<p>${esc(p)}</p>`).join('')}</div>
         <div class="tarjeta destacada"><p class="sub">Lo que te propone</p><p>${esc(r.idea)}</p></div>
         <div class="tarjeta"><p class="sub">Pruébalo</p><p>${esc(r.prueba)}</p></div>

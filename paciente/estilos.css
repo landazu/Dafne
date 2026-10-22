@@ -639,8 +639,9 @@ body.en-portada {
 @media (prefers-reduced-motion: reduce) { .rueda-giro, .rueda-etq { transition: none; } }
 
 /* Hojas en el río */
-.rio { position: relative; height: 200px; margin: 12px 0 14px; border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(180deg, var(--rio), var(--rio-2)); box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.08); }
-.rio-agua { position: absolute; inset: 0; opacity: 0.5; background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(255, 255, 255, 0.35) 22px 24px, transparent 24px 60px); background-size: 240px 100%; }
+.rio { position: relative; aspect-ratio: 16 / 9; height: auto; margin: 12px 0 14px; border-radius: var(--r-lg); overflow: hidden; background: linear-gradient(180deg, var(--rio), var(--rio-2)); box-shadow: var(--sombra-2); }
+.rio .ilustracion img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; }
+.rio-agua { position: absolute; inset: 0; opacity: 0.22; background: repeating-linear-gradient(100deg, transparent 0 22px, rgba(255, 255, 255, 0.35) 22px 24px, transparent 24px 60px); background-size: 240px 100%; }
 .hoja {
   position: absolute; left: 0; top: var(--y); max-width: 70%; padding: 8px 16px; min-width: 34px; min-height: 22px;
   background: var(--hoja); color: #fff; font: 500 0.92rem/1.3 var(--serif);
@@ -663,7 +664,7 @@ body.en-portada {
 .fila-hoja input { flex: 1; }
 
 /* Respiración */
-.respiracion { display: grid; place-items: center; height: 260px; margin: 8px 0; }
+.respiracion { display: grid; place-items: center; margin: 8px 0 4px; padding-top: 10px; }
 .burbuja-aire {
   width: 220px; height: 220px; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 40% 35%, var(--superficie), var(--oliva-tinte) 70%);
@@ -672,7 +673,8 @@ body.en-portada {
 }
 .burbuja-aire.inhala { transform: scale(1); }
 .burbuja-aire.exhala { transform: scale(0.6); }
-.burbuja-aire span { font: 500 1.3rem var(--serif); color: var(--oliva-titulo); transform: scale(1.2); }
+.cara-aire img { width: 150px; height: 150px; display: block; }
+.aire-texto { margin: 18px 0 0; font: 500 var(--t-xl) var(--serif); color: var(--oliva-titulo); min-height: 1.6em; }
 .centrado { justify-content: center; text-align: center; }
 
 /* Ejercicio guiado */
@@ -688,40 +690,11 @@ body.en-portada {
   .guia-paso.cambia { animation: entra var(--lento) var(--salida) both; }
 }
 
-/* Metáforas: dibujo de línea y la historia en serif. */
-.dibujo-metafora { margin: 8px 0 12px; padding: 12px; border-radius: var(--r-lg); background: var(--oliva-tinte); color: var(--accion); }
-.ilustra { width: 100%; height: auto; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.ilustra text { fill: var(--crisis); stroke: none; font: italic 600 11px var(--serif); }
-.ilu-camino { stroke-dasharray: 14 10; }
-.ilu-arena { stroke: var(--oliva); }
-.ilu-cielo { stroke: none; }
-.ilu-fondo-cielo { fill: var(--pizarra-tinte); }
-.ilu-nube { fill: var(--superficie); }
-.ilu-sol { fill: var(--e-alegria); stroke: var(--e-alegria-t); stroke-width: 1.5; }
-.ilu-monstruo { fill: var(--e-miedo); stroke: var(--e-miedo-t); }
-.ilu-monstruo circle { fill: var(--e-miedo-t); stroke: none; }
-.ilu-monstruo .ilu-boca { fill: none; }
-.ilu-abismo { stroke-dasharray: 3 5; opacity: 0.6; }
+/* Ilustraciones de los recursos (de David, en el estilo de Dafne). */
+.dibujo-recurso { margin: 8px -4px 14px; }
+.ilustracion img { display: block; width: 100%; height: auto; border-radius: var(--r-xl); box-shadow: var(--sombra-2); background: var(--oliva-tinte); }
+:root[data-tema="noche"] .ilustracion img { filter: brightness(0.86) saturate(0.95); }
 .historia p { font: 1.08rem/1.6 var(--serif); color: var(--tinta); }
-@media (prefers-reduced-motion: no-preference) {
-  .ilu-camino { animation: camino 1.2s linear infinite; }
-  @keyframes camino { to { stroke-dashoffset: -24; } }
-  .ilu-bus { animation: traqueteo 0.6s ease-in-out infinite alternate; }
-  @keyframes traqueteo { to { transform: translateY(-1.5px); } }
-  .ilu-voces text { animation: voz 2.4s ease-in-out infinite; }
-  .ilu-voces text + text { animation-delay: 1.2s; }
-  @keyframes voz { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
-  .ilu-arena.a1 { animation: ola 4s ease-in-out infinite alternate; }
-  .ilu-arena.a2 { animation: ola 5s ease-in-out infinite alternate-reverse; }
-  @keyframes ola { to { transform: translateX(-12px); } }
-  .ilu-flota { animation: flotar 4s ease-in-out infinite; }
-  @keyframes flotar { 50% { transform: translateY(-4px); } }
-  .ilu-nube.n1 { animation: nube 18s linear infinite alternate; }
-  .ilu-nube.n2 { animation: nube 24s linear infinite alternate-reverse; }
-  @keyframes nube { to { transform: translateX(40px); } }
-  .ilu-cuerda { animation: tensa 2.6s ease-in-out infinite; }
-  @keyframes tensa { 50% { d: path("M58 64 Q120 70 176 62"); } }
-}
 
 /* ════════════════════════════════════════════════════════════════════════════
    Acabado profesional (22 oct): barra superior única, estados de carga,

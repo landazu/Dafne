@@ -1,7 +1,10 @@
+import { ilustracion, dafneTranquila } from './ui.js';
+
 // Recursos que se usan, no solo se leen (David, 22 oct: "cosas que sean
 // autoexplicativas"): la rueda de emociones, las hojas en el río, la
-// respiración de ritmo tranquilizador y los ejercicios guiados de CFT. Y las
-// ilustraciones de las metáforas de ACT.
+// respiración de ritmo tranquilizador y los ejercicios guiados de CFT. Las
+// ilustraciones son de David (diseno/ilustraciones-originales), en el estilo
+// de Dafne.
 //
 // Nada de lo que el paciente toca o escribe aquí se guarda: para registrar,
 // el diario (cada recurso ofrece "Escribir sobre esto en mi diario").
@@ -117,7 +120,7 @@ export function enlazarRueda(esc, escribir) {
 
 export function htmlHojas() {
   return `
-    <div class="rio" id="rio" aria-hidden="true"><div class="rio-agua"></div></div>
+    <div class="rio" id="rio" aria-hidden="true">${ilustracion('hojas-rio', 1216, 684)}<div class="rio-agua"></div></div>
     <label for="hoja-texto" class="sub">Escribe un pensamiento y suéltalo</label>
     <div class="fila-hoja">
       <input type="text" id="hoja-texto" maxlength="80" placeholder="Por ejemplo: «no voy a poder»" autocomplete="off">
@@ -164,7 +167,8 @@ const EXHALA = 6000;
 export function htmlRespiracion() {
   return `
     <div class="respiracion">
-      <div class="burbuja-aire" id="aire"><span id="aire-texto">Cuando quieras</span></div>
+      <div class="burbuja-aire" id="aire">${dafneTranquila('cara-aire')}</div>
+      <p class="aire-texto" id="aire-texto" aria-live="polite">Cuando quieras</p>
     </div>
     <div class="chips centrado" role="group" aria-label="Cuánto tiempo" data-unico="true">
       <button type="button" data-min="1" aria-pressed="false">1 minuto</button>
@@ -216,6 +220,7 @@ export function enlazarRespiracion() {
 
 export function htmlGuiada(r, esc) {
   return `
+    ${r.dibujo ? `<div class="dibujo-recurso">${ilustracion(r.dibujo)}</div>` : ''}
     <div class="guia">
       <div class="guia-fondo" aria-hidden="true"></div>
       <p class="guia-paso" id="guia-paso" aria-live="polite">${esc(r.guia[0])}</p>
@@ -253,28 +258,3 @@ export function enlazarGuiada(r, escribir) {
   });
   document.getElementById('guia-escribir').addEventListener('click', () => escribir(r.titulo.toLowerCase()));
 }
-
-// ── Ilustraciones de las metáforas ──────────────────────────────────────────
-// Dibujos de línea, con el color del tema y un movimiento lento.
-
-export const ILUSTRACIONES = {
-  autobus: `<svg viewBox="0 0 240 110" aria-hidden="true" class="ilustra">
-    <path class="ilu-camino" d="M0 96 H240"/>
-    <g class="ilu-bus"><rect x="58" y="34" width="120" height="50" rx="10"/><path d="M70 46h20v14H70zM98 46h20v14H98zM126 46h20v14h-20zM154 46h14v22h-14z"/>
-    <circle cx="86" cy="86" r="9"/><circle cx="152" cy="86" r="9"/></g>
-    <g class="ilu-voces"><text x="74" y="22">¡no puedes!</text><text x="150" y="16">¡gira!</text></g></svg>`,
-  arenas: `<svg viewBox="0 0 240 110" aria-hidden="true" class="ilustra">
-    <path class="ilu-arena a1" d="M0 70 Q30 62 60 70 T120 70 T180 70 T240 70"/>
-    <path class="ilu-arena a2" d="M0 84 Q30 76 60 84 T120 84 T180 84 T240 84"/>
-    <g class="ilu-flota"><circle cx="120" cy="54" r="9"/><path d="M92 64 L148 64"/></g></svg>`,
-  cielo: `<svg viewBox="0 0 240 110" aria-hidden="true" class="ilustra ilu-cielo">
-    <rect x="0" y="0" width="240" height="110" rx="14" class="ilu-fondo-cielo"/>
-    <g class="ilu-nube n1"><ellipse cx="50" cy="40" rx="26" ry="12"/><ellipse cx="66" cy="34" rx="16" ry="11"/></g>
-    <g class="ilu-nube n2"><ellipse cx="150" cy="70" rx="30" ry="13"/><ellipse cx="168" cy="62" rx="18" ry="12"/></g>
-    <circle class="ilu-sol" cx="200" cy="28" r="10"/></svg>`,
-  cuerda: `<svg viewBox="0 0 240 110" aria-hidden="true" class="ilustra">
-    <path class="ilu-abismo" d="M104 100 V60 M136 100 V60"/>
-    <g class="ilu-persona"><circle cx="40" cy="44" r="8"/><path d="M40 52 V76 M40 76 L32 94 M40 76 L48 94 M40 60 L58 64"/></g>
-    <path class="ilu-cuerda" d="M58 64 Q120 74 176 62"/>
-    <g class="ilu-monstruo"><path d="M186 46 l-4 -12 l10 8 M206 46 l4 -12 l-10 8"/><ellipse cx="196" cy="66" rx="20" ry="22"/><circle cx="189" cy="60" r="2.8"/><circle cx="203" cy="60" r="2.8"/><path class="ilu-boca" d="M189 74 q7 4 14 0"/></g></svg>`,
-};

@@ -45,6 +45,7 @@ export function crearChat(ctx) {
     cara = nombre;
     const img = document.getElementById('c-cara');
     if (img && !img.src.endsWith(caraDafne(nombre))) {
+      img.onerror = () => { img.onerror = null; img.src = caraDafne('neutral'); };   // sin AVIF
       img.src = caraDafne(nombre);
       img.classList.remove('cambia'); void img.offsetWidth; img.classList.add('cambia');
     }
@@ -234,6 +235,7 @@ export function crearChat(ctx) {
       return escribir({ saltar: true });
     }
     if (paso.tipo === 'pausa') {
+      ponerCara('tranquila');
       await dafne(`<p class="afirmacion">${esc(paso.pregunta)}</p><p>${esc(paso.texto)}</p><div class="respira" aria-hidden="true"></div>`, { html: true, clase: 'control' });
       await opciones(['Listo, sigo']);
       return null;

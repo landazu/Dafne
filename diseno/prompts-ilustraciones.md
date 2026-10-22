@@ -162,5 +162,7 @@ olive-tinted radial glow behind her. Nothing else.
 
 ---
 
-**Prioridad**, si quieres empezar por pocas: `dafne-tranquila`, las cuatro
+**Hechas (22 oct):** dafne-tranquila, las cuatro metáforas, hojas-rio, cft-lugar y cft-yo-compasivo. **Faltan:** íconos de los grupos, dafne-descansa, dafne-sin-conexion, icono-app y arranque.
+
+**Prioridad original**, si quieres empezar por pocas: `dafne-tranquila`, las cuatro
 metáforas, `cft-lugar`, `cft-yo-compasivo` y el `icono-app`.
