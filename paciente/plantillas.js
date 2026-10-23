@@ -119,6 +119,22 @@ export const DIARIOS = [
   },
 ];
 
+// Agregado el 22 oct (David), desde Recursos → "Lo que me nutrió hoy".
+// BORRADOR de la IA, para revisar.
+DIARIOS.push({
+  clave: 'nutre',
+  titulo: 'Lo que me nutrió hoy',
+  resumen: 'Algo que te hizo bien, qué sentiste y qué necesidad cubrió.',
+  intro: 'No se trata de obligarte a ver lo bueno ni de negar lo difícil: es notar también lo que te hace bien, aunque sea pequeño.',
+  pasos: [
+    { tipo: 'texto', clave: 'que_paso', pregunta: '¿Qué pasó hoy que te hizo bien?', ayuda: 'Algo pequeño cuenta: un café caliente, un mensaje, un rato de sol.', filas: 4 },
+    emocion({ pregunta: '¿Qué sentiste?' }),
+    { tipo: 'marcas', clave: 'necesidad', pregunta: '¿Qué necesidad cubrió?', ayuda: 'Marca las que apliquen.',
+      opciones: ['descanso', 'compañía', 'calma', 'sentirme útil', 'juego', 'reconocimiento', 'cuidar mi cuerpo', 'belleza', 'aprender algo'], otro: true },
+    { tipo: 'texto', clave: 'mas', pregunta: '¿Cómo podrías darte un poco más de esto?', ayuda: 'Un paso pequeño, para esta semana.', filas: 3 },
+  ],
+});
+
 // Después de guardar: una línea de contención escrita por personas, no
 // generada. No resuelve nada ni interpreta: acompaña.
 export const CIERRES = [

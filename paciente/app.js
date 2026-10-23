@@ -514,6 +514,7 @@ const historial = crearHistorial({
 const recursos = crearRecursos({
   pintar, esc, cabecera, barraCrisis, volverAlInicio: () => pantallaInicio(), planDeCrisis: () => tareas.planDeCrisis(),
   escribir: (tema) => chat.abrir({ intencion: 'diario', tema }),
+  escribirCon: (plantilla) => chat.abrir({ intencion: 'diario', plantilla }),
 });
 const mapa = crearMapa({
   sb, pintar, esc, cabecera, barraCrisis, estado, chat, primerNombre, volverAlInicio: () => pantallaInicio(),

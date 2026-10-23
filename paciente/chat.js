@@ -957,7 +957,7 @@ export function crearChat(ctx) {
   // Desde la portada. `intencion`: 'agenda' (tocar a Dafne o un globo),
   // 'diario', 'tareas', 'tests' o 'dia' (con `fecha`, desde el historial).
   // La primera vez en la sesión, Dafne saluda; después sigue el mismo hilo.
-  async function abrir({ intencion = 'agenda', fecha, filtro, tema } = {}) {
+  async function abrir({ intencion = 'agenda', fecha, filtro, tema, plantilla } = {}) {
     await cargarTodo();
     const primeraVez = !historial.length;
     interrumpir();
@@ -969,7 +969,8 @@ export function crearChat(ctx) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);
     }
-    const guion = { diario: tema ? () => diarioSobre(tema) : elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
+    const conPlantilla = DIARIOS.find((d) => d.clave === plantilla);
+    const guion = { diario: conPlantilla ? () => diarioGuiado(conPlantilla) : tema ? () => diarioSobre(tema) : elegirDiario, tareas: mostrarTareas, tests: mostrarTests, dia: () => verDia(fecha, filtro) }[intencion];
     correr(guion || (() => {}));
   }
 

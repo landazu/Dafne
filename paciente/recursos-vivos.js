@@ -1,7 +1,7 @@
 import { ilustracion, dafneTranquila } from './ui.js';
 
 // Recursos que se usan, no solo se leen (David, 22 oct: "cosas que sean
-// autoexplicativas"): la rueda de emociones, las hojas en el río, la
+// autoexplicativas"): la rueda de emociones (de Willcox, desde el 23 oct), las hojas en el río, la
 // respiración de ritmo tranquilizador y los ejercicios guiados de CFT. Las
 // ilustraciones son de David (diseno/ilustraciones-originales), en el estilo
 // de Dafne.
@@ -13,104 +13,146 @@ import { ilustracion, dafneTranquila } from './ui.js';
 // ejercicios clásicos de ACT y CFT: David los revisa antes de lanzar.
 
 // ── Rueda de emociones ──────────────────────────────────────────────────────
-// Ocho familias, de las agradables a las difíciles, cada una con palabras más
-// precisas, lo que suele decirte y lo que suele necesitar (la emoción como
-// mensaje, no como problema).
+// Decisión de David (23 oct): la rueda de los sentimientos de Gloria Willcox
+// (1982), en la versión en español que él eligió. Tres niveles: en el centro,
+// seis emociones básicas; luego, palabras más precisas; y afuera, las más
+// precisas de todas. En el dibujo se ven los tres anillos; las palabras de los
+// niveles 2 y 3 se eligen abajo (72 palabras no se leen sobre un teléfono).
+// Cada familia trae, además, lo que suele decirte y lo que suele necesitar
+// (la emoción como mensaje, no como problema): eso es de Dafne, no de Willcox.
 
 export const EMOCIONES = [
-  { clave: 'alegria', nombre: 'Alegría', palabras: ['Contento/a', 'Entusiasmo', 'Orgullo', 'Gratitud', 'Esperanza'],
-    dice: 'Algo que te importa va bien.', necesita: 'Saborearlo sin apuro y, si quieres, compartirlo.' },
-  { clave: 'calma', nombre: 'Calma', palabras: ['Paz', 'Alivio', 'Ternura', 'Confianza', 'Satisfacción'],
-    dice: 'En este momento estás a salvo.', necesita: 'Quedarte un rato ahí, notando cómo se siente.' },
-  { clave: 'sorpresa', nombre: 'Sorpresa', palabras: ['Asombro', 'Desconcierto', 'Curiosidad', 'Sobresalto'],
-    dice: 'Pasó algo que no esperabas.', necesita: 'Un momento para entender qué pasó antes de reaccionar.' },
-  { clave: 'miedo', nombre: 'Miedo', palabras: ['Ansiedad', 'Preocupación', 'Inseguridad', 'Nervios', 'Pánico'],
-    dice: 'Algo podría ser un peligro.', necesita: 'Sentirte a salvo, y revisar si el peligro es real y qué está en tus manos.' },
-  { clave: 'enojo', nombre: 'Enojo', palabras: ['Frustración', 'Irritación', 'Rabia', 'Resentimiento', 'Impotencia'],
-    dice: 'Algo te parece injusto, o alguien cruzó un límite.', necesita: 'Poner un límite o pedir algo, sin dañar ni dañarte.' },
-  { clave: 'rechazo', nombre: 'Rechazo', palabras: ['Asco', 'Desagrado', 'Desprecio', 'Aversión'],
-    dice: 'Algo choca con lo que valoras, o te hace daño.', necesita: 'Distancia de lo que te daña, y revisar si el rechazo encaja con los hechos.' },
-  { clave: 'tristeza', nombre: 'Tristeza', palabras: ['Pena', 'Soledad', 'Decepción', 'Nostalgia', 'Desánimo'],
-    dice: 'Perdiste o extrañas algo que te importa.', necesita: 'Consuelo, compañía y tiempo.' },
-  { clave: 'verguenza', nombre: 'Vergüenza', palabras: ['Culpa', 'Humillación', 'Timidez', 'Sentirme expuesto/a'],
-    dice: 'Temes que te vean mal, o sientes que hiciste algo contra tus valores.', necesita: 'Reparar si hace falta, y tratarte como tratarías a alguien que quieres.' },
+  { clave: 'ira', nombre: 'Ira',
+    dice: 'Algo te parece injusto, o alguien cruzó un límite.', necesita: 'Poner un límite o pedir algo, sin dañar ni dañarte.',
+    ramas: [['Herido', ['Apenado', 'Devastado']], ['Amenazado', ['Atacado', 'Celoso']], ['Lleno de odio', ['Resentido', 'Ultrajado']],
+      ['Loco', ['Furioso', 'Rabioso']], ['Agresivo', ['Provocador', 'Hostil']], ['Frustrado', ['Enfurecido', 'Irritado']],
+      ['Distante', ['Introvertido', 'Desconfiado']], ['Crítico', ['Escéptico', 'Sarcástico']]] },
+  { clave: 'asco', nombre: 'Asco',
+    dice: 'Algo choca con lo que valoras, o te hace daño.', necesita: 'Distancia de lo que te daña, y revisar si el rechazo encaja con los hechos.',
+    ramas: [['Disconforme', ['Moralista', 'Reacio']], ['Decepcionado', ['Repugnante', 'Revoltoso']],
+      ['Horrible', ['Asco', 'Odioso']], ['Abstinencia', ['Aversión', 'Vacilante']]] },
+  { clave: 'tristeza', nombre: 'Tristeza',
+    dice: 'Perdiste o extrañas algo que te importa.', necesita: 'Consuelo, compañía y tiempo.',
+    ramas: [['Culpable', ['Arrepentido', 'Avergonzado']], ['Abandonado', ['Ignorado', 'Victimizado']], ['Desesperado', ['Desvalido', 'Vulnerable']],
+      ['Deprimido', ['Melancólico', 'Vacío']], ['Solo', ['Desamparado', 'Aislado']], ['Aburrido', ['Apático', 'Indiferente']]] },
+  { clave: 'felicidad', nombre: 'Felicidad',
+    dice: 'Algo que te importa va bien.', necesita: 'Saborearlo sin apuro y, si quieres, compartirlo.',
+    ramas: [['Optimista', ['Inspirado', 'Abierto']], ['Íntimo', ['Bromista', 'Sensible']], ['Pacífico', ['Esperanzado', 'Cariñoso']],
+      ['Poderoso', ['Provocativo', 'Valiente']], ['Aceptado', ['Satisfecho', 'Respetado']], ['Orgulloso', ['Seguro', 'Importante']],
+      ['Interesado', ['Curioso', 'Entretenido']], ['Alegre', ['Eufórico', 'Liberado']]] },
+  { clave: 'sorpresa', nombre: 'Sorpresa',
+    dice: 'Pasó algo que no esperabas.', necesita: 'Un momento para entender qué pasó antes de reaccionar.',
+    ramas: [['Entusiasmado', ['Enérgico', 'Entusiasta']], ['Asombrado', ['Impresionado', 'Estupefacto']],
+      ['Confundido', ['Perplejo', 'Desilusionado']], ['Sorprendido', ['Abatido', 'Conmocionado']]] },
+  { clave: 'miedo', nombre: 'Miedo',
+    dice: 'Algo podría ser un peligro.', necesita: 'Sentirte a salvo, y revisar si el peligro es real y qué está en tus manos.',
+    ramas: [['Asustado', ['Aterrado', 'Espantado']], ['Ansioso', ['Agobiado', 'Preocupado']], ['Inseguro', ['Insuficiente', 'Inferior']],
+      ['Sumiso', ['Inútil', 'Insignificante']], ['Rechazado', ['Marginado', 'Alienado']], ['Humillado', ['Irrespetado', 'Ridiculizado']]] },
 ];
 
-const R_FUERA = 100;
-const R_DENTRO = 36;
+// Radios de los anillos: centro, básicas, nivel 2 y nivel 3.
+const R = [19, 54, 79, 100];
 const punto = (r, grados) => {
   const a = ((grados - 90) * Math.PI) / 180;
   return [r * Math.cos(a), r * Math.sin(a)];
 };
-
-function sector(i, n) {
-  const a0 = (i * 360) / n; const a1 = ((i + 1) * 360) / n;
-  const [x0, y0] = punto(R_FUERA, a0); const [x1, y1] = punto(R_FUERA, a1);
-  const [x2, y2] = punto(R_DENTRO, a1); const [x3, y3] = punto(R_DENTRO, a0);
+function anillo(r0, r1, a0, a1) {
   const f = (v) => v.toFixed(2);
-  return `M ${f(x0)} ${f(y0)} A ${R_FUERA} ${R_FUERA} 0 0 1 ${f(x1)} ${f(y1)} L ${f(x2)} ${f(y2)} A ${R_DENTRO} ${R_DENTRO} 0 0 0 ${f(x3)} ${f(y3)} Z`;
+  const [x0, y0] = punto(r1, a0); const [x1, y1] = punto(r1, a1);
+  const [x2, y2] = punto(r0, a1); const [x3, y3] = punto(r0, a0);
+  return `M ${f(x0)} ${f(y0)} A ${r1} ${r1} 0 0 1 ${f(x1)} ${f(y1)} L ${f(x2)} ${f(y2)} A ${r0} ${r0} 0 0 0 ${f(x3)} ${f(y3)} Z`;
 }
 
 export function htmlRueda(esc) {
-  const n = EMOCIONES.length;
+  const paso = 360 / EMOCIONES.length;
   return `
     <div class="rueda" style="--giro: 0deg">
       <svg viewBox="-104 -104 208 208" role="group" aria-label="Rueda de emociones">
         <g class="rueda-giro">
           ${EMOCIONES.map((e, i) => {
-            const [x, y] = punto((R_FUERA + R_DENTRO) / 2, ((i + 0.5) * 360) / n);
-            return `<g class="rueda-sector e-${e.clave}" data-emocion="${i}" role="button" tabindex="0" aria-label="${esc(e.nombre)}">
-              <path d="${sector(i, n)}"/>
-              <text class="rueda-etq" x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${esc(e.nombre)}</text>
+            const a0 = i * paso;
+            const ancho = paso / e.ramas.length;
+            const [x, y] = punto((R[0] + R[1]) / 2 + 2, a0 + paso / 2);
+            return `<g class="rueda-familia e-${e.clave}" data-emocion="${i}">
+              ${e.ramas.map(([rama, hojas], j) => `
+                <path class="anillo-2" data-rama="${j}" d="${anillo(R[1], R[2], a0 + j * ancho, a0 + (j + 1) * ancho)}"><title>${esc(rama)}</title></path>
+                ${hojas.map((h, k) => `<path class="anillo-3" data-rama="${j}" data-hoja="${k}" d="${anillo(R[2], R[3], a0 + (j + k / 2) * ancho, a0 + (j + (k + 1) / 2) * ancho)}"><title>${esc(h)}</title></path>`).join('')}`).join('')}
+              <g class="rueda-sector" role="button" tabindex="0" aria-label="${esc(e.nombre)}">
+                <path class="anillo-1" d="${anillo(R[0], R[1], a0, a0 + paso)}"/>
+                <text class="rueda-etq" x="${x.toFixed(2)}" y="${y.toFixed(2)}" text-anchor="middle" dominant-baseline="central">${esc(e.nombre)}</text>
+              </g>
             </g>`;
           }).join('')}
         </g>
-        <circle r="${R_DENTRO - 3}" class="rueda-centro"/>
+        <circle r="${R[0] - 2}" class="rueda-centro"/>
         <text class="rueda-centro-texto" id="rueda-centro" text-anchor="middle" dominant-baseline="central">¿Qué sientes?</text>
       </svg>
     </div>
     <div id="rueda-detalle" class="tarjeta detalle-emocion" aria-live="polite">
-      <p class="suave">Toca una emoción de la rueda.</p>
-    </div>`;
+      <p class="suave">Toca una emoción de la rueda. Las del centro son las básicas; hacia afuera, cada vez más precisas.</p>
+    </div>
+    <p class="nota">Basada en la rueda de los sentimientos de Gloria Willcox.</p>`;
 }
 
 export function enlazarRueda(esc, escribir) {
   const rueda = document.querySelector('.rueda');
   const centro = document.getElementById('rueda-centro');
   const detalle = document.getElementById('rueda-detalle');
+  const paso = 360 / EMOCIONES.length;
   let giro = 0;
-  const elegir = (i) => {
+  // Marca en la rueda lo elegido: la familia, la rama y la hoja.
+  const resaltar = (i, j = null, k = null) => {
+    rueda.classList.add('con-eleccion');
+    rueda.querySelectorAll('[data-emocion]').forEach((g) => g.classList.toggle('elegido', g.dataset.emocion === String(i)));
+    rueda.querySelectorAll('.anillo-2, .anillo-3').forEach((p) => p.classList.remove('marcado'));
+    const familia = rueda.querySelector(`[data-emocion="${i}"]`);
+    if (j !== null) familia.querySelector(`.anillo-2[data-rama="${j}"]`).classList.add('marcado');
+    if (k !== null) familia.querySelector(`.anillo-3[data-rama="${j}"][data-hoja="${k}"]`).classList.add('marcado');
+  };
+  const elegir = (i, j = null, k = null) => {
     const e = EMOCIONES[i];
-    // Gira por el camino corto hasta dejar la emoción arriba.
-    const objetivo = -((i + 0.5) * 360) / EMOCIONES.length;
+    // Gira por el camino corto hasta dejar la familia arriba.
+    const objetivo = -(i * paso + paso / 2);
     let delta = (objetivo - giro) % 360;
     if (delta > 180) delta -= 360;
     if (delta < -180) delta += 360;
     giro += delta;
     rueda.style.setProperty('--giro', `${giro}deg`);
-    rueda.querySelectorAll('[data-emocion]').forEach((s) => s.classList.toggle('elegido', s.dataset.emocion === String(i)));
-    rueda.classList.add('con-eleccion');
     centro.textContent = e.nombre;
-    let palabra = e.nombre;
     detalle.className = `tarjeta detalle-emocion e-${e.clave}`;
-    detalle.innerHTML = `
-      <h2>${esc(e.nombre)}</h2>
-      <p class="sub">¿Alguna de estas palabras lo dice mejor?</p>
-      <div class="chips" data-unico="true">${e.palabras.map((p) => `<button type="button" aria-pressed="false">${esc(p)}</button>`).join('')}</div>
-      <p class="sub">Qué suele decirte</p><p>${esc(e.dice)}</p>
-      <p class="sub">Qué suele necesitar</p><p>${esc(e.necesita)}</p>
-      <button class="boton secundario" type="button" id="rueda-escribir">Escribir sobre esto en mi diario</button>`;
-    detalle.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => {
-      const activo = b.getAttribute('aria-pressed') === 'true';
-      detalle.querySelectorAll('.chips button').forEach((x) => x.setAttribute('aria-pressed', 'false'));
-      b.setAttribute('aria-pressed', String(!activo));
-      palabra = activo ? e.nombre : b.textContent;
-    }));
-    document.getElementById('rueda-escribir').addEventListener('click', () => escribir(palabra.toLowerCase()));
+    const pintar = () => {
+      const ruta = [e.nombre, j !== null && e.ramas[j][0], k !== null && e.ramas[j][1][k]].filter(Boolean);
+      detalle.innerHTML = `
+        <h2>${esc(e.nombre)}</h2>
+        <p class="sub">¿Cuál se parece más a lo que sientes?</p>
+        <div class="chips nivel-2">${e.ramas.map(([r], x) => `<button type="button" data-j="${x}" aria-pressed="${x === j}">${esc(r)}</button>`).join('')}</div>
+        ${j !== null ? `<p class="sub">¿Y más precisamente?</p>
+          <div class="chips nivel-3">${e.ramas[j][1].map((h, y) => `<button type="button" data-k="${y}" aria-pressed="${y === k}">${esc(h)}</button>`).join('')}</div>` : ''}
+        ${ruta.length > 1 ? `<p class="ruta-emocion">${ruta.map((r) => `<span>${esc(r)}</span>`).join('<span class="flecha" aria-hidden="true">›</span>')}</p>` : ''}
+        <p class="sub">Qué suele decirte</p><p>${esc(e.dice)}</p>
+        <p class="sub">Qué suele necesitar</p><p>${esc(e.necesita)}</p>
+        <button class="boton secundario" type="button" id="rueda-escribir">Escribir sobre esto en mi diario</button>`;
+      detalle.querySelectorAll('[data-j]').forEach((b) => b.addEventListener('click', () => {
+        const x = Number(b.dataset.j);
+        j = j === x ? null : x; k = null; resaltar(i, j, k); pintar();
+      }));
+      detalle.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
+        const y = Number(b.dataset.k);
+        k = k === y ? null : y; resaltar(i, j, k); pintar();
+      }));
+      document.getElementById('rueda-escribir').addEventListener('click', () => escribir(ruta[ruta.length - 1].toLowerCase()));
+    };
+    resaltar(i, j, k);
+    pintar();
   };
-  rueda.querySelectorAll('[data-emocion]').forEach((s) => {
-    s.addEventListener('click', () => elegir(Number(s.dataset.emocion)));
-    s.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir(Number(s.dataset.emocion)); } });
+  rueda.querySelectorAll('[data-emocion]').forEach((g) => {
+    const i = Number(g.dataset.emocion);
+    const sector = g.querySelector('.rueda-sector');
+    sector.addEventListener('click', () => elegir(i));
+    sector.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); elegir(i); } });
+    // Tocar un anillo de afuera elige directo esa palabra.
+    g.querySelectorAll('.anillo-2, .anillo-3').forEach((p) => p.addEventListener('click', () =>
+      elegir(i, Number(p.dataset.rama), p.dataset.hoja !== undefined ? Number(p.dataset.hoja) : null)));
   });
 }
 

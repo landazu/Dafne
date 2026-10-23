@@ -12,21 +12,36 @@
 // con su ilustración), ejercicio guiado de CFT (paso a paso, con respiración) e
 // interactivo (rueda de emociones, hojas en el río). Los nuevos son BORRADOR
 // de la IA con palabras propias: David los revisa (recursos-vivos.js).
+//
+// 22 oct, noche (David): nueve más, inspirados en temas clásicos (no en los
+// textos de nadie): mapa del cuerpo, respiración cuadrada, 5-4-3-2-1 paso a
+// paso, relajación muscular progresiva, pausa de autocompasión, menú de
+// autocuidado, brújula de valores, el diario "Lo que me nutrió hoy" y dormir
+// mejor (recursos-practicas.js).
 
 import { ilustracion } from './ui.js';
 import { htmlRueda, enlazarRueda, htmlHojas, enlazarHojas,
   htmlRespiracion, enlazarRespiracion, htmlGuiada, enlazarGuiada } from './recursos-vivos.js';
+import { htmlCuerpo, enlazarCuerpo, htmlCuadrada, enlazarCuadrada, htmlAnclaje, enlazarAnclaje,
+  htmlRelajacion, enlazarRelajacion, htmlPausa, enlazarPausa, htmlAutocuidado, enlazarAutocuidado,
+  htmlBrujula, enlazarBrujula, htmlSueno, enlazarSueno, DIBUJOS } from './recursos-practicas.js';
+import { DIARIOS } from './plantillas.js';
 
 export const GRUPOS = [
   { clave: 'calmar', titulo: 'Para bajar la intensidad' },
   { clave: 'sentir', titulo: 'Para entender lo que sientes' },
   { clave: 'distancia', titulo: 'Para tomar distancia de tus pensamientos' },
   { clave: 'amabilidad', titulo: 'Para tratarte con amabilidad' },
+  { clave: 'cuidado', titulo: 'Para cuidarte en el día a día' },
   { clave: 'relaciones', titulo: 'Para tus relaciones' },
   { clave: 'rumbo', titulo: 'Para recordar hacia dónde vas' },
 ];
 
-const TIPOS = { metafora: 'Metáfora', guiada: 'Ejercicio guiado', respiracion: 'Ejercicio guiado', rueda: 'Interactivo', hojas: 'Interactivo' };
+const TIPOS = {
+  metafora: 'Metáfora', guiada: 'Ejercicio guiado', respiracion: 'Ejercicio guiado', cuadrada: 'Ejercicio guiado',
+  anclaje: 'Ejercicio guiado', relajacion: 'Ejercicio guiado', rueda: 'Interactivo', hojas: 'Interactivo',
+  cuerpo: 'Interactivo', pausa: 'Interactivo', autocuidado: 'Interactivo', brujula: 'Interactivo', sueno: 'Interactivo', diario: 'Diario',
+};
 
 export const RECURSOS = [
   {
@@ -43,18 +58,12 @@ export const RECURSOS = [
     cierre: '¿Cuál de estas te funciona mejor a ti?',
   },
   {
-    clave: 'anclaje', grupo: 'calmar',
-    titulo: 'Anclaje al presente: 5-4-3-2-1',
+    // Del Cuaderno, ahora paso a paso (22 oct): sentido por sentido, con la
+    // intensidad de 0 a 10 antes y después.
+    clave: 'anclaje', grupo: 'calmar', tipo: 'anclaje',
+    titulo: 'Anclaje al presente: 5‑4‑3‑2‑1',   // guiones que no se cortan
     para: 'Cuando la mente se va al pasado o al futuro',
-    intro: 'Cuando la mente se vaya al pasado o al futuro y el cuerpo se acelere, usa los sentidos para volver. Hazlo despacio, nombrando cada cosa.',
-    pasos: [
-      ['5', 'cosas que puedo ver'],
-      ['4', 'cosas que puedo tocar'],
-      ['3', 'cosas que puedo oír'],
-      ['2', 'cosas que puedo oler'],
-      ['1', 'cosa que puedo saborear'],
-    ],
-    cierre: '¿Cómo estabas antes (0 a 10) y cómo estás ahora?',
+    intro: 'Cuando la mente se vaya al pasado o al futuro y el cuerpo se acelere, usa los sentidos para volver. Ve sentido por sentido, despacio, nombrando cada cosa.',
   },
   {
     clave: 'accion_opuesta', grupo: 'calmar',
@@ -104,7 +113,7 @@ export const RECURSOS = [
     clave: 'rueda', grupo: 'sentir', tipo: 'rueda',
     titulo: 'Rueda de emociones',
     para: 'Para ponerle nombre a lo que sientes',
-    intro: 'Ponerle nombre a lo que sientes ya baja un poco su intensidad. Toca la emoción que más se parece a lo tuyo: verás palabras más precisas, qué suele decirte y qué suele necesitar.',
+    intro: 'Ponerle nombre a lo que sientes ya baja un poco su intensidad. En el centro están las emociones básicas; hacia afuera, palabras cada vez más precisas. Empieza por la básica que más se parezca a lo tuyo.',
   },
   {
     clave: 'hojas', grupo: 'distancia', tipo: 'hojas',
@@ -192,11 +201,75 @@ export const RECURSOS = [
     ],
     cierre: 'Si te cuesta, empieza por imaginar qué te diría alguien que te quiere bien.',
   },
+
+  // ── Prácticas (22 oct, noche) · BORRADOR para revisar ───────────────────
+  {
+    clave: 'cuadrada', grupo: 'calmar', tipo: 'cuadrada',
+    titulo: 'Respiración cuadrada',
+    para: 'Cuando la mente va muy rápido',
+    intro: 'Sigue el punto alrededor del cuadrado: inhala mientras sube, sostén el aire arriba, exhala mientras baja y sostén abajo. Cuatro tiempos iguales, como los lados de un cuadrado.',
+  },
+  {
+    clave: 'relajacion', grupo: 'calmar', tipo: 'relajacion',
+    titulo: 'Relajación muscular progresiva',
+    para: 'Cuando el cuerpo está tenso o no puedes dormir',
+    intro: 'Vas a tensar y soltar los músculos por zonas: 5 segundos apretando, 10 soltando. Al notar la diferencia, el cuerpo aprende a aflojar. Sigue las indicaciones y el cuerpo de la pantalla.',
+  },
+  {
+    clave: 'cuerpo', grupo: 'sentir', tipo: 'cuerpo',
+    titulo: 'Mapa del cuerpo',
+    para: 'Para notar dónde sientes lo que sientes',
+    intro: 'Las emociones también se sienten en el cuerpo. Toca dónde notas algo y elige cómo se siente. Al final verás qué emociones suelen sentirse así.',
+  },
+  {
+    clave: 'pausa', grupo: 'amabilidad', tipo: 'pausa', vector: 'pausa',
+    titulo: 'Pausa de autocompasión',
+    para: 'Cuando aparece la autocrítica',
+    intro: 'Tres pasos cortos para cuando te estás tratando con dureza. En cada uno, elige la frase que más te sirva o escribe la tuya.',
+  },
+  {
+    clave: 'autocuidado', grupo: 'cuidado', tipo: 'autocuidado', vector: 'autocuidado',
+    titulo: 'Menú de autocuidado',
+    para: 'Ideas de menos de 5 minutos',
+    intro: 'Cuando cuesta saber qué hacer por ti, deja que el azar elija. Ideas pequeñas para el cuerpo, la mente, las emociones y los vínculos.',
+  },
+  {
+    clave: 'nutre', grupo: 'cuidado', tipo: 'diario', plantilla: 'nutre', vector: 'nutre',
+    titulo: 'Lo que me nutrió hoy',
+    para: 'Un diario para notar lo que te hace bien',
+    intro: 'No se trata de obligarte a ver lo bueno ni de negar lo difícil. Es entrenar la atención para notar también lo que te hace bien, aunque sea pequeño.',
+  },
+  {
+    clave: 'sueno', grupo: 'cuidado', tipo: 'sueno', vector: 'sueno',
+    titulo: 'Dormir mejor',
+    para: 'Revisa tus hábitos de sueño',
+    intro: 'El sueño se entrena, y la regularidad importa más que las horas exactas. Marca lo que ya haces y verás qué podrías probar.',
+  },
+  {
+    clave: 'brujula', grupo: 'rumbo', tipo: 'brujula',
+    titulo: 'Brújula de valores',
+    para: 'Para elegir un paso hacia lo que te importa',
+    intro: 'Los valores son como una brújula: no son un lugar al que se llega, sino una dirección. Elige hacia dónde quieres mirar hoy y un paso pequeño para esta semana.',
+  },
 ];
 
 // Pantallas: la lista (por grupos) y cada recurso. Las marcas de la lista de
 // valores son del momento: no se guardan (para registrar, el diario).
-export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir }) {
+export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir, escribirCon }) {
+  const abrirRecurso = (clave) => pantallaFicha(RECURSOS.find((r) => r.clave === clave));
+  const titulos = Object.fromEntries(RECURSOS.map((r) => [r.clave, r.titulo]));
+  // Los interactivos de recursos-practicas.js: cómo se pinta y cómo se enlaza.
+  const PRACTICAS = {
+    cuerpo: [htmlCuerpo, () => enlazarCuerpo(esc, { abrirRecurso, escribir, titulos })],
+    cuadrada: [htmlCuadrada, enlazarCuadrada],
+    anclaje: [htmlAnclaje, () => enlazarAnclaje({ abrirRecurso })],
+    relajacion: [htmlRelajacion, enlazarRelajacion],
+    pausa: [htmlPausa, () => enlazarPausa(esc, { escribir })],
+    autocuidado: [htmlAutocuidado, enlazarAutocuidado],
+    brujula: [htmlBrujula, () => enlazarBrujula(esc, { escribir, abrirRecurso })],
+    sueno: [htmlSueno, enlazarSueno],
+  };
+
   function pantallaLista() {
     const plan = planDeCrisis();
     pintar(`
@@ -242,6 +315,14 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
       cuerpo = htmlRespiracion();
     } else if (r.tipo === 'guiada') {
       cuerpo = htmlGuiada(r, esc);
+    } else if (PRACTICAS[r.tipo]) {
+      cuerpo = PRACTICAS[r.tipo][0](esc);
+    } else if (r.tipo === 'diario') {
+      const d = DIARIOS.find((x) => x.clave === r.plantilla);
+      cuerpo = `
+        <ol class="ficha-pasos">${d.pasos.map((p, i) => `<li><strong>${i + 1}</strong><span>${esc(p.pregunta)}</span></li>`).join('')}</ol>
+        <button class="boton" type="button" id="r-diario">Escribir ahora en mi diario</button>
+        <p class="nota">Solo tú lo vas a leer, como todo tu diario.</p>`;
     } else {
       cuerpo = `
         ${r.pasos ? `<ol class="ficha-pasos">${r.pasos.map(([a, b]) => `<li><strong>${esc(a)}</strong><span>${esc(b)}</span></li>`).join('')}</ol>` : ''}
@@ -255,6 +336,7 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
       <main class="recurso recurso-${r.tipo || 'ficha'}">
         <p class="etiqueta-pequena">${esc(r.para)}</p>
         <h1 tabindex="-1">${esc(r.titulo)}</h1>
+        ${r.vector ? `<div class="dibujo-recurso">${DIBUJOS[r.vector]}</div>` : ''}
         ${r.intro ? `<p>${esc(r.intro)}</p>` : ''}
         ${cuerpo}
       </main>
@@ -265,6 +347,8 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     else if (r.tipo === 'hojas') enlazarHojas();
     else if (r.tipo === 'respiracion') enlazarRespiracion();
     else if (r.tipo === 'guiada') enlazarGuiada(r, escribir);
+    else if (PRACTICAS[r.tipo]) PRACTICAS[r.tipo][1]();
+    else if (r.tipo === 'diario') document.getElementById('r-diario').addEventListener('click', () => escribirCon(r.plantilla));
     else {
       document.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () =>
         b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'))));

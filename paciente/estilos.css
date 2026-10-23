@@ -625,12 +625,21 @@ body.en-portada {
 .rueda { width: 100%; max-width: 340px; margin: 8px auto 4px; }
 .rueda svg { width: 100%; height: auto; display: block; overflow: visible; }
 .rueda-giro { transform: rotate(var(--giro)); transition: transform 0.7s var(--salida); }
-.rueda-sector path { fill: var(--e); stroke: var(--fondo); stroke-width: 2; transition: opacity 0.4s ease, transform 0.4s var(--salida); }
+.e-ira { --e: var(--e-enojo); --et: var(--e-enojo-t); }
+.e-asco { --e: var(--e-rechazo); --et: var(--e-rechazo-t); }
+.e-felicidad { --e: var(--e-alegria); --et: var(--e-alegria-t); }
+.rueda-familia path { fill: var(--e); stroke: var(--fondo); stroke-width: 1.2; transition: opacity 0.4s ease, fill-opacity 0.3s ease; }
+.rueda-familia .anillo-2 { fill-opacity: 0.72; cursor: pointer; }
+.rueda-familia .anillo-3 { fill-opacity: 0.45; cursor: pointer; }
+.rueda-familia .marcado { fill-opacity: 1; stroke: var(--et); stroke-width: 1.6; }
+.rueda-familia .anillo-1 { stroke-width: 2; }
 .rueda-sector { cursor: pointer; outline: none; }
-.rueda-sector:focus-visible path { stroke: var(--oliva); stroke-width: 3; }
-.rueda-etq { fill: var(--et); font: 600 9px var(--sans); transform: rotate(calc(-1 * var(--giro))); transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--salida); pointer-events: none; }
-.rueda.con-eleccion .rueda-sector:not(.elegido) path { opacity: 0.45; }
-.rueda-sector.elegido path { transform: scale(1.05); }
+.rueda-sector:focus-visible .anillo-1 { stroke: var(--oliva); stroke-width: 3; }
+.rueda-etq { fill: var(--et); font: 700 8.6px var(--sans); transform: rotate(calc(-1 * var(--giro))); transform-box: fill-box; transform-origin: center; transition: transform 0.7s var(--salida); pointer-events: none; }
+.rueda.con-eleccion .rueda-familia:not(.elegido) { opacity: 0.5; }
+.ruta-emocion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 4px; padding: 10px 12px; border-radius: var(--r-md); background: var(--e); color: var(--et); font: 500 var(--t-md) var(--serif); }
+.ruta-emocion .flecha { opacity: 0.6; }
+.ruta-emocion span:last-child { font-weight: 600; }
 .rueda-centro { fill: var(--superficie); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.12)); }
 .rueda-centro-texto { fill: var(--oliva-titulo); font: 500 10px var(--serif); }
 .detalle-emocion { border-left: 6px solid var(--e, var(--borde)); }
@@ -776,3 +785,130 @@ body.en-portada {
 .portada-botones button { font-weight: 650; letter-spacing: 0.005em; }
 .globo { font-size: var(--t-sm); line-height: 1.38; }
 .subtitulo { font-size: var(--t-sm); text-transform: uppercase; letter-spacing: 0.08em; color: var(--tinta-3); font-weight: 700; margin: 28px 0 10px; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Prácticas interactivas (22 oct, noche): mapa del cuerpo, respiración
+   cuadrada, 5-4-3-2-1, relajación, pausa de autocompasión, autocuidado,
+   brújula de valores y sueño (recursos-practicas.js).
+   ═════════════════════════════════════════════════════════════════════════ */
+:root { --s-activa: #E9B9A6; --s-apagada: #B9C8DB; --s-agradable: #CFDDB9; --piel: #FFFBF4; }
+:root[data-tema="noche"] { --s-activa: #9A5A45; --s-apagada: #4A6488; --s-agradable: #5E7044; --piel: #3A4858; }
+
+/* El cuerpo, compartido. */
+.cuerpo { display: block; width: 100%; max-width: 230px; height: auto; margin: 0 auto; }
+.cuerpo .zona { fill: var(--piel); stroke: var(--borde-fuerte); stroke-width: 1.6; cursor: pointer; outline: none; transition: fill var(--medio) ease, stroke var(--medio) ease; }
+.cuerpo .zona[data-tipo="activa"] { fill: var(--s-activa); }
+.cuerpo .zona[data-tipo="apagada"] { fill: var(--s-apagada); }
+.cuerpo .zona[data-tipo="agradable"] { fill: var(--s-agradable); }
+.cuerpo .zona.elegida, .cuerpo .zona:focus-visible { stroke: var(--accion); stroke-width: 3; }
+.cuerpo-cara { pointer-events: none; fill: #F2C4B8; stroke: var(--tinta-2); stroke-width: 1.6; stroke-linecap: round; }
+.cuerpo-cara path { fill: none; }
+.mapa-cuerpo { background: var(--superficie-2); border-radius: var(--r-xl); padding: 14px 8px 10px; box-shadow: var(--sombra-2); }
+.leyenda-cuerpo { display: flex; justify-content: center; gap: 14px; font-size: var(--t-xs); color: var(--tinta-2); margin-top: 6px; }
+.leyenda-cuerpo i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.leyenda-cuerpo .activa, .sensacion.activa[aria-pressed="true"] { background: var(--s-activa); }
+.leyenda-cuerpo .apagada, .sensacion.apagada[aria-pressed="true"] { background: var(--s-apagada); }
+.leyenda-cuerpo .agradable, .sensacion.agradable[aria-pressed="true"] { background: var(--s-agradable); }
+.chips .sensacion[aria-pressed="true"] { color: var(--tinta); border-color: var(--tinta-2); }
+
+/* Respiración cuadrada */
+.cuadrada { position: relative; max-width: 300px; margin: 6px auto 10px; }
+.cuadrada svg { display: block; width: 100%; height: auto; }
+.cuadrada .cuadro { fill: var(--oliva-tinte); stroke: none; }
+.cuadrada .lado { fill: none; stroke: var(--borde-fuerte); stroke-width: 5; stroke-linecap: round; transition: stroke var(--medio) ease; }
+.cuadrada .lado.activo { stroke: var(--accion); }
+.cuadrada .etq-lado { fill: var(--tinta-3); font: 600 10px var(--sans); text-anchor: middle; dominant-baseline: central; letter-spacing: 0.05em; }
+.punto-aire { fill: var(--pizarra); stroke: var(--superficie); stroke-width: 3; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2)); }
+.cuadrada-centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+.cuadrada-centro strong { font: 500 var(--t-xl) var(--serif); color: var(--oliva-titulo); }
+.cuadrada-centro span { font: 600 2rem var(--sans); color: var(--accion); font-variant-numeric: tabular-nums; min-height: 2.6rem; }
+
+/* 5-4-3-2-1 */
+.anclaje { text-align: center; }
+.anclaje .valor { margin-top: 4px; }
+.sentido-icono { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--oliva-tinte); color: var(--accion); margin-top: 4px; }
+.sentido-icono .icono { width: 32px; height: 32px; }
+.sentido .afirmacion { margin: 12px 0 4px; }
+.cuentas { display: flex; justify-content: center; gap: 10px; margin: 16px 0 6px; }
+.cuentas span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--borde-fuerte); transition: background-color var(--medio) ease, transform var(--medio) var(--salida); }
+.cuentas span.hecha { background: var(--oliva); border-color: var(--oliva); transform: scale(1.12); }
+
+/* Relajación */
+.relajacion { display: grid; grid-template-columns: 42% 1fr; gap: 12px; align-items: center; margin: 8px 0; padding: 12px; border-radius: var(--r-xl); background: var(--superficie-2); box-shadow: var(--sombra-2); }
+.relajacion .cuerpo .zona { cursor: default; }
+.relajacion .zona.tensa { fill: var(--s-activa); stroke: var(--crisis); stroke-width: 2.4; }
+.relajacion .zona.suelta { fill: var(--s-agradable); stroke: var(--oliva); stroke-width: 2.4; }
+.relajacion-texto .afirmacion { font-size: var(--t-lg); margin: 4px 0; }
+.relajacion-texto .valor { text-align: left; min-height: 2.6rem; line-height: 2.6rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .relajacion .zona.tensa { animation: aprieta 1s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes aprieta { to { transform: scale(0.97); } }
+}
+
+/* Pausa de autocompasión */
+.pausa-paso h2 { font: 500 var(--t-xl) var(--serif); color: var(--oliva-titulo); margin: 2px 0 4px; }
+.frases { flex-direction: column; align-items: stretch; }
+.frases button { text-align: left; font-family: var(--serif); font-size: var(--t-md); border-radius: var(--r-md); padding: 10px 14px; }
+.tarjeta-sos {
+  margin: 10px 0 14px; padding: 18px 18px 8px; border-radius: var(--r-xl);
+  background: linear-gradient(160deg, var(--superficie), var(--oliva-tinte)); box-shadow: var(--sombra-2);
+  border: 1px solid color-mix(in srgb, var(--oliva) 30%, transparent);
+}
+.frase-sos { font: 500 var(--t-lg)/1.45 var(--serif); color: var(--tinta); margin: 0 0 12px; }
+
+/* Menú de autocuidado */
+.idea { margin: 14px 0 6px; padding: 22px 18px; min-height: 140px; border-radius: var(--r-xl); text-align: center; background: var(--superficie); box-shadow: var(--sombra-2); display: grid; place-content: center; gap: 6px; transition: background-color var(--medio) ease; }
+.idea-texto { font: 500 var(--t-lg)/1.45 var(--serif); margin: 0; color: var(--tinta); }
+.idea.lograda { background: var(--oliva-tinte); }
+@media (prefers-reduced-motion: no-preference) {
+  .idea.cambia { animation: carta 0.45s var(--salida); }
+  @keyframes carta { from { transform: rotateX(70deg) translateY(6px); opacity: 0.2; } }
+}
+
+/* Brújula */
+.brujula { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin: 6px auto 4px; }
+.brujula svg { position: absolute; inset: 15%; width: 70%; height: 70%; }
+.brujula-aro { fill: var(--oliva-tinte); }
+.brujula-fondo { fill: var(--superficie); filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.1)); }
+.brujula-marca { stroke: var(--borde-fuerte); stroke-width: 2.4; stroke-linecap: round; }
+.aguja { transition: transform 0.9s cubic-bezier(0.34, 1.4, 0.5, 1); }
+.aguja-norte { fill: var(--crisis); }
+.aguja-sur { fill: var(--borde-fuerte); }
+.brujula-eje { fill: var(--tinta); }
+.punto-cardinal {
+  position: absolute; transform: translate(-50%, -50%); min-height: 40px; white-space: nowrap; padding: 6px 12px; border-radius: var(--r-pill);
+  border: 1.5px solid var(--borde-fuerte); background: var(--superficie); color: var(--tinta); font: inherit; font-size: var(--t-sm); font-weight: 650; line-height: 1.15; cursor: pointer;
+}
+.punto-cardinal.p0 { left: 50%; top: 7%; }
+.punto-cardinal.p90 { left: 86%; top: 50%; }
+.punto-cardinal.p180 { left: 50%; top: 93%; }
+.punto-cardinal.p270 { left: 14%; top: 50%; }
+.punto-cardinal.elegido { background: var(--accion); border-color: var(--accion); color: var(--sobre-accion); }
+.rumbo-final .afirmacion { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .aguja { transition: none; } }
+
+/* Sueño */
+.lista-revisar { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.revisar { display: flex; gap: 12px; align-items: flex-start; font-weight: 400; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--superficie); box-shadow: var(--sombra); cursor: pointer; }
+.revisar input { width: 22px; height: 22px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--accion); }
+.revisar input:checked + span { color: var(--tinta-2); }
+
+/* Dibujos vectoriales de cabecera (provisionales). */
+.dibujo-vector { display: block; width: 100%; height: auto; border-radius: var(--r-xl); box-shadow: var(--sombra-2); }
+:root[data-tema="noche"] .dibujo-vector { filter: brightness(0.88); }
+@media (prefers-reduced-motion: no-preference) {
+  .dv-estrella { animation: titila 3s ease-in-out infinite; }
+  .dv-estrella.e2 { animation-delay: 1s; } .dv-estrella.e3 { animation-delay: 2s; }
+  @keyframes titila { 50% { opacity: 0.3; } }
+  .dv-nube { animation: deriva 14s ease-in-out infinite alternate; }
+  @keyframes deriva { to { transform: translateX(30px); } }
+  .dv-vapor { animation: vapor 3s ease-in-out infinite; }
+  .dv-vapor.v2 { animation-delay: 0.6s; } .dv-vapor.v3 { animation-delay: 1.2s; }
+  @keyframes vapor { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }
+  .dv-corazon { animation: latido 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes latido { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.06); } 30% { transform: scale(1); } 45% { transform: scale(1.04); } }
+  .dv-halo { animation: halo 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .dv-hoja { animation: brisa 4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: right bottom; }
+  .dv-hoja.h2 { transform-origin: left bottom; animation-delay: 1s; }
+  @keyframes brisa { to { transform: rotate(-5deg); } }
+}

@@ -166,3 +166,48 @@ olive-tinted radial glow behind her. Nothing else.
 
 **Prioridad original**, si quieres empezar por pocas: `dafne-tranquila`, las cuatro
 metáforas, `cft-lugar`, `cft-yo-compasivo` y el `icono-app`.
+
+---
+
+## 6. Prácticas nuevas (22 oct, noche) · formato horizontal 2:1, 1600 × 800
+
+Hoy tienen un dibujo vectorial provisional. Si quieres reemplazarlos:
+
+**practica-sueno.png** · Dormir mejor
+```
+[STYLE BLOCK] A calm night scene: a soft crescent moon and a few tiny stars
+over gentle olive hills, a small cozy cloud. Deep slate-blue sky. Sleepy,
+peaceful, no people.
+```
+
+**practica-autocuidado.png** · Menú de autocuidado
+```
+[STYLE BLOCK] A warm clay mug of tea with soft steam on a small saucer, a tiny
+plant with olive leaves beside it, a folded cream blanket. Cozy, simple,
+inviting, no people.
+```
+
+**practica-pausa.png** · Pausa de autocompasión
+```
+[STYLE BLOCK] The little person [GENERIC PERSON] sitting quietly, eyes closed,
+with a soft warm glow over the chest like a small heart of light. Gentle,
+tender, calm. No hands visible (arms resting).
+```
+
+**practica-nutre.png** · Lo que me nutrió hoy
+```
+[STYLE BLOCK] A small olive sprout growing from soft soil in a cream clay pot,
+a warm sun in the corner, a couple of water droplets. Growth, care, small
+good things.
+```
+
+**practica-cuerpo.png** (opcional, 1024 × 1536, vertical) · Silueta para el mapa del cuerpo
+```
+[STYLE BLOCK] Front view of the little person [GENERIC PERSON] standing,
+arms relaxed at the sides, plain cream body, full figure centered, no
+clothes details, no shadow, on transparent background. Simple enough to
+color regions on top of it.
+```
+(La silueta del mapa del cuerpo tiene zonas que se tocan y se colorean: si
+haces esta imagen, yo dibujo las zonas encima, alineadas a ella.)
+
