@@ -6,7 +6,12 @@
 // avisos pendientes. NO acepta destinatarios ni texto de fuera: lee la cola
 // `avisos`, y de cada paciente saca el correo de su cuenta.
 //
-// Reglas:
+// También manda el AVISO DE ALERTA DE RIESGO AL TERAPEUTA (db/31): cuando entra una
+// alerta, un trigger llama a esta función en seguida. Ese correo sale al momento
+// (sin el límite de horas), uno por terapeuta aunque lleguen varias a la vez, y NO
+// lleva el nombre del paciente, ni lo que escribió, ni el nivel.
+//
+// Reglas de los avisos al paciente:
 //   · El correo no lleva contenido clínico, ni el tipo de lo enviado, ni la palabra
 //     "terapia". Solo dice que hay algo nuevo y trae el enlace a la app.
 //   · A lo más un correo cada AVISOS_CADA_HORAS (6 por defecto) por paciente: lo
@@ -21,6 +26,7 @@
 //   RESEND_API_KEY   clave de Resend
 //   AVISOS_FROM      remitente, p. ej. "Dafne · EJE <avisos@tu-dominio.com>" (dominio verificado)
 //   APP_URL_PACIENTE enlace a la app del paciente (por defecto, la de pruebas)
+//   APP_URL_TERAPEUTA enlace a Dafne-terapeuta (por defecto, la de pruebas)
 //   AVISOS_CADA_HORAS (opcional) horas mínimas entre correos al mismo paciente
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase.
 // ════════════════════════════════════════════════════════════════════════════
@@ -30,6 +36,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const FROM = Deno.env.get("AVISOS_FROM") ?? "";
 const APP_URL = Deno.env.get("APP_URL_PACIENTE") ?? "https://pruebas-paciente.netlify.app/paciente/";
+const APP_URL_TERAPEUTA = Deno.env.get("APP_URL_TERAPEUTA") ?? "https://pruebas-terapeuta.netlify.app/";
 const CADA_HORAS = Number(Deno.env.get("AVISOS_CADA_HORAS") ?? "6");
 const MAX_INTENTOS = 5;
 
@@ -42,6 +49,15 @@ const HTML = `<div style="font-family:system-ui,sans-serif;max-width:480px;margi
 <p style="font-size:12px;color:#777">Si no esperabas este mensaje, puedes ignorarlo. Si prefieres no recibir estos avisos, díselo a tu terapeuta.</p>
 <p style="font-size:12px;color:#777">Dafne · EJE</p></div>`;
 
+const ASUNTO_ALERTA = "Dafne: hay una alerta de riesgo sin revisar";
+const TEXTO_ALERTA = `Hola.\n\nHay una alerta de riesgo nueva en Dafne. No lleva lo que la persona escribió: solo avisa que hubo una señal. ` +
+  `Ábrela en cuanto puedas y, si te preocupa, comunícate con el paciente.\n\n${APP_URL_TERAPEUTA}\n\nDafne · EJE`;
+const HTML_ALERTA = `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:auto;color:#2b2b2b;line-height:1.55">
+<p>Hola.</p><p><strong>Hay una alerta de riesgo nueva en Dafne.</strong></p>
+<p>No lleva lo que la persona escribió: solo avisa que hubo una señal. Ábrela en cuanto puedas y, si te preocupa, comunícate con el paciente.</p>
+<p><a href="${APP_URL_TERAPEUTA}" style="display:inline-block;background:#b3261e;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Abrir Dafne</a></p>
+<p style="font-size:12px;color:#777">Dafne · EJE</p></div>`;
+
 Deno.serve(async (req) => {
   const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
@@ -52,7 +68,44 @@ Deno.serve(async (req) => {
   if (autorizado !== true) return new Response("no autorizado", { status: 401 });
 
   const simular = !RESEND || !FROM;
-  const resumen = { modo: simular ? "simulacion" : "envio", pacientes: 0, enviaria_o_envio: 0, omitidos: 0, aplazados: 0, errores: 0 };
+  const resumen = { modo: simular ? "simulacion" : "envio", pacientes: 0, enviaria_o_envio: 0, omitidos: 0, aplazados: 0, errores: 0, alertas_terapeutas: 0, alertas_errores: 0 };
+
+  // ── Alertas de riesgo → terapeutas (al momento, un correo por terapeuta) ──
+  const { data: pendA } = await sb.from("avisos_alerta").select("id,terapeuta_id,intentos")
+    .eq("estado", "pendiente").order("creado_en").limit(200);
+  const porTerapeuta = new Map<string, { id: string; intentos: number }[]>();
+  for (const a of pendA ?? []) porTerapeuta.set(a.terapeuta_id, [...(porTerapeuta.get(a.terapeuta_id) ?? []), a]);
+  for (const [tid, filas] of porTerapeuta) {
+    const ids = filas.map((f) => f.id);
+    const { data: t } = await sb.from("terapeutas").select("correo,activo").eq("id", tid).maybeSingle();
+    if (!t || !t.activo || !t.correo) {
+      if (!simular) await sb.from("avisos_alerta").update({ estado: "omitido", detalle: "terapeuta inactivo o sin correo" }).in("id", ids);
+      continue;
+    }
+    resumen.alertas_terapeutas += 1;
+    if (simular) continue;
+    let ok = false, detalle = "";
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: FROM, to: [t.correo], subject: ASUNTO_ALERTA, text: TEXTO_ALERTA, html: HTML_ALERTA }),
+      });
+      ok = r.ok;
+      if (!ok) detalle = `Resend respondió ${r.status}: ${await r.text().catch(() => "")}`.replace(t.correo, "[correo]").slice(0, 200);
+    } catch (_e) { detalle = "no se pudo conectar con Resend"; }
+    if (ok) {
+      await sb.from("avisos_alerta").update({ estado: "enviado", enviado_en: new Date().toISOString(), detalle: null }).in("id", ids);
+    } else {
+      resumen.alertas_errores += 1;
+      for (const f of filas) {
+        await sb.from("avisos_alerta").update({
+          intentos: f.intentos + 1, detalle,
+          estado: f.intentos + 1 >= MAX_INTENTOS ? "error" : "pendiente",
+        }).eq("id", f.id);
+      }
+    }
+  }
 
   const { data: pend, error } = await sb.from("avisos").select("id,paciente_id,intentos")
     .eq("estado", "pendiente").order("creado_en").limit(500);
