@@ -1185,6 +1185,27 @@
     } else pantalla('ingreso');
   }
 
+
+  // Al abrir un archivo con un paciente de la base en pantalla: ¿combinar o reemplazar?
+  // Devuelve 'combinar' | 'aparte' | null (cancelar).
+  function preguntarImportacion(nombreArchivo, nombrePac) {
+    return new Promise(function (resolve) {
+      var p = panel();
+      p.innerHTML = '<div class="nube-panel-card"><h3>Abrir "' + esc(nombreArchivo) + '"</h3>' +
+        '<p class="nube-sub">Ahora tienes abierto a <b>' + esc(nombrePac || 'un paciente') + '</b>. ¿Qué hago con el archivo?</p>' +
+        '<button class="nube-btn" id="nube-imp-comb">Combinar con este paciente</button>' +
+        '<p class="nube-sub" style="margin:6px 0 14px">Recomendado. Conserva sus datos personales, su historia clínica y las notas que ya escribiste. Del archivo toma el análisis (red, plan, formulación) y rellena lo que esté vacío. Antes guarda una versión del ARF actual.</p>' +
+        '<button class="nube-btn sec" id="nube-imp-aparte">Abrir aparte</button>' +
+        '<p class="nube-sub" style="margin:6px 0 14px">Reemplaza todo lo que ves por el contenido del archivo y lo suelta de este paciente. Úsalo solo para un caso distinto.</p>' +
+        '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-imp-x">Cancelar</button></div></div>';
+      mostrarPanel(false);
+      var fin = function (r) { ocultarPanel(); resolve(r); };
+      $('nube-imp-comb').onclick = function () { fin('combinar'); };
+      $('nube-imp-aparte').onclick = function () { fin('aparte'); };
+      $('nube-imp-x').onclick = function () { fin(null); };
+    });
+  }
+
   window.Nube = {
     iniciar: iniciar,
     marcar: marcar,
@@ -1194,7 +1215,13 @@
     abrirPacientes: abrirPacientes,
     abrirAlertas: function () { return abrirAlertas(null); },
     nuevoPaciente: function () { formularioPaciente(function (id, nombre) { return crearYAbrir(id, nombre); }); },
+    // Token de la sesión del terapeuta (para la función de IA de Supabase); '' si no hay sesión.
+    tokenAcceso: async function () {
+      try { var r = await cliente().auth.getSession(); return (r.data && r.data.session && r.data.session.access_token) || ''; }
+      catch (e) { return ''; }
+    },
     importarActual: importarActual,
+    preguntarImportacion: preguntarImportacion,
     abrirLocales: abrirLocales,
     contarLocales: contarLocales,
     cerrarSesion: function () { return cerrarSesion(false); },

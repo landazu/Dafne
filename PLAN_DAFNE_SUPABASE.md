@@ -406,3 +406,10 @@ escrita todavía; la sesión de Dafne tiene que aceptarlas o ajustarlas aquí.
 
 La etapa 1 necesita el conector de Supabase activo en la sesión de Dafne. Sin él,
 el SQL se entrega para pegarlo en el editor de `dafne-pruebas`.
+
+### Abrir un archivo con un paciente en pantalla + IA larga + historia por la skill (23 oct 2026)
+
+- **Bug corregido:** abrir un `.json` (p. ej. el de la skill) reemplazaba TODO el caso abierto y lo soltaba del paciente de la base: se perdían datos personales, historia y notas. Ahora, con un paciente de la base abierto, la app pregunta **«Combinar con este paciente»** (conserva lo escrito; el archivo solo rellena lo vacío; la red se reemplaza con confirmación y guardando antes una versión del ARF) o «Abrir aparte» (el comportamiento anterior). `fusionarArchivoEnCaso` en `index.html`.
+- **IA larga:** nueva Edge Function `ia-claude` (en `dafne-pruebas`): exige sesión de terapeuta activo con aal2, lista blanca de orígenes y modelos, hasta 140 s. `callClaudeAPI` la usa primero y cae al proxy de Netlify (9 s) si responde 503/404. **Pendiente de David:** guardar `ANTHROPIC_API_KEY` en Supabase → Edge Functions → Secrets (proyecto `dafne-pruebas`). Sin eso responde 503 y todo sigue como antes.
+- **Skill `dafne` 1.3:** ahora también genera la historia clínica como segundo bloque `{ "historia": {...} }`, con el esquema en `skills/dafne/references/historia-esquema.md` (se regenera desde la app con `skills/dafne/regenerar-esquema-historia.js`). Paquete: `dafne_1.3.skill`.
+

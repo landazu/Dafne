@@ -9281,6 +9281,87 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   if (document.getElementById('view-eje')?.classList.contains('active')) renderEJE();
 }
 
+// Aplica un archivo (p. ej. el que genera la skill) al caso que YA está abierto,
+// sin borrar lo que el terapeuta escribió: datos personales, historia y notas.
+// Regla: lo que ya tiene contenido en pantalla se queda; el archivo rellena lo vacío.
+// La red (nodos, relaciones, ciclo) sí se reemplaza si el archivo trae una, previa
+// confirmación y guardando antes una versión del ARF actual.
+function fusionarArchivoEnCaso(data) {
+  const vacio = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+  const base = JSON.parse(buildCaseJSON());
+  const cuenta = { personales: 0, historia: 0, notas: 0, red: false };
+
+  // 1. Datos del paciente: los de pantalla mandan
+  Object.entries(data.patient || {}).forEach(([k, v]) => {
+    if (vacio(base.patient[k]) && !vacio(v)) { base.patient[k] = v; cuenta.personales++; }
+  });
+
+  // 2. Historia clínica: solo campos vacíos
+  base.historia = base.historia || {};
+  Object.entries(data.historia || {}).forEach(([k, v]) => {
+    if (vacio(base.historia[k]) && !vacio(v)) { base.historia[k] = v; cuenta.historia++; }
+  });
+
+  // 3. Red y plan
+  const traeRed = Array.isArray(data.nodes) && data.nodes.length > 0;
+  if (traeRed) {
+    let reemplazar = true;
+    if (state.nodes.length) {
+      reemplazar = confirm('Ya tienes ' + state.nodes.length + ' nodos en este caso.\n\nLa red del archivo (' + data.nodes.length +
+        ' nodos) reemplazará la actual. Antes guardo una versión del ARF actual para que puedas volver a ella.\n\n¿Reemplazar la red?');
+      if (reemplazar) {
+        snapshotARF('Antes de importar · ' + new Date().toISOString().slice(0, 10));
+        base.arfVersions = JSON.parse(JSON.stringify(state.arfVersions));
+      }
+    }
+    if (reemplazar) {
+      base.nodes = data.nodes; base.edges = data.edges || []; base.mainCycle = data.mainCycle || [];
+      base.measureLinks = data.measureLinks || [];
+      cuenta.red = true;
+    }
+  }
+  base.eemm = { ...(data.eemm || {}) };
+  Object.entries(state.eemm || {}).forEach(([k, v]) => { if (!vacio(v)) base.eemm[k] = v; });
+  base.formulation = { ...(data.formulation || {}) };
+  Object.entries(state.formulation || {}).forEach(([k, v]) => { if (!vacio(v)) base.formulation[k] = v; });
+  base.caseProtocols = { ...(data.caseProtocols || {}), ...(state.caseProtocols || {}) };
+
+  // 4. Sesiones: la i-ésima del archivo se suma a la i-ésima de pantalla
+  const traeSesiones = Array.isArray(data.sessions) || Array.isArray(data.sessionNotes);
+  const seqAntes = _sessionSeq;
+  const entrantes = traeSesiones ? migrateSessions(data) : [];
+  if (traeSesiones) applyTopLevelSupervision(data, entrantes);
+  const actuales = JSON.parse(JSON.stringify(state.sessions));
+  _sessionSeq = Math.max(seqAntes, ...actuales.map(x => Number(x.id) || 0)) + 1;
+  entrantes.forEach((n, i) => {
+    const c = actuales[i];
+    if (!c) { n.id = nextSessionId(); actuales.push(n); cuenta.notas++; return; }
+    const notaN = (n.notes || '').trim();
+    if (notaN) {
+      if (vacio((c.notes || '').trim())) { c.notes = n.notes; cuenta.notas++; }
+      else if (!c.notes.includes(notaN)) {
+        c.notes = c.notes.replace(/\s+$/, '') + '\n\n— Notas del archivo importado —\n' + n.notes;
+        cuenta.notas++;
+      }
+    }
+    ['date', 'tipo'].forEach(k => { if (vacio(c[k]) && !vacio(n[k])) c[k] = n[k]; });
+    ['aiSummary', 'supervisionNotes', 'advice'].forEach(k => { if (!c[k] && n[k]) c[k] = n[k]; });
+    ['measures', 'flags'].forEach(k => { if (vacio(c[k]) && !vacio(n[k])) c[k] = n[k]; });
+    if (!gpsAnswered(c.gps) && gpsAnswered(n.gps)) c.gps = n.gps;
+  });
+  base.sessions = actuales;
+  base.sessionNotes = actuales.map(x => x.notes || '');
+
+  loadCaseFromJSON(JSON.stringify(base), state.fileName, state.fileHandle);
+  const partes = [];
+  if (cuenta.red) partes.push('red y plan del archivo');
+  if (cuenta.historia) partes.push(cuenta.historia + ' campos de historia');
+  if (cuenta.notas) partes.push('notas de sesión');
+  if (cuenta.personales) partes.push(cuenta.personales + ' datos del paciente que estaban vacíos');
+  return { resumen: 'Combinado con el paciente. Se sumó: ' + (partes.join(', ') || 'nada nuevo (todo ya estaba)') +
+    '. Tus datos personales y notas se conservaron.', cuenta };
+}
+
 async function openCaseFile() {
   if (FS_SUPPORTED) {
     try {
@@ -9397,12 +9478,12 @@ window.addEventListener('beforeunload', e => {
 // HELPERS
 // ═══════════════════════════════════════════════════════════════════════════
 
-function toast(msg) {
+function toast(msg, ms) {
   const t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('visible');
   clearTimeout(toast._tm);
-  toast._tm = setTimeout(() => t.classList.remove('visible'), 2200);
+  toast._tm = setTimeout(() => t.classList.remove('visible'), ms || 2200);
 }
 
 function renderAll() {
@@ -9534,15 +9615,31 @@ async function callClaudeAPI({ system, messages, max_tokens, model, mascara }) {
     messages: messages.map((x) => (typeof x.content === 'string' ? { ...x, content: m.enmascarar(x.content) } : x)),
   });
 
-  let response;
+  let response = null;
+  // Primero la función de IA de Supabase (hasta ~150 s, exige sesión con segundo factor).
+  // Si no está configurada (503) o no responde, se usa el proxy de Netlify (límite 9 s).
   try {
-    response = await fetch(CLAUDE_PROXY_PATH, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
-    });
-  } catch (e) {
-    response = null;
+    const cfg = window.DAFNE_CONFIG || {};
+    const token = await Nube.tokenAcceso();
+    if (token && cfg.supabaseUrl) {
+      const r = await fetch(cfg.supabaseUrl + '/functions/v1/ia-claude', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, apikey: cfg.supabaseKey || '' },
+        body,
+      });
+      if (![404, 502, 503].includes(r.status)) response = r;
+    }
+  } catch (e) { response = null; }
+  if (!response) {
+    try {
+      response = await fetch(CLAUDE_PROXY_PATH, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    } catch (e) {
+      response = null;
+    }
   }
 
   // Sin proxy real detrás de esta ruta (p. ej. el archivo abierto desde el
@@ -10502,7 +10599,41 @@ markDirty = function() {
 // Un archivo abierto desde el disco NO queda ligado a ningún caso de la base:
 // si siguiera ligado, el autoguardado escribiría el archivo encima del caso.
 async function cargarArchivoLocal(texto, nombre, handle) {
-  if (Nube.enNube() && state.dirty) await Nube.guardarAhora();
+  // El archivo de la skill con SOLO la historia clínica ({ "historia": {...} }) no es un caso.
+  let soloHistoria = false;
+  try {
+    const d = JSON.parse(texto);
+    soloHistoria = !!(d && d.historia && typeof d.historia === 'object' && !d.patient && !d.nodes);
+  } catch (e) { /* loadCaseFromJSON avisa */ }
+  if (soloHistoria && !Nube.enNube()) {
+    throw new Error('Este archivo trae solo la historia clínica. Abre primero al paciente y luego abre el archivo para sumarla.');
+  }
+  if (Nube.enNube()) {
+    // Hay un paciente de la base en pantalla: por defecto el archivo se SUMA, no lo reemplaza.
+    let data;
+    try { data = JSON.parse(texto); } catch (e) { throw new Error('El archivo no es un JSON válido.'); }
+    if (!data || (!soloHistoria && (!data.patient || !data.nodes))) throw new Error('Formato no reconocido (falta patient/nodes).');
+    const nomPac = Nube.nombrePaciente() || state.patient.name;
+    let r;
+    if (soloHistoria) {
+      r = confirm('Este archivo trae solo la historia clínica (' + Object.keys(data.historia).length + ' campos).\n\n¿Sumarla a "' + (nomPac || 'este paciente') +
+        '"?\nSolo rellena los campos que estén vacíos; no pisa lo que ya escribiste.') ? 'combinar' : null;
+    } else {
+      r = await Nube.preguntarImportacion(nombre, nomPac);
+    }
+    if (!r) return;
+    if (r === 'combinar') {
+      if (state.dirty) await Nube.guardarAhora();
+      const res = fusionarArchivoEnCaso(data);
+      if (!res) return;
+      state.dirty = true; Nube.marcar && Nube.marcar();
+      updatePatientQuick();
+      toast(res.resumen, 6000);
+      switchTab('patient');
+      return;
+    }
+    if (state.dirty) await Nube.guardarAhora();
+  }
   loadCaseFromJSON(texto, nombre, handle);   // si falla, lanza antes de tocar nada
   Nube.desvincular();
   state.dirty = true;                        // no está guardado en ningún lado todavía

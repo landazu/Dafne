@@ -10,6 +10,8 @@ description: >
   USAR SIEMPRE que Landa (u otro clínico de EJE) diga "hazme el DAFNE",
   "genera el JSON", "genera el .dafne", "convierte esta transcripción a DAFNE", "formula este caso",
   o cuando proporcione material clínico crudo y pida procesarlo en formato DAFNE.
+  También genera la HISTORIA CLÍNICA estructurada (campo `historia`) cuando se pida
+  («genera la historia clínica», «con la historia»).
 ---
 
 # DAFNE v1.0 — Generador de casos clínicos · EJE Procesos de Cambio Humano
@@ -430,7 +432,7 @@ transcripción. No inventarlas ni emitirlas vacías:
 
 | Clave | Por qué no, y de dónde sale |
 |---|---|
-| `historia` | Historia clínica estructurada (≈108 campos del formato EJE). **La app la genera sola**: pestaña Historia clínica → **✨ Generar con IA desde notas**. Usa su propio esquema validado y reglas específicas de riesgo (marca "No explorado" en vez de asumir "No"). Duplicarlo aquí crearía dos fuentes de verdad. |
+| `historia` | Historia clínica estructurada (99 campos + matriz EEMM). **No va dentro del JSON del caso**: es un segundo producto, con su propio bloque (ver «Historia clínica» más abajo). |
 | `pbat` | RUMBO. Se aplica en consulta; son puntajes por ítem, no material narrativo. |
 | `mapa` | Batería MAPA. Igual: se aplica en consulta (pestaña Método EJE → 🖥 Aplicar batería). |
 | `compuertas` | Decisiones de compuerta. Las registra el clínico en la app comparando MAPAs. |
@@ -438,7 +440,49 @@ transcripción. No inventarlas ni emitirlas vacías:
 | `measureLinks` | Vínculos medida↔nodo. Se arrastran en la app. |
 
 **Qué poner en `patient.notes`**: el contexto biográfico y los antecedentes en
-prosa. Eso es lo que después alimenta al generador de historia clínica de la app.
+prosa.
+
+---
+
+## Historia clínica (segundo producto)
+
+Si Landa pide la historia clínica («genera también la historia», «hazme la historia
+clínica», «todo, incluida la historia»), se entrega como **un segundo bloque JSON**
+con una sola clave:
+
+```json
+{ "historia": { "motivoPaciente": "...", "riesgoNivel": "...", "eemm_afecto_estado": "Mixto", "...": "..." } }
+```
+
+No se mete dentro del JSON del caso: así cada archivo se puede revisar y cargar por
+separado, y un caso largo no se corta por tamaño. Si piden las dos cosas, primero el
+caso y después la historia, cada uno en su bloque.
+
+**Esquema**: leer `references/historia-esquema.md` (se genera desde la app; contiene
+las 99 claves, sus etiquetas y las opciones válidas, más las 16 claves EEMM
+`eemm_<dim>_estado` / `eemm_<dim>_nota`). Usar SOLO esas claves.
+
+**Reglas** (las mismas que usa la app):
+- **No inventar.** Omitir la clave si el material no permite inferirla. Nunca inventar
+  datos administrativos (expediente, firma, fechas de cierre). `fechaApertura`,
+  `terapeutaResp` y `duracionSesion` solo si Landa los dio o se deducen con certeza
+  (p. ej. del nombre del archivo).
+- Claves «una de»: copiar EXACTAMENTE una opción de la lista (con tildes y mayúsculas
+  tal cual). Claves «varias de»: array JSON con opciones exactas.
+- **Riesgo (sección 9):** lo que la sesión no exploró se marca «No explorado» cuando
+  esa opción existe. **Nunca asumir «No» sin evidencia.** Empezar `obsRiesgo` con
+  «REVISAR.» y decir qué se exploró y qué no, para que el terapeuta lo confirme.
+- Texto en español clínico, conciso y fiel a lo dicho; en la voz del terapeuta, no del
+  paciente (salvo `motivoPaciente`, que va en palabras del paciente).
+- Matriz EEMM: un estado y una nota breve por dimensión (afecto, cognicion, atencion,
+  self, motivacion, conducta, biofisio, sociocultural), coherentes con las notas EEMM
+  del caso.
+- Después del bloque, una nota corta: cuántos campos quedaron vacíos y por qué, y qué
+  revisar sí o sí (riesgo).
+
+**Cómo se carga en Dafne**: con el paciente abierto → **Abrir archivo** → elegir el
+`.json` → **«Combinar con este paciente»**. La historia solo rellena los campos que
+estén vacíos; no pisa lo que ya escribiste ni los datos personales.
 
 ---
 
@@ -487,7 +531,9 @@ Responder ÚNICAMENTE con un bloque de código JSON. Sin texto antes ni después
 { ... }
 ```
 
-Si faltan datos (edad, historia, etc.), generar con campos vacíos y añadir una nota DESPUÉS del bloque JSON indicando qué faltó.
+Si faltan datos (edad, etc.), generar con campos vacíos y añadir una nota DESPUÉS del bloque JSON indicando qué faltó.
+
+Si además pidieron la historia clínica, un segundo bloque con `{ "historia": {...} }` (ver «Historia clínica»).
 
 ---
 
