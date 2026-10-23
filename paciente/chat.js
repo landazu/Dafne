@@ -91,6 +91,14 @@ export function crearChat(ctx) {
       e.preventDefault();
       pantallaCrisis({ manual: true, alContinuar: volverAlChat });
     });
+    // "Qué hacer mientras tanto", en los mensajes de crisis y de apoyo: el kit
+    // de crisis. Delegado en el hilo, para que siga andando al repintarlo.
+    $hilo()?.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-kit]')) return;
+      interrumpir();
+      ocupada = false;
+      pantallaCrisis({ manual: true, alContinuar: volverAlChat });
+    });
     document.getElementById('c-menu')?.addEventListener('click', abrirMenu);
     document.getElementById('c-volver')?.addEventListener('click', () => { interrumpir(); irAPortada(); });
     const campo = document.getElementById('mensaje');
@@ -801,10 +809,11 @@ export function crearChat(ctx) {
     ponerCara('serena');
     await dafne(`
       <p><strong>Esto que me cuentas es muy importante.</strong> Suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
-      <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
-      <a class="boton" href="tel:911">Llamar al ECU 911</a>
+      <a class="boton" href="tel:911">Llamar al ECU 911 · 24 horas</a>
+      <a class="boton secundario" href="tel:171">Línea 171 · opción 6 · apoyo psicológico</a>
       <p class="suave">Si puedes, busca a alguien de confianza para que te acompañe ahora.</p>
       ${tareas.planDeCrisis()}
+      <button class="boton secundario" type="button" data-kit>Qué hacer mientras tanto</button>
       <p class="nota">Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.</p>`,
     { html: true, clase: 'crisis-chat' });
   }
@@ -812,8 +821,10 @@ export function crearChat(ctx) {
   async function apoyoEnChat() {
     ponerCara('serena');
     await dafne(`
-      <p>Lo que escribes suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: hay alguien al otro lado, a cualquier hora.</p>
-      <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171, opción 6</a>
+      <p>Lo que escribes suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: el ECU 911 atiende a cualquier hora.</p>
+      <a class="boton secundario" href="tel:911">${icono('telefono')} ECU 911 · 24 horas</a>
+      <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171 · opción 6 · apoyo psicológico</a>
+      <button class="boton secundario" type="button" data-kit>Qué hacer en un momento así</button>
       <p class="nota">Si quieres, llévalo a tu próxima sesión.</p>`, { html: true, clase: 'apoyo' });
   }
 
@@ -909,8 +920,8 @@ export function crearChat(ctx) {
     ponerCara('serena');
     await dafne(`
       <p>Gracias por responder esto con sinceridad. Si piensas en hacerte daño, no tienes que sostenerlo en soledad.</p>
-      <a class="boton" href="tel:171">Llamar a la línea 171 · opción 6</a>
-      ${valor >= 2 ? '<a class="boton" href="tel:911">Llamar al ECU 911</a>' : ''}
+      <a class="boton" href="tel:911">Llamar al ECU 911 · 24 horas</a>
+      <a class="boton secundario" href="tel:171">Línea 171 · opción 6 · apoyo psicológico</a>
       ${tareas.planDeCrisis()}
       <p class="nota">Cuando envíes el cuestionario, ${esc(terapeuta)} recibirá un aviso con esta respuesta. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.</p>`,
     { html: true, clase: 'crisis-chat' });

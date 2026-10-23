@@ -256,7 +256,9 @@ export const RECURSOS = [
 // Pantallas: la lista (por grupos) y cada recurso. Las marcas de la lista de
 // valores son del momento: no se guardan (para registrar, el diario).
 export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir, escribirCon }) {
-  const abrirRecurso = (clave) => pantallaFicha(RECURSOS.find((r) => r.clave === clave));
+  // `volver`: adónde lleva "Volver" (por defecto, la lista; desde la pantalla de
+  // crisis, de vuelta a ella).
+  const abrirRecurso = (clave, volver = pantallaLista) => pantallaFicha(RECURSOS.find((r) => r.clave === clave), volver);
   const titulos = Object.fromEntries(RECURSOS.map((r) => [r.clave, r.titulo]));
   // Los interactivos de recursos-practicas.js: cómo se pinta y cómo se enlaza.
   const PRACTICAS = {
@@ -297,7 +299,7 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
       pantallaFicha(RECURSOS.find((r) => r.clave === b.dataset.recurso))));
   }
 
-  function pantallaFicha(r) {
+  function pantallaFicha(r, volver = pantallaLista) {
     const conTema = () => escribir(r.titulo.toLowerCase());
     let cuerpo = '';
     if (r.tipo === 'metafora') {
@@ -341,7 +343,7 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
         ${cuerpo}
       </main>
       ${barraCrisis}`);
-    document.getElementById('r-volver').addEventListener('click', pantallaLista);
+    document.getElementById('r-volver').addEventListener('click', () => volver());
     document.getElementById('r-escribir')?.addEventListener('click', conTema);
     if (r.tipo === 'rueda') enlazarRueda(esc, escribir);
     else if (r.tipo === 'hojas') enlazarHojas();
@@ -355,5 +357,5 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     }
   }
 
-  return { pantallaLista };
+  return { pantallaLista, abrir: abrirRecurso };
 }

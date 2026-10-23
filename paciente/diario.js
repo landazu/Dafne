@@ -446,8 +446,9 @@ export function crearDiario(ctx) {
         ${p.cierre ? `<p class="suave">${esc(p.cierre)}</p>` : ''}
         ${posibleRiesgo ? `
           <section class="tarjeta apoyo" aria-labelledby="t-apoyo">
-            <p id="t-apoyo">Lo que escribiste suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: hay alguien al otro lado, a cualquier hora.</p>
-            <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171, opción 6</a>
+            <p id="t-apoyo">Lo que escribiste suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: el ECU 911 atiende a cualquier hora.</p>
+            <a class="boton secundario" href="tel:911">${icono('telefono')} ECU 911 · 24 horas</a>
+            <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171 · opción 6 · apoyo psicológico</a>
             <p class="nota">Si quieres, llévalo a tu próxima sesión.</p>
           </section>` : ''}
         <div id="dafne-responde"></div>

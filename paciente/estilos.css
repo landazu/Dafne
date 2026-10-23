@@ -912,3 +912,34 @@ body.en-portada {
   .dv-hoja.h2 { transform-origin: left bottom; animation-delay: 1s; }
   @keyframes brisa { to { transform: rotate(-5deg); } }
 }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   Pantalla de crisis con kit (23 oct): teléfonos primero, el 911 arriba;
+   debajo, las habilidades de DBT para atravesar el momento (crisis.js).
+   ═════════════════════════════════════════════════════════════════════════ */
+.crisis-pantalla { padding-top: 4px; }
+.crisis-arriba { text-align: center; display: flex; flex-direction: column; align-items: stretch; }
+.crisis-arriba .cara-ayuda { margin-bottom: 0; }
+.crisis-arriba h1 { margin-top: 6px; }
+.crisis-arriba .boton { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+.boton-urgente { background: var(--crisis); color: #fff; min-height: 56px; font-size: var(--t-lg); box-shadow: var(--sombra-2); }
+.boton-urgente:hover { background: color-mix(in srgb, var(--crisis) 88%, black); }
+.kit { margin: 0 0 10px; border-radius: var(--r-lg); background: var(--superficie); box-shadow: var(--sombra-2); overflow: hidden; }
+.kit summary { list-style: none; cursor: pointer; padding: 14px 44px 14px 16px; position: relative; display: grid; gap: 2px; }
+.kit summary::-webkit-details-marker { display: none; }
+.kit summary::after { content: '›'; position: absolute; right: 16px; top: 50%; transform: translateY(-50%) rotate(0deg); font-size: 1.5rem; color: var(--tinta-3); transition: transform var(--medio) var(--salida); }
+.kit[open] summary::after { transform: translateY(-50%) rotate(90deg); }
+.kit summary strong { color: var(--tinta); }
+.kit summary span { color: var(--tinta-2); font-size: var(--t-sm); }
+.kit-cuerpo { padding: 0 16px 14px; }
+.kit-cuerpo .lista-chat li { margin: 6px 0; }
+.pros-contras { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pros-contras label { font-size: var(--t-sm); color: var(--tinta-2); font-weight: 600; margin: 6px 0 0; }
+.pros-contras textarea { font-size: var(--t-sm); padding: 8px 10px; margin-top: 2px; }
+.lineas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
+.lineas a, .lineas div { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--superficie); box-shadow: var(--sombra); text-decoration: none; color: var(--tinta); }
+.lineas a { border-left: 4px solid var(--crisis); }
+.linea-nombre { font-weight: 650; }
+@media (prefers-reduced-motion: no-preference) {
+  .kit[open] .kit-cuerpo { animation: entra var(--medio) var(--salida) both; }
+}
