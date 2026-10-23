@@ -888,11 +888,21 @@
     b.title = 'Alertas de riesgo sin revisar';
   }
 
+  // ¿Se te avisó por correo de esta alerta? (db/31: el aviso sale al momento, sin contenido)
+  function chipCorreo(a) {
+    var av = Array.isArray(a.avisos_alerta) ? a.avisos_alerta[0] : a.avisos_alerta;
+    if (!av) return '';
+    if (av.estado === 'enviado') return '<span class="nube-etiqueta ok">te avisé por correo a las ' + esc(hora(new Date(av.enviado_en))) + '</span>';
+    if (av.estado === 'pendiente') return '<span class="nube-etiqueta aviso">aviso por correo en camino</span>';
+    if (av.estado === 'error') return '<span class="nube-etiqueta rojo">no pude enviarte el correo: revisa esta alerta tú</span>';
+    return '';
+  }
+
   async function abrirAlertas(pacienteId, conAtendidas) {
     var p = panel();
     p.innerHTML = '<div class="nube-panel-card"><h3>Alertas de riesgo</h3><p class="nube-sub">Cargando…</p></div>';
     mostrarPanel(true);
-    var q = cliente().from('alertas').select('id,paciente_id,origen,nivel,estado,creada_en,detalle,pacientes(nombre_visible)')
+    var q = cliente().from('alertas').select('id,paciente_id,origen,nivel,estado,creada_en,detalle,pacientes(nombre_visible),avisos_alerta(estado,enviado_en)')
       .order('creada_en', { ascending: false }).limit(200);
     if (pacienteId) q = q.eq('paciente_id', pacienteId);
     var r = await q;
@@ -905,7 +915,7 @@
         '<div class="nube-nombre">' + esc(nombre) + '</div>' +
         '<div class="nube-meta">Señal de riesgo (nivel ' + esc(a.nivel) + ' de 3) en ' + esc(ORIGENES[a.origen] || a.origen) + ' · ' + esc(fechaCorta(a.creada_en)) +
         (a.detalle ? ' · ' + esc(a.detalle) : '') + '</div>' +
-        '<div class="nube-etiquetas"><span class="nube-etiqueta ' + (a.estado === 'nueva' ? 'rojo' : a.estado === 'vista' ? 'aviso' : 'ok') + '">' + esc(a.estado) + '</span></div></div>' +
+        '<div class="nube-etiquetas"><span class="nube-etiqueta ' + (a.estado === 'nueva' ? 'rojo' : a.estado === 'vista' ? 'aviso' : 'ok') + '">' + esc(a.estado) + '</span>' + chipCorreo(a) + '</div></div>' +
         '<div class="nube-acciones">' +
         (a.estado === 'nueva' ? '<button class="nube-btn mini sec" data-al="' + esc(a.id) + '" data-st="vista">Marcar vista</button>' : '') +
         (a.estado !== 'atendida' ? '<button class="nube-btn mini" data-al="' + esc(a.id) + '" data-st="atendida">Marcar atendida</button>' : '') +
@@ -913,7 +923,8 @@
     }).join('');
     p.innerHTML = '<div class="nube-panel-card"><h3>Alertas de riesgo</h3>' +
       '<p class="nube-sub"><strong>Sin contenido:</strong> el diario y el chat son privados del paciente; solo sabes que hubo una señal y cuándo. ' +
-      'Una alerta no es una llamada de emergencia: llega cuando tú la abres. Si te preocupa, contacta al paciente.</p>' +
+      'Te llega también un correo al momento, pero una alerta no es una llamada de emergencia. Si te preocupa, contacta al paciente. ' +
+      '<strong>Vista</strong>: ya la viste. <strong>Atendida</strong>: ya actuaste; queda registrado quién y cuándo.</p>' +
       '<div class="nube-lista">' + (filas || '<div class="nube-vacio">No hay alertas pendientes.</div>') + '</div>' +
       '<div class="nube-barra"><label class="nube-chk" style="margin:0"><input type="checkbox" id="nube-ver-atendidas"' + (conAtendidas ? ' checked' : '') + '> Mostrar también las atendidas</label>' +
       '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
