@@ -188,6 +188,21 @@
         $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); guardarClaveNueva(); });
         $('nube-c1').focus();
       };
+    } else if (nombre === 'confidencialidad') {
+      var parrafos = (CFG.textoConfidencialidad && CFG.textoConfidencialidad.length) ? CFG.textoConfidencialidad : TEXTO_CONFIDENCIALIDAD;
+      html = tarjeta('Compromiso de confidencialidad', 'Antes de entrar a Dafne, lee y firma. Se firma una sola vez.',
+        '<div class="nube-contrato">' + parrafos.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') +
+        (CFG.entorno === 'produccion' ? '' : '<p class="nube-sub">Texto de prueba: se reemplaza por el contrato definitivo de EJE antes de producción.</p>') + '</div>' +
+        '<form id="nube-f"><label for="nube-firma">Escribe tu nombre completo para firmar</label>' +
+        '<input id="nube-firma" type="text" autocomplete="name" required minlength="3" value="' + esc((datos.perfil && datos.perfil.nombre) || '') + '">' +
+        '<label class="nube-chk"><input id="nube-acepto" type="checkbox" required> He leído este compromiso y lo acepto.</label>' +
+        '<button class="nube-btn" type="submit">Firmar y entrar</button></form>' +
+        '<button class="nube-btn sec" id="nube-salir" type="button">Salir</button>');
+      enlazar = function () {
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); firmarConfidencialidad(datos.perfil); });
+        $('nube-salir').addEventListener('click', function () { cerrarSesion(true); });
+        $('nube-firma').focus();
+      };
     } else if (nombre === 'mfa-verificar') {
       html = tarjeta('Código de verificación', 'Abre tu app de autenticación y escribe el código de 6 dígitos de Dafne.',
         '<form id="nube-f"><input id="nube-cod" class="nube-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required aria-label="Código de 6 dígitos">' +
@@ -351,6 +366,8 @@
   // ── Entrada y salida ─────────────────────────────────────────────────────
 
   async function entrar(perfil) {
+    // Sin la confidencialidad firmada la base no deja crear pacientes: se firma antes de entrar.
+    if (!perfil.confidencialidad_firmada) { S.perfilPendiente = perfil; return pantalla('confidencialidad', { perfil: perfil }); }
     var reingreso = S.activa === 'reingreso';
     if (reingreso && S.perfil && S.perfil.id !== perfil.id) {
       // Otra persona entró en un equipo con el caso de la anterior en memoria.
@@ -476,11 +493,13 @@
       if (ref && ref.parentNode) ref.parentNode.insertBefore(cont, ref.nextSibling);
     }
     cont.innerHTML = '<button class="hdr-btn nube-alerta-btn" id="nube-btn-alertas" style="display:none"></button> ' +
+      (S.perfil.rol === 'admin' ? '<button class="hdr-btn ghost" id="nube-btn-equipo" title="Equipo: invitar y administrar terapeutas">Equipo</button> ' : '') +
       '<span class="nube-nombre-u">' + esc(S.perfil.nombre || S.perfil.correo) + '</span>' +
       ' <button class="hdr-btn ghost" id="nube-btn-respaldo" title="Agregar otro dispositivo de verificación">🔐</button>' +
       ' <button class="hdr-btn ghost" id="nube-btn-salir" title="Cerrar sesión">Salir</button>';
     $('nube-btn-salir').onclick = function () { cerrarSesion(false); };
     $('nube-btn-alertas').onclick = function () { abrirAlertas(null); };
+    if ($('nube-btn-equipo')) $('nube-btn-equipo').onclick = function () { abrirEquipo(); };
     $('nube-btn-respaldo').onclick = function () { inscribir(true); };
     pintarEstado();
   }
@@ -1186,6 +1205,116 @@
   }
 
 
+  // ── Confidencialidad ─────────────────────────────────────────────────────
+  var TEXTO_CONFIDENCIALIDAD = [
+    'Todo lo que veo en Dafne (datos de pacientes, notas, evaluaciones, alertas) es confidencial. Lo uso solo para atender a las personas que tengo asignadas.',
+    'No copio, comparto ni saco información de pacientes fuera de Dafne, salvo lo que la ley o el consentimiento de la persona permitan.',
+    'No comparto mi cuenta ni mi código de verificación. Si pierdo mi teléfono o sospecho que alguien entró con mi cuenta, aviso de inmediato.',
+    'Cuando uso inteligencia artificial lo hago desde Dafne, que no envía el nombre del paciente. No pego datos identificables en otras herramientas.',
+    'Este compromiso sigue vigente aunque deje de colaborar con EJE.',
+  ];
+
+  async function firmarConfidencialidad(perfil) {
+    var btn = document.querySelector('#nube-f .nube-btn');
+    var nombre = ($('nube-firma').value || '').trim();
+    if (nombre.length < 3) return mensaje('error', 'Escribe tu nombre completo.');
+    mensaje('', ''); ocupado(btn, true, 'Firmando…');
+    try {
+      var r = await cliente().rpc('firmar_confidencialidad', { p_nombre: nombre });
+      if (r.error) throw r.error;
+      perfil.confidencialidad_firmada = true;
+      await entrar(perfil);
+    } catch (e) {
+      ocupado(btn, false);
+      mensaje('error', traducirError(e));
+    }
+  }
+
+  // ── Equipo (solo admin): ver, invitar, reenviar, activar/desactivar ───────
+  async function llamarAlta(correo, nombre) {
+    var ses = await cliente().auth.getSession();
+    var token = ses.data.session ? ses.data.session.access_token : '';
+    var resp = await fetch(CFG.supabaseUrl + '/functions/v1/alta-terapeuta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token, apikey: CFG.supabaseKey },
+      body: JSON.stringify({ accion: 'alta', correo: correo, nombre: nombre }),
+    });
+    var j = await resp.json().catch(function () { return {}; });
+    if (!resp.ok) throw new Error((j.error && j.error.message) || ('Error ' + resp.status));
+    return j;
+  }
+
+  function etiquetaEquipo(t) {
+    var e = [];
+    if (t.rol === 'admin') e.push('<span class="nube-etiqueta">admin</span>');
+    e.push(t.activo ? '<span class="nube-etiqueta ok">activo</span>' : '<span class="nube-etiqueta rojo">desactivado</span>');
+    e.push(t.confidencialidad_firmada ? '<span class="nube-etiqueta ok">firmó confidencialidad</span>' : '<span class="nube-etiqueta aviso">sin firmar</span>');
+    return e.join(' ');
+  }
+
+  async function abrirEquipo(nota) {
+    var p = panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>Equipo</h3><p class="nube-sub">Cargando…</p></div>';
+    mostrarPanel(true);
+    var r = await cliente().rpc('listar_equipo');
+    if (r.error) {
+      p.innerHTML = '<div class="nube-panel-card"><h3>Equipo</h3><div class="nube-msg error" style="display:block">' + esc(traducirError(r.error)) + '</div>' +
+        '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+      $('nube-x').onclick = ocultarPanel; return;
+    }
+    var filas = (r.data || []).map(function (t) {
+      var yo = S.perfil && t.id === S.perfil.id;
+      return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">' + esc(t.nombre) + (yo ? ' (tú)' : '') + '</div>' +
+        '<div class="nube-meta">' + esc(t.correo) + ' · ' + t.pacientes + ' paciente' + (t.pacientes === 1 ? '' : 's') +
+        (t.origen_alta === 'emparejador' ? ' · vino del emparejador' : '') + '</div>' +
+        '<div style="margin-top:4px">' + etiquetaEquipo(t) + '</div></div>' +
+        (!t.confidencialidad_firmada && t.activo ? '<button class="nube-btn mini sec" data-reenviar="' + esc(t.id) + '">Reenviar invitación</button>' : '') +
+        (yo ? '' : '<button class="nube-btn mini sec" data-activo="' + esc(t.id) + '" data-valor="' + (t.activo ? '0' : '1') + '">' + (t.activo ? 'Desactivar' : 'Activar') + '</button>') +
+        '</div>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>Equipo</h3>' +
+      '<p class="nube-sub">Quien invitas recibe un correo para elegir su contraseña, activar su código de 6 dígitos y firmar la confidencialidad. Los terapeutas que das de alta en el emparejador llegan aquí solos.</p>' +
+      (nota ? '<div class="nube-msg info" style="display:block">' + esc(nota) + '</div>' : '') +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">Sin equipo.</div>') + '</div>' +
+      '<form id="nube-inv"><label for="nube-inv-correo">Invitar a un terapeuta</label>' +
+      '<input id="nube-inv-correo" type="email" placeholder="correo@ejemplo.com" required>' +
+      '<input id="nube-inv-nombre" type="text" placeholder="Nombre completo" required minlength="3" style="margin-top:6px">' +
+      '<button class="nube-btn" type="submit" style="margin-top:8px">Enviar invitación</button></form>' +
+      '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+    $('nube-x').onclick = ocultarPanel;
+    var porId = {}; (r.data || []).forEach(function (t) { porId[t.id] = t; });
+    $('nube-inv').onsubmit = async function (ev) {
+      ev.preventDefault();
+      var btn = ev.target.querySelector('button'); ocupado(btn, true, 'Enviando…');
+      try {
+        var j = await llamarAlta($('nube-inv-correo').value, $('nube-inv-nombre').value);
+        await abrirEquipo(j.correo_enviado ? 'Invitación enviada.' : 'La cuenta quedó creada, pero el correo no salió (' + (j.detalle || 'sin detalle') + '). Usa "Reenviar invitación".');
+      } catch (e) { ocupado(btn, false); mensaje('error', e.message); }
+    };
+    p.querySelectorAll('[data-reenviar]').forEach(function (b) {
+      b.onclick = async function () {
+        var t = porId[b.dataset.reenviar]; ocupado(b, true, 'Enviando…');
+        try {
+          var j = await llamarAlta(t.correo, t.nombre);
+          await abrirEquipo(j.correo_enviado ? 'Invitación reenviada a ' + t.nombre + '.' : 'El correo no salió (' + (j.detalle || 'sin detalle') + ').');
+        } catch (e) { ocupado(b, false); mensaje('error', e.message); }
+      };
+    });
+    p.querySelectorAll('[data-activo]').forEach(function (b) {
+      b.onclick = async function () {
+        var t = porId[b.dataset.activo], activar = b.dataset.valor === '1';
+        if (!activar && !confirm('¿Desactivar a ' + t.nombre + '?\n\nYa no podrá entrar a Dafne.' +
+          (t.pacientes ? ' Tiene ' + t.pacientes + ' paciente' + (t.pacientes === 1 ? '' : 's') + ' asignado' + (t.pacientes === 1 ? '' : 's') + ': antes conviene reasignarlos.' : '') +
+          '\n\nNo se borra nada; puedes volver a activarlo.')) return;
+        ocupado(b, true, 'Un momento…');
+        var x = await cliente().rpc('cambiar_activo_terapeuta', { p_id: t.id, p_activo: activar });
+        if (x.error) { ocupado(b, false); return mensaje('error', traducirError(x.error)); }
+        await abrirEquipo(t.nombre + (activar ? ' quedó activo.' : ' quedó desactivado.'));
+      };
+    });
+  }
+
   // Al abrir un archivo con un paciente de la base en pantalla: ¿combinar o reemplazar?
   // Devuelve 'combinar' | 'aparte' | null (cancelar).
   function preguntarImportacion(nombreArchivo, nombrePac) {
@@ -1222,6 +1351,7 @@
     },
     importarActual: importarActual,
     preguntarImportacion: preguntarImportacion,
+    abrirEquipo: abrirEquipo,
     abrirLocales: abrirLocales,
     contarLocales: contarLocales,
     cerrarSesion: function () { return cerrarSesion(false); },

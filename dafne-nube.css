@@ -73,7 +73,7 @@
 .nube-etiqueta.aviso { background: #F0E9DD; color: #8a6d3b; }
 .nube-lista { max-height: 52vh; overflow-y: auto; margin: 10px 0; }
 .nube-barra { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 10px; flex-wrap: wrap; }
-.nube-panel-card input[type=search], .nube-panel-card input[type=text] {
+.nube-panel-card input[type=search], .nube-panel-card input[type=text], .nube-panel-card input[type=email] {
   width: 100%; box-sizing: border-box; padding: 8px 10px; font-size: 13px; border: 1px solid #d5ccbc; border-radius: 7px; font-family: inherit;
 }
 .nube-panel-card label { display: block; font-size: 11px; font-weight: 600; color: #666; margin: 10px 0 3px; }
@@ -163,3 +163,9 @@
 .nube-btn.mini[disabled] { opacity: .4; cursor: default; }
 #mp-vista ol, #mp-vista ul { margin: 4px 0 8px 18px; padding: 0; font-size: 13px; line-height: 1.5; }
 #mp-vista h4 { margin: 10px 0 2px; color: #4A5C52; }
+
+/* Compromiso de confidencialidad (primer ingreso) */
+.nube-contrato { max-height: 34vh; overflow-y: auto; margin: 4px 0 12px; padding: 10px 12px; background: #faf8f4; border: 1px solid #e3dccd; border-radius: 8px; }
+.nube-contrato p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: #444; }
+.nube-contrato p:last-child { margin-bottom: 0; }
+
