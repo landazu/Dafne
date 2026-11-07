@@ -23,6 +23,7 @@ import { DIARIOS, CIERRES } from './plantillas.js';
 import { crearFormulario } from './formulario.js';
 import { nivelDeRiesgo, RIESGO } from './riesgo.js';
 import { respuestaDeDafne, entenderMensaje } from './ia.js';
+import { htmlNivel2, htmlNivel3 } from './crisis.js';
 import { icono, saludo, caraDafne, PISTA_DICTAR, firma } from './ui.js';
 import { diaLocal } from './historial.js';
 
@@ -407,6 +408,7 @@ export function crearChat(ctx) {
   // Corre un guion y al terminar vuelve a lo pendiente. SALIR corta sin volver
   // (se abrió otra pantalla).
   const SALIR = Symbol('salir');
+  let tras911 = false;   // tras un nivel 3 de crisis, Dafne no vuelve al menú
   async function correr(guion) {
     ocupada = true;
     ponerCara('neutral');
@@ -414,6 +416,7 @@ export function crearChat(ctx) {
       if (e === SALIR) return;
       await dafne(`No pude completar eso: ${mensajeDe(e)}`);
     }
+    if (tras911) { tras911 = false; ocupada = false; return; }
     agenda();
   }
 
@@ -703,8 +706,7 @@ export function crearChat(ctx) {
     catch (err) { return dafne(`No lo pude guardar: ${mensajeDe(err)} Lo que escribiste sigue a salvo en este teléfono.`); }
     const nivel = nivelDeRiesgo(textoDe(r));
     if (!yaAvisado && nivel === RIESGO.CLARO) {
-      sb.rpc('registrar_alerta_privada', { p_origen: 'diario', p_nivel: 3 });
-      await crisisEnChat();
+      if ((await crisisPorNiveles('diario')) === 'nivel3') return dafne('Tu entrada quedó guardada, solo para ti.', { clase: 'suave' });
     } else if (!yaAvisado && nivel === RIESGO.POSIBLE) {
       await apoyoEnChat();
     }
@@ -735,8 +737,7 @@ export function crearChat(ctx) {
     correr(async () => {
       const nivel = nivelDeRiesgo(texto);
       if (nivel === RIESGO.CLARO) {
-        sb.rpc('registrar_alerta_privada', { p_origen: 'chat', p_nivel: 3 });
-        await crisisEnChat();
+        if ((await crisisPorNiveles('chat')) === 'nivel3') return;
         return ofrecerGuardar(texto, nivel);
       }
       if (nivel === RIESGO.POSIBLE) {
@@ -805,27 +806,106 @@ export function crearChat(ctx) {
 
   // ── Riesgo, dentro de la conversación ─────────────────────────────────────
 
-  async function crisisEnChat() {
+  // ── Crisis, por niveles (protocolo de crisis, David, 5 nov) ──────────────
+  // Paso 0, triaje, con el 911 visible en el mismo mensaje: en peligro, nivel
+  // 3 directo. Si no: nivel 1 (contención breve), nivel 2 (una persona) y
+  // nivel 3 (ECU 911), subiendo solo si la intensidad no baja. Todo lo que
+  // Dafne dice aquí es texto fijo: en una crisis no hay IA.
+  // `origen` 'chat' | 'diario' = hubo una señal clara: aviso al terapeuta
+  // (nivel 2; nivel 3 si llega al 911). Sin `origen`, lo pidió la persona.
+  // Devuelve 'cierre' o 'nivel3'.
+  const AVISO = 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata.';
+
+  async function crisisPorNiveles(origen = null) {
     ponerCara('serena');
-    await dafne(`
-      <p><strong>Esto que me cuentas es muy importante.</strong> Suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.</p>
-      <a class="boton" href="tel:911">Llamar al ECU 911 · 24 horas</a>
-      <a class="boton secundario" href="tel:171">Línea 171 · opción 6 · apoyo psicológico</a>
-      <p class="suave">Si puedes, busca a alguien de confianza para que te acompañe ahora.</p>
-      ${tareas.planDeCrisis()}
-      <button class="boton secundario" type="button" data-kit>Qué hacer mientras tanto</button>
-      <p class="nota">Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.</p>`,
-    { html: true, clase: 'crisis-chat' });
+    if (origen) sb.rpc('registrar_alerta_privada', { p_origen: origen, p_nivel: 2 });
+    await dafne(`<p>${origen ? 'Gracias por contármelo.' : 'Estoy aquí contigo.'} Antes de seguir, quiero saber algo importante: <strong>¿estás a salvo en este momento?</strong></p>
+      <a class="boton boton-urgente" href="tel:911">${icono('telefono')} Llamar al ECU 911 · 24 horas</a>`, { html: true, clase: 'crisis-chat' });
+    let r = await opciones([{ etiqueta: 'Estoy a salvo', valor: 'salvo' }, { etiqueta: 'No estoy seguro/a', valor: 'duda' }, { etiqueta: 'Estoy en peligro', valor: 'peligro' }]);
+    if (r === 'duda') {
+      await dafne('¿Estás pensando en hacerte daño ahora, o tienes cerca algo con lo que podrías hacerlo?');
+      r = await opciones([{ etiqueta: 'Sí', valor: 'peligro' }, { etiqueta: 'No', valor: 'salvo' }]);
+    }
+    if (r === 'peligro') return nivel3(origen);
+    return contencion(origen);
   }
 
+  // Niveles 1 → 2 → 3, sin triaje (ya se respondió, o lo pidió la persona).
+  async function contencion(origen = null) {
+    ponerCara('serena');
+    if (await nivel1()) return cierreCrisis(origen);
+    if (await nivel2()) return cierreCrisis(origen);
+    return nivel3(origen);
+  }
+
+  // Nivel 1: validar, medir, anclar, recordar el plan, volver a medir. true
+  // si bajó y quedó por debajo de 7.
+  async function nivel1() {
+    await dafne('Lo que sientes es muy intenso, y está bien pedir ayuda. Vamos paso a paso.');
+    const antes = await preguntar({ tipo: 'escala', clave: 'antes', max: 10, pregunta: '¿Qué tan intenso está, de 0 a 10?' });
+    await dafne('Elige una cosa para hacer conmigo ahora:');
+    const a = await opciones([
+      { etiqueta: 'Respirar juntos un minuto', valor: 'respirar' },
+      { etiqueta: 'Volver al presente con los sentidos', valor: 'sentidos' },
+      { etiqueta: 'Agua fría en la cara', valor: 'agua' },
+    ]);
+    if (a === 'respirar') {
+      ponerCara('tranquila');
+      await preguntar({ tipo: 'pausa', clave: 'respira', pregunta: 'Respira conmigo',
+        texto: 'Sigue el círculo: inhala mientras crece y suelta el aire despacio mientras se achica, un poco más largo que al inhalar. Quédate así un minuto.' });
+    } else if (a === 'sentidos') {
+      for (const paso of ['Nombra, en voz baja, 5 cosas que ves.', '4 cosas que puedes tocar.', '3 cosas que oyes.', '2 cosas que hueles.', '1 cosa que saboreas.']) {
+        await dafne(paso);
+        await opciones(['Listo']);
+      }
+    } else {
+      await dafne('Ve a echarte agua fría en la cara o en las muñecas, unos 30 segundos. Aquí te espero.');
+      await opciones(['Ya está']);
+    }
+    ponerCara('serena');
+    const plan = tareas.planDeCrisis();
+    if (plan) {
+      await dafne('Esto es lo que preparaste en tu plan de crisis:');
+      await dafne(plan, { html: true, clase: 'tarjeta-parte' });
+    }
+    const despues = await preguntar({ tipo: 'escala', clave: 'despues', max: 10, pregunta: '¿Y ahora, de 0 a 10?' });
+    if (despues == null || antes == null) {
+      await dafne('¿Te ayudó?');
+      return (await opciones([{ etiqueta: 'Sí, estoy mejor', valor: true }, { etiqueta: 'No mucho', valor: false }]));
+    }
+    return despues < 7 && despues < antes;
+  }
+
+  // Nivel 2: hablar con una persona. true si después está mejor.
+  async function nivel2() {
+    await dafne(htmlNivel2(esc), { html: true, clase: 'apoyo' });
+    await dafne('Tómate el tiempo que necesites. ¿Cómo estás ahora?');
+    return opciones([{ etiqueta: 'Mejor, me quedo con esto', valor: true }, { etiqueta: 'Sigo igual o peor', valor: false }]);
+  }
+
+  async function nivel3(origen) {
+    ponerCara('serena');
+    sb.rpc('registrar_alerta_privada', { p_origen: origen || 'chat', p_nivel: 3 });
+    tras911 = true;
+    await dafne(`${htmlNivel3()}<p class="nota">${esc(AVISO)} Si necesitas ayuda ahora, llama.</p>`, { html: true, clase: 'crisis-chat' });
+    return 'nivel3';
+  }
+
+  async function cierreCrisis(origen) {
+    ponerCara('serena');
+    await dafne('Bien. Puedes volver aquí cuando lo necesites: el botón de Ayuda siempre está arriba.');
+    if (origen) await dafne(AVISO, { clase: 'suave' });
+    return 'cierre';
+  }
+
+  // Posible riesgo: apoyo sin alarma y, si quiere, la contención (sin aviso).
   async function apoyoEnChat() {
     ponerCara('serena');
     await dafne(`
-      <p>Lo que escribes suena pesado. Si en algún momento sientes que no puedes estar a salvo, no lo sostengas en soledad: el ECU 911 atiende a cualquier hora.</p>
-      <a class="boton secundario" href="tel:911">${icono('telefono')} ECU 911 · 24 horas</a>
-      <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171 · opción 6 · apoyo psicológico</a>
-      <button class="boton secundario" type="button" data-kit>Qué hacer en un momento así</button>
-      <p class="nota">Si quieres, llévalo a tu próxima sesión.</p>`, { html: true, clase: 'apoyo' });
+      <p>Lo que escribes suena pesado. Si en algún momento sientes que no puedes estar a salvo, el ECU 911 atiende a cualquier hora.</p>
+      <a class="boton secundario" href="tel:911">${icono('telefono')} ECU 911 · 24 horas</a>`, { html: true, clase: 'apoyo' });
+    await dafne('¿Quieres que hagamos una pausa juntos?');
+    if ((await opciones([{ etiqueta: 'Sí, una pausa', valor: 'si' }, { etiqueta: 'Estoy bien, sigo', valor: 'no' }])) === 'si') await contencion();
   }
 
   // ── Tareas y tests, desde los botones de la portada ──────────────────────
@@ -976,6 +1056,13 @@ export function crearChat(ctx) {
     pintarChat();
     ocupada = true;
     if (intencion === 'agenda') return agenda({ saludar: primeraVez, listar: true });
+    // Desde "Ayuda ahora", "lo estoy pasando muy mal": la contención, sin triaje.
+    if (intencion === 'contencion') return correr(async () => {
+      if ((await contencion()) === 'cierre') {
+        await dafne('¿Quieres anotar en tu diario lo que pasó, para llevarlo a sesión?');
+        if ((await opciones([{ etiqueta: 'Sí', valor: 'si' }, { etiqueta: 'Ahora no', valor: 'no' }])) === 'si') await diarioSobre('lo que pasó hoy');
+      }
+    });
     if (primeraVez) {
       const nombre = primerNombre(estado.paciente.nombre_visible);
       await dafne(`${saludo()}${nombre ? ', ' + nombre : ''}.`);

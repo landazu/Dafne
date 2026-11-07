@@ -13,19 +13,85 @@
 //
 // Nada de lo que se escribe aquí se guarda (los pros y contras tampoco). Los
 // textos son BORRADOR de la IA, para que David los revise.
+//
+// 5 nov (David): las crisis van por niveles (protocolo de crisis, borrador en
+// Claude Docs): triaje con el 911 visible; peligro = nivel 3 directo; si no,
+// nivel 1 (contención breve de Dafne), nivel 2 (una persona: EJE en su
+// horario) y nivel 3 (ECU 911). Aquí viven el teléfono de EJE, su horario y
+// los textos de los niveles 2 y 3; el guion está en chat.js.
+
+import { icono } from './ui.js';
+
+// Teléfono de EJE: lunes a viernes de 8:00 a 20:00 y sábados de 9:00 a 18:00,
+// hora de Ecuador. Fuera de ese horario Dafne no lo ofrece como si alguien
+// fuera a contestar: dice cuándo abre.
+export const EJE = {
+  tel: '+593984635054', mostrar: '098 463 5054',
+  horario: { 1: [8, 20], 2: [8, 20], 3: [8, 20], 4: [8, 20], 5: [8, 20], 6: [9, 18] },   // 0 = domingo
+};
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+function enEcuador(fecha) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Guayaquil', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+  }).formatToParts(fecha).map((x) => [x.type, x.value]));
+  return { dia: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), hora: (Number(p.hour) % 24) + Number(p.minute) / 60 };
+}
+
+export function ejeAbierto(fecha = new Date()) {
+  const { dia, hora } = enEcuador(fecha);
+  const h = EJE.horario[dia];
+  return !!h && hora >= h[0] && hora < h[1];
+}
+
+// "hoy a las 8:00", "mañana a las 9:00" o "el lunes a las 8:00".
+export function proximaApertura(fecha = new Date()) {
+  const { dia, hora } = enEcuador(fecha);
+  for (let k = 0; k < 8; k += 1) {
+    const d = (dia + k) % 7;
+    const h = EJE.horario[d];
+    if (!h || (k === 0 && hora >= h[0])) continue;
+    return `${k === 0 ? 'hoy' : k === 1 ? 'mañana' : `el ${DIAS[d]}`} a las ${h[0]}:00`;
+  }
+  return '';
+}
+
+export const botonEJE = () => `<a class="boton" href="tel:${EJE.tel}">${icono('telefono')} Llamar a EJE · ${EJE.mostrar}</a>`;
+
+// Nivel 2: hablar con una persona. Con EJE abierto, su teléfono; cerrado,
+// cuándo abre y las líneas que pueden escuchar. Siempre, alguien de confianza.
+export function htmlNivel2(esc) {
+  const lineas = LINEAS.filter((l) => l.verificada && l.tel !== '911' && l.tel !== EJE.tel);
+  return ejeAbierto()
+    ? `<p>A veces hace falta hablar con alguien. Si quieres, puedes llamar ahora a EJE.</p>${botonEJE()}
+       <p>¿Hay alguien de confianza a quien puedas llamar o pedirle que venga?</p>`
+    : `<p>A veces hace falta hablar con alguien. EJE está cerrado ahora; abre ${esc(proximaApertura())}. Estas líneas pueden escucharte:</p>
+       ${lineas.map((l) => `<a class="boton secundario" href="tel:${l.tel}">${icono('telefono')} ${esc(l.nombre)}</a>`).join('')}
+       <p>¿Hay alguien de confianza a quien puedas llamar o pedirle que venga?</p>`;
+}
+
+// Nivel 3: el 911 primero y en grande. Sin preguntas ni ejercicios.
+export function htmlNivel3() {
+  return `<p><strong>Ahora lo más importante es que estés a salvo.</strong> Llama al ECU 911: atiende las 24 horas.</p>
+    <a class="boton boton-urgente" href="tel:911">${icono('telefono')} Llamar al ECU 911</a>
+    <p>Si puedes, aleja lo que podría hacerte daño y busca a alguien que se quede contigo.</p>
+    <p>También puedes ir a la emergencia del hospital más cercano.</p>
+    ${ejeAbierto() ? botonEJE() : ''}`;
+}
 
 // Líneas de ayuda. `verificada: false` = no se muestra hasta que David confirme
 // número y horario. Fuentes de la búsqueda del 23 oct en el comentario.
 export const LINEAS = [
   { nombre: 'ECU 911', detalle: 'Emergencias, las 24 horas.', tel: '911', verificada: true },
+  { nombre: 'EJE', detalle: '098 463 5054. Lunes a viernes de 8:00 a 20:00, sábados de 9:00 a 18:00.', tel: '+593984635054', verificada: true },
   { nombre: 'Línea 171, opción 6', detalle: 'Apoyo psicológico gratuito del Ministerio de Salud.', tel: '171', verificada: true,
     // El horario no está claro: el MSP publicó de 7:00 a 20:00; un informe de
     // la ONU dice 24 horas. David lo confirma y se agrega aquí.
     horario: '' },
-  // Por confirmar (directorios y prensa, no fuentes oficiales):
-  { nombre: 'Salud mental del Municipio de Quito', detalle: '101, opción 9. Lunes a viernes, de 7:00 a 19:00.', tel: '101', verificada: false },
-  { nombre: 'Teléfono de la Esperanza (Quito)', detalle: 'Crisis emocional, gratuito y anónimo.', tel: '026000477', verificada: false },
-  { nombre: 'Anima EC', detalle: 'Escucha por teléfono y WhatsApp.', tel: '+593997196911', verificada: false },
+  // Confirmadas por David el 23 oct.
+  { nombre: 'Salud mental del Municipio de Quito', detalle: '101, opción 9. Lunes a viernes, de 7:00 a 19:00.', tel: '101', verificada: true },
+  { nombre: 'Teléfono de la Esperanza (Quito)', detalle: '02 600 0477. Crisis emocional, gratuito y anónimo.', tel: '026000477', verificada: true },
+  { nombre: 'Anima EC', detalle: '099 719 6911. Escucha por teléfono y WhatsApp.', tel: '+593997196911', whatsapp: '593997196911', verificada: true },
 ];
 
 const HABILIDADES = [
@@ -100,7 +166,8 @@ export function htmlKitCrisis(esc, { proxima, fechaSesion, terapeuta }) {
       <h2 class="subtitulo">Hablar con tu terapeuta</h2>
       <div class="tarjeta">
         <p>${esc(terapeuta || 'Tu terapeuta')} no ve la app en tiempo real. Si estás en peligro, llama al 911.</p>
-        <p>Si acordaron una forma de contactarse en una urgencia, úsala.</p>
+        <p>Si acordaron una forma de contactarse en una urgencia, úsala. También puedes llamar a EJE en su horario: ${ejeAbierto() ? 'ahora está abierto.' : `abre ${esc(proximaApertura())}.`}</p>
+        ${ejeAbierto() ? botonEJE() : ''}
         <p>Cuando pase, llévalo a sesión${proxima ? ` (la próxima es el ${esc(fechaSesion(proxima))})` : ''}. Ayuda anotar ahora qué pasó, qué sentiste, qué te ayudó y qué no.</p>
         <button class="boton secundario" type="button" id="kit-escribir">Anotar lo que pasó en mi diario</button>
         <p class="nota">Si todavía no tienes un plan de crisis, pídele a tu terapeuta que lo armen juntos.</p>
@@ -108,7 +175,8 @@ export function htmlKitCrisis(esc, { proxima, fechaSesion, terapeuta }) {
 
       <h2 class="subtitulo">Otros lugares donde pedir ayuda</h2>
       <ul class="lineas">
-        ${lineas.map((l) => `<li><a href="tel:${l.tel}">${'<span class="linea-nombre">' + esc(l.nombre) + '</span>'}<span class="suave">${esc(l.detalle)}${l.horario ? ' ' + esc(l.horario) : ''}</span></a></li>`).join('')}
+        ${lineas.map((l) => `<li><a href="tel:${l.tel}"><span class="linea-nombre">${esc(l.nombre)}</span><span class="suave">${esc(l.detalle)}${l.horario ? ' ' + esc(l.horario) : ''}</span></a>
+          ${l.whatsapp ? `<a class="linea-whatsapp" href="https://wa.me/${l.whatsapp}" target="_blank" rel="noopener">Escribir por WhatsApp</a>` : ''}</li>`).join('')}
         <li><div><span class="linea-nombre">La emergencia del hospital más cercano</span><span class="suave">Si puedes llegar acompañado/a, mejor.</span></div></li>
       </ul>
     </section>`;

@@ -23,7 +23,7 @@ import { crearPortada } from './portada.js';
 import { crearHistorial } from './historial.js';
 import { crearRecursos } from './recursos.js';
 import { crearMapa } from './mapa.js';
-import { htmlKitCrisis, enlazarKitCrisis } from './crisis.js';
+import { htmlKitCrisis, enlazarKitCrisis, htmlNivel3 } from './crisis.js';
 
 // ── Almacenamiento tolerante ────────────────────────────────────────────────
 // En modo privado o con datos bloqueados, localStorage lanza. La app debe
@@ -541,6 +541,9 @@ const portada = crearPortada({
 // 23 oct (David): además de llamar, saber qué hacer. Primero siguen los
 // teléfonos (el 911 arriba: atiende las 24 horas; el horario de la 171 está por
 // confirmar) y el plan de crisis; debajo, el kit de crisis (crisis.js).
+// 5 nov (protocolo de crisis): arriba, el triaje. "Estoy en peligro" = nivel 3
+// aquí mismo (con aviso al terapeuta); "lo estoy pasando muy mal" = la
+// contención de Dafne en el chat. El 911 sigue a un toque antes de responder.
 function pantallaCrisis(opciones = {}) {
   const { alContinuar, nota, manual = false } = opciones;
   const aqui = () => pantallaCrisis(opciones);
@@ -550,11 +553,15 @@ function pantallaCrisis(opciones = {}) {
       <div class="crisis-arriba">
         <img class="cara-ayuda" src="${caraDafne('serena')}" alt="" width="96" height="96">
         <h1 tabindex="-1">${manual ? 'Ayuda ahora' : 'Esto es importante'}</h1>
-        <p>${manual ? 'Si estás en peligro, llama ahora. No tienes que sostenerlo en soledad.'
+        <p>${manual ? 'No tienes que sostenerlo en soledad. Vamos paso a paso.'
           : 'Lo que escribiste suena a que estás pasando por algo muy difícil. No tienes que sostenerlo en soledad.'}</p>
+        <p class="afirmacion">¿Estás en peligro ahora mismo?</p>
         <a class="boton boton-urgente" href="tel:911">${icono('telefono')} Llamar al ECU 911 · 24 horas</a>
-        <a class="boton secundario" href="tel:171">${icono('telefono')} Línea 171 · opción 6 · apoyo psicológico</a>
-        <p class="suave">Si puedes, busca a alguien de confianza para que te acompañe ahora.</p>
+        <div class="triaje" id="cr-triaje">
+          <button class="boton secundario" type="button" id="cr-peligro">Sí, estoy en peligro</button>
+          <button class="boton secundario" type="button" id="cr-mal">No, pero lo estoy pasando muy mal</button>
+        </div>
+        <div class="tarjeta crisis-chat nivel-3" id="cr-nivel3" hidden>${htmlNivel3()}</div>
       </div>
       ${manual ? '' : `<p class="aviso aviso-info">${esc(nota || 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata. Si necesitas ayuda ahora, llama.')}</p>`}
       ${tareas.planDeCrisis()}
@@ -563,6 +570,14 @@ function pantallaCrisis(opciones = {}) {
     </main>
     ${barraCrisis}`);
   document.getElementById('crisis-seguir').addEventListener('click', () => (alContinuar || pantallaInicio)());
+  document.getElementById('cr-peligro').addEventListener('click', () => {
+    sb.rpc('registrar_alerta_privada', { p_origen: 'chat', p_nivel: 3 });
+    document.getElementById('cr-triaje').hidden = true;
+    const n3 = document.getElementById('cr-nivel3');
+    n3.hidden = false;
+    n3.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  document.getElementById('cr-mal').addEventListener('click', () => chat.abrir({ intencion: 'contencion' }));
   enlazarKitCrisis({
     abrirRecurso: (clave) => recursos.abrir(clave, aqui),
     escribir: (tema) => chat.abrir({ intencion: 'diario', tema }),

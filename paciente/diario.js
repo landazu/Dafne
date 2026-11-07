@@ -419,7 +419,7 @@ export function crearDiario(ctx) {
     const nivel = nivelDeRiesgo(textoDe(r));
     if (nivel === RIESGO.CLARO) {
       // Alerta SIN contenido: el terapeuta sabe que pasó algo y cuándo, no qué.
-      sb.rpc('registrar_alerta_privada', { p_origen: 'diario', p_nivel: 3 });
+      sb.rpc('registrar_alerta_privada', { p_origen: 'diario', p_nivel: 2 });   // 3 si llega al 911
       pantallaCrisis({ origen: 'diario', alContinuar: () => pantallaGuardado(p, entrada, { trasCrisis: true }) });
     } else {
       pantallaGuardado(p, entrada, { posibleRiesgo: nivel === RIESGO.POSIBLE });

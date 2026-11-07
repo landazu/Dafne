@@ -939,7 +939,16 @@ body.en-portada {
 .lineas { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 8px; }
 .lineas a, .lineas div { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-md); background: var(--superficie); box-shadow: var(--sombra); text-decoration: none; color: var(--tinta); }
 .lineas a { border-left: 4px solid var(--crisis); }
+.lineas li { display: grid; gap: 6px; }
+.lineas .linea-whatsapp { border-left-color: var(--oliva); font-weight: 650; color: var(--accion); padding: 10px 14px; }
 .linea-nombre { font-weight: 650; }
 @media (prefers-reduced-motion: no-preference) {
   .kit[open] .kit-cuerpo { animation: entra var(--medio) var(--salida) both; }
 }
+
+/* Triaje de crisis (5 nov): dos respuestas bajo el 911. */
+.crisis-arriba .afirmacion { margin: 4px 0 10px; }
+.triaje { display: grid; gap: 8px; margin-top: 4px; }
+.triaje .boton { margin-top: 0; }
+.nivel-3 { text-align: left; margin-top: 12px; }
+.crisis-chat .boton-urgente { margin-top: 10px; }
