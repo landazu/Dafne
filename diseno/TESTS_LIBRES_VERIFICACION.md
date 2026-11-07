@@ -8,6 +8,17 @@ Límites de esta búsqueda: no pude abrir la página de Rosenberg (error de cert
 
 ---
 
+## Actualización (7 nov 2026, después de tus decisiones)
+
+**Cargados en dafne-pruebas** (migración `db/43`, probada 14/14): AAQ-II, SWLS, DASS-21 (versión de **Daza**), PCL-5, **Rosenberg** y **autocompasión**. Los envía el psicólogo, previo acuerdo con el paciente.
+
+- **Rosenberg:** ya tengo el texto en español de la ficha de acceso libre de la Universitat de València (Atienza, Moreno y Balaguer, 2000; 10 ítems, escala de 1 a 4, ítems invertidos 2, 5, 8, 9 y 10). **Sigue sin confirmar la licencia** en la fuente: la página de Maryland no abrió.
+- **Autocompasión:** el PDF de self-compassion.org es la **forma larga de 26 ítems** (García-Campayo y cols., 2014), con su clave de corrección (seis subescalas, escala de 1 a 5). La forma corta de 12 ítems no la cargué. **Sigue sin confirmar la licencia**; queda anotado en la `fuente` del material.
+- Cada material guarda su fuente y condiciones para que las veas al leer lo entregado. Los textos están sin reescribir; solo se corrigieron tildes evidentes del documento original (por ejemplo «tenia» → «tenía»).
+- El resumen que ve el terapeuta calcula el puntaje o las subescalas de cada test. El DASS-21 no lleva etiqueta de gravedad (sus cortes están solo en el manual de pago) y el paciente no ve ningún puntaje.
+
+---
+
 ## Resumen
 
 | Instrumento | Licencia | Texto en español | Estado |
