@@ -7,3 +7,6 @@ despliegue/pruebas-*/
 
 # Paquete armado por despliegue/preparar_produccion.sh (incluye secretos.env)
 despliegue/produccion/
+
+# Caché de la CLI de Supabase
+supabase/.temp/
