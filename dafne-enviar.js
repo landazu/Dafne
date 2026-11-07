@@ -28,7 +28,8 @@
     pendiente: ['Pendiente', 'aviso'], entregada: ['Entregada · por leer', 'rojo'],
     revisada: ['Revisada', 'ok'], omitida: ['Retirada', ''],
   };
-  var TIPOS = { hoja: 'Hoja de trabajo', lectura: 'Lectura', registro: 'Registro', cuestionario: 'Cuestionario' };
+  var TIPOS = { hoja: 'Hoja de trabajo', lectura: 'Lectura', registro: 'Registro', cuestionario: 'Cuestionario', recurso: 'Recurso interactivo' };
+  var MAPA_PARTES = ['mapa_mpfi24', 'mapa_cfq7', 'mapa_vq', 'mapa_who5'];   // la batería MAPA se envía y se lee completa
 
   var cache = { materiales: null };
 
@@ -62,7 +63,7 @@
   async function cargarTareas(pid) {
     var r = await A.cliente().from('tareas')
       .select('id,estado,vence,instrucciones,asignada_en,entregada_en,revisada_en,nodo_id,' +
-              'material:materiales(id,clave,titulo,tipo,campos),respuesta:tarea_respuestas(respuestas,entregada_en,puntaje)')
+              'material:materiales(id,clave,titulo,tipo,campos,recurso),respuesta:tarea_respuestas(respuestas,entregada_en,puntaje)')
       .eq('paciente_id', pid).order('asignada_en', { ascending: false });
     if (r.error) throw r.error;
     return (r.data || []).map(function (t) {
@@ -120,8 +121,9 @@
       '<div id="enviar-mapas"><p class="enviar-sub">Cargando…</p></div></section>' +
 
       '<section class="enviar-seccion"><h3>Evaluaciones</h3>' +
-      '<p class="enviar-sub"><strong>PHQ-9 y GAD-7</strong> ya se envían: asígnalos como una tarea desde <em>Asignar tarea → Catálogo EJE</em>. El paciente los responde en el chat y aquí ves el puntaje, su severidad, las respuestas y la evolución; si marca el ítem de riesgo del PHQ-9, llega una alerta. ' +
-      'Próximo paso: RUMBO y MAPA (los propios) en la app del paciente, con sus resultados graficados en Progreso → Evaluaciones.</p></section>';
+      '<p class="enviar-sub">Se envían como una tarea (<em>Asignar tarea → Catálogo EJE</em>): <strong>PHQ-9, GAD-7, RUMBO</strong> y la <strong>batería MAPA</strong> completa (cuatro cuestionarios). ' +
+      'El paciente los responde en su app. De PHQ-9 y GAD-7 ves el puntaje y su severidad; RUMBO y MAPA los pasas con un botón al caso (<em>Leer lo entregado → Pasar al caso</em>) y alimentan Progreso → Evaluaciones. ' +
+      'El GPS lo responde el paciente tras cada resumen de sesión que firmas.</p></section>';
 
     enlazarResumen(pac);
     enlazarMapa(pac);
@@ -192,14 +194,97 @@
     var filas = (def.items || []).map(function (it) {
       var v = r[it.clave], marcado = it.clave === riesgoItem && Number(v) >= 1;
       return '<div class="enviar-resp' + (marcado ? ' enviar-riesgo' : '') + '"><div class="enviar-preg">' + esc(it.texto) + '</div>' +
-        '<div class="enviar-txt">' + (v != null ? esc(opc[v] != null ? opc[v] + ' (' + v + ')' : v) : '<em>sin responder</em>') + (marcado ? ' · ⚠ ítem de riesgo' : '') + '</div></div>';
+        '<div class="enviar-txt">' + (v != null ? esc(opc[v] != null ? opc[v] + ' (' + v + ')' : (def.rango ? v + ' de ' + def.rango.max : v)) : '<em>sin responder</em>') + (marcado ? ' · ⚠ ítem de riesgo' : '') + '</div></div>';
     }).join('');
     var dif = def.dificultad && r[def.dificultad.clave];
     var b = banda(t.material.clave, puntaje);
+    if (def.puntaje === 'ninguno') {
+      // Instrumentos propios (RUMBO, MAPA): sin suma; los índices se calculan al pasarlos al caso.
+      var resumen = '';
+      if (t.material.clave === 'rumbo' && typeof pbatFlex === 'function') {
+        var items = {}; Object.keys(r).forEach(function (k) { items[k] = Number(r[k]); });
+        var ipa = pbatFlex({ items: items }), ipm = pbatInflex({ items: items });
+        resumen = '<div class="enviar-puntaje"><strong>' + (ipa != null ? Math.round(ipa) : '—') + ' / ' + (ipm != null ? Math.round(ipm) : '—') +
+          '</strong><span>procesos adaptativos / no adaptativos (0 a 100)</span></div>';
+      }
+      return resumen + (def.rango ? '<p class="enviar-sub">Escala de ' + def.rango.min + ' a ' + def.rango.max + ' (' +
+        esc((def.rango.extremos || []).join(' → ')) + '). Usa «Pasar al caso» para que entre a las gráficas y a las compuertas.</p>' : '') + filas;
+    }
     return '<div class="enviar-puntaje"><strong>' + (puntaje != null ? puntaje : '—') + '</strong><span>' + (b ? 'severidad ' + esc(b) : 'puntaje') + '</span></div>' +
       (anteriores.length ? '<p class="enviar-sub">Anteriores: ' + anteriores.map(function (x) { return x.respuesta.puntaje; }).join(' → ') + ' → <strong>' + puntaje + '</strong></p>' : '') +
       '<p class="enviar-sub">El puntaje es una orientación, no un diagnóstico. Las alertas por el ítem de riesgo llegan por separado (botón ⚠ del encabezado).</p>' +
       filas + (dif ? '<div class="enviar-resp"><div class="enviar-preg">' + esc(def.dificultad.texto) + '</div><div class="enviar-txt">' + esc(dif) + '</div></div>' : '');
+  }
+
+  // ── Pasar lo entregado al caso (RUMBO y MAPA) ─────────────────────────────
+  // Las evaluaciones las responde el paciente en su app; esto copia sus respuestas
+  // al caso del terapeuta (state.pbat / state.mapa) para las gráficas y las compuertas.
+  // No se duplica: si ya está, lo dice.
+
+  function esPasable(t) {
+    var c = t.material && t.material.clave;
+    return (t.estado === 'entregada' || t.estado === 'revisada') && (c === 'rumbo' || MAPA_PARTES.indexOf(c) >= 0);
+  }
+  function serie(r, prefijo, n) {
+    var a = [];
+    for (var i = 1; i <= n; i++) { var v = r[prefijo + i]; if (v == null || v === '' || isNaN(Number(v))) return null; a.push(Number(v)); }
+    return a;
+  }
+  function dia(t) { return String((t.respuesta && t.respuesta.entregada_en) || t.entregada_en || '').slice(0, 10) || new Date().toISOString().slice(0, 10); }
+  function refrescarEvaluaciones() {
+    if (typeof markDirty === 'function') markDirty();
+    if (typeof renderEJE === 'function') { try { renderEJE(); } catch (e) {} }
+  }
+
+  function pasarAlCaso(t, todas) {
+    if (typeof state === 'undefined' || !A.S.caso) return A.aviso('Abre el caso del paciente primero.');
+    var clave = t.material.clave;
+    if (clave === 'rumbo') {
+      var items = {};
+      for (var i = 1; i <= 18; i++) {
+        var v = (t.respuesta.respuestas || {})['pbat' + i];
+        if (v == null || isNaN(Number(v))) return A.aviso('Al RUMBO le faltan respuestas.');
+        items['pbat' + i] = Number(v);
+      }
+      var repetido = (state.pbat || []).some(function (x) { return Object.keys(items).every(function (k) { return x.items && Number(x.items[k]) === items[k]; }); });
+      if (repetido) return A.aviso('Este RUMBO ya está en el caso.');
+      if (!state.pbat) state.pbat = [];
+      state.pbat.push({ id: _pbatSeq++, date: dia(t), session: (realizedSessions().length || null), items: items });
+      state.pbat.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+      refrescarEvaluaciones(); A.ocultarPanel(); A.aviso('RUMBO pasado al caso ✓ Mira Progreso → Evaluaciones.');
+      return;
+    }
+    // MAPA: la entrega más reciente de cada una de las cuatro partes
+    var ultimas = {};
+    todas.forEach(function (x) {
+      var c = x.material && x.material.clave;
+      if (MAPA_PARTES.indexOf(c) < 0 || !x.respuesta || !x.respuesta.entregada_en || (x.estado !== 'entregada' && x.estado !== 'revisada')) return;
+      if (!ultimas[c] || x.respuesta.entregada_en > ultimas[c].respuesta.entregada_en) ultimas[c] = x;
+    });
+    var faltan = MAPA_PARTES.filter(function (c) { return !ultimas[c]; });
+    if (faltan.length) return A.aviso('Faltan partes de MAPA por entregar (' + faltan.length + ' de 4). Pásala cuando estén las cuatro.');
+    var resp = {
+      mpfi: serie(ultimas.mapa_mpfi24.respuesta.respuestas || {}, 'mpfi', 24), cfq: serie(ultimas.mapa_cfq7.respuesta.respuestas || {}, 'cfq', 7),
+      vq: serie(ultimas.mapa_vq.respuesta.respuestas || {}, 'vq', 10), who5: serie(ultimas.mapa_who5.respuesta.respuestas || {}, 'who', 5),
+    };
+    if (!resp.mpfi || !resp.cfq || !resp.vq || !resp.who5) return A.aviso('A alguna parte de MAPA le faltan respuestas.');
+    var fechas = MAPA_PARTES.map(function (c) { return new Date(ultimas[c].respuesta.entregada_en).getTime(); });
+    if (Math.max.apply(null, fechas) - Math.min.apply(null, fechas) > 7 * 86400000 &&
+        !confirm('Las cuatro partes de MAPA se entregaron con más de una semana de diferencia.\n\n¿Pasarlas juntas de todas formas?')) return;
+    var igual = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+    if ((state.mapa || []).some(function (m) { var q = m.respuestas || {}; return igual(q.mpfi, resp.mpfi) && igual(q.cfq, resp.cfq) && igual(q.vq, resp.vq) && igual(q.who5, resp.who5); })) {
+      return A.aviso('Esta batería MAPA ya está en el caso.');
+    }
+    if (!state.mapa) state.mapa = [];
+    var esBasal = !state.mapa.some(function (m) { return m.tipo === 'basal'; });
+    var dMax = new Date(Math.max.apply(null, fechas)).toISOString().slice(0, 10);
+    state.mapa.push({
+      id: _mapaSeq++, date: dMax, session: (realizedSessions().length || null), tipo: esBasal ? 'basal' : 'seguimiento',
+      registro: null, source: 'remoto', scores: scoreMapaBattery(resp), respuestas: resp,
+    });
+    state.mapa.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    if (esBasal && state.nodes.length && !(state.arfVersions || []).length && typeof snapshotARF === 'function') snapshotARF('Basal (MAPA ' + dMax + ')');
+    refrescarEvaluaciones(); A.ocultarPanel(); A.aviso('Batería MAPA pasada al caso ✓ Mira Progreso → Evaluaciones.');
   }
 
   function leer(t, todas) {
@@ -215,10 +300,12 @@
     p.innerHTML = '<div class="nube-panel-card"><h3>' + esc(t.material.titulo) + '</h3>' +
       '<p class="nube-sub">Entregada el ' + esc(A.fechaCorta(t.entregada_en)) + (t.estado === 'revisada' ? ' · ya la marcaste como revisada' : '') + '</p>' +
       '<div class="nube-lista">' + (cuerpo || '<div class="nube-vacio">No hay respuestas.</div>') + '</div>' +
-      '<div class="nube-barra">' + (t.estado === 'entregada' ? '<button class="nube-btn mini" id="enviar-revisada">Marcar como revisada</button>' : '<span></span>') +
+      '<div class="nube-barra"><span>' + (t.estado === 'entregada' ? '<button class="nube-btn mini" id="enviar-revisada">Marcar como revisada</button> ' : '') +
+      (esPasable(t) ? '<button class="nube-btn mini sec" id="enviar-alcaso">' + (t.material.clave === 'rumbo' ? 'Pasar al caso (RUMBO)' : 'Pasar la batería MAPA al caso') + '</button>' : '') + '</span>' +
       '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
     A.mostrarPanel(true);
     $('nube-x').onclick = function () { A.ocultarPanel(); };
+    if ($('enviar-alcaso')) $('enviar-alcaso').onclick = function () { pasarAlCaso(t, todas || []); };
     if ($('enviar-revisada')) $('enviar-revisada').onclick = async function () {
       var rr = await A.cliente().from('tareas').update({ estado: 'revisada' }).eq('id', t.id);
       if (rr.error) return alert('No se pudo marcar: ' + A.traducirError(rr.error));
@@ -230,7 +317,7 @@
 
   async function materiales() {
     if (cache.materiales) return cache.materiales;
-    var r = await A.cliente().from('materiales').select('id,clave,creado_por,tipo,titulo,enfoque,intro').eq('activo', true).order('titulo');
+    var r = await A.cliente().from('materiales').select('id,clave,creado_por,tipo,titulo,enfoque,intro,recurso').eq('activo', true).order('titulo');
     if (r.error) throw r.error;
     cache.materiales = r.data || [];
     return cache.materiales;
@@ -277,6 +364,13 @@
 
   async function asignar(pac) {
     var p = A.panel();
+    if (pac.estado === 'alta' || pac.estado === 'baja') {
+      p.innerHTML = '<div class="nube-panel-card"><h3>' + esc(pac.nombre) + ' está de ' + esc(pac.estado) + '</h3>' +
+        '<p class="nube-sub">A quien está de alta o de baja no se le asignan tareas. Si vuelve a consulta, ponlo en activo desde «Mis pacientes → Estado».</p>' +
+        '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+      A.mostrarPanel(true); $('nube-x').onclick = function () { A.ocultarPanel(); };
+      return;
+    }
     p.innerHTML = '<div class="nube-panel-card"><h3>Asignar tarea a ' + esc(pac.nombre) + '</h3><p class="nube-sub">Cargando…</p></div>';
     A.mostrarPanel(false);
     var lista;
@@ -305,14 +399,56 @@
       '<button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
     $('nube-x').onclick = function () { A.ocultarPanel(); };
 
-    function listaMateriales(esMio) {
+    // Catálogo con buscador y filtros por enfoque y tipo. Las cuatro partes de MAPA
+    // se ofrecen juntas como «Batería MAPA»: se envía y se lee completa.
+    function sinTildes(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function enfoqueBase(m) { return String(m.enfoque || '').split(/ [·(]/)[0].trim(); }
+    function itemsCatalogo(esMio) {
       var items = lista.filter(function (m) { return esMio ? m.creado_por === yo : !m.creado_por; });
+      if (!esMio && items.some(function (m) { return MAPA_PARTES.indexOf(m.clave) >= 0; })) {
+        items = items.filter(function (m) { return MAPA_PARTES.indexOf(m.clave) < 0; });
+        items.unshift({ id: '__mapa__', tipo: 'cuestionario', titulo: 'Batería MAPA (4 cuestionarios)', enfoque: 'Evaluación · MAPA',
+          intro: 'Flexibilidad psicológica (MPFI-24), fusión (CFQ-7), valores (VQ) y bienestar (WHO-5). Se envían juntos: son unas 46 preguntas en total.' });
+      }
+      return items;
+    }
+    function listaMateriales(esMio) {
+      var items = itemsCatalogo(esMio);
       if (!items.length) return '<div class="nube-vacio">' + (esMio ? 'Todavía no tienes materiales propios. Al enviar una guía desde un kernel se guarda aquí.' : 'El catálogo está vacío.') + '</div>';
-      return '<div class="nube-lista enviar-mats">' + items.map(function (m) {
-        return '<label class="enviar-mat"><input type="radio" name="enviar-mat" value="' + esc(m.id) + '"><span><strong>' + esc(m.titulo) + '</strong>' +
+      var q = sinTildes(st.q || '');
+      var vis = items.filter(function (m) {
+        return (!q || sinTildes(m.titulo + ' ' + (m.enfoque || '') + ' ' + (m.intro || '')).indexOf(q) >= 0) &&
+               (!st.enf || enfoqueBase(m) === st.enf) && (!st.tipo || m.tipo === st.tipo);
+      });
+      return vis.length ? '<div class="nube-lista enviar-mats">' + vis.map(function (m) {
+        return '<label class="enviar-mat"><input type="radio" name="enviar-mat" value="' + esc(m.id) + '"' + (st.materialId === m.id ? ' checked' : '') + '><span><strong>' + esc(m.titulo) + '</strong>' +
           '<span class="nube-meta"> ' + esc(TIPOS[m.tipo] || m.tipo) + (m.enfoque ? ' · ' + esc(m.enfoque) : '') + '</span>' +
           (m.intro ? '<span class="nube-meta" style="display:block">' + esc(String(m.intro).slice(0, 140)) + (m.intro.length > 140 ? '…' : '') + '</span>' : '') + '</span></label>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' : '<div class="nube-vacio">Nada coincide con ese filtro.</div>';
+    }
+    function controlesCatalogo(esMio) {
+      var items = itemsCatalogo(esMio);
+      var enfs = {}, tipos = {};
+      items.forEach(function (m) { if (enfoqueBase(m)) enfs[enfoqueBase(m)] = 1; tipos[m.tipo] = 1; });
+      var opt = function (k, sel, etq) { return '<option value="' + esc(k) + '"' + (sel === k ? ' selected' : '') + '>' + esc(etq || k) + '</option>'; };
+      return '<div class="enviar-filtros"><input type="search" id="enviar-q" placeholder="Buscar por título o tema…" aria-label="Buscar en el catálogo" value="' + esc(st.q || '') + '">' +
+        '<select id="enviar-enf" aria-label="Filtrar por enfoque"><option value="">Todos los enfoques</option>' +
+        Object.keys(enfs).sort().map(function (k) { return opt(k, st.enf); }).join('') + '</select>' +
+        '<select id="enviar-tipo" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option>' +
+        Object.keys(tipos).sort().map(function (k) { return opt(k, st.tipo, TIPOS[k] || k); }).join('') + '</select></div>' +
+        '<div id="enviar-mats-lista">' + listaMateriales(esMio) + '</div>';
+    }
+    function enlazarMats(f, esMio) {
+      var ligar = function () {
+        f.querySelectorAll('input[name=enviar-mat]').forEach(function (r) {
+          r.onchange = function () { st.materialId = r.value; $('enviar-detalles').style.display = ''; $('enviar-enviar').disabled = false; };
+        });
+      };
+      var repintar = function () { $('enviar-mats-lista').innerHTML = listaMateriales(esMio); ligar(); };
+      $('enviar-q').oninput = function () { st.q = this.value; repintar(); };
+      $('enviar-enf').onchange = function () { st.enf = this.value; repintar(); };
+      $('enviar-tipo').onchange = function () { st.tipo = this.value; repintar(); };
+      ligar();
     }
 
     function pintarFuente() {
@@ -363,10 +499,8 @@
         };
         $('enviar-buscar').oninput = pintarK; pintarK();
       } else {
-        f.innerHTML = listaMateriales(st.fuente === 'mios');
-        f.querySelectorAll('input[name=enviar-mat]').forEach(function (r) {
-          r.onchange = function () { st.materialId = r.value; $('enviar-detalles').style.display = ''; $('enviar-enviar').disabled = false; };
-        });
+        f.innerHTML = controlesCatalogo(st.fuente === 'mios');
+        enlazarMats(f, st.fuente === 'mios');
       }
     }
     p.querySelectorAll('.enviar-pestanas button').forEach(function (b) {
@@ -407,12 +541,17 @@
           nodoId = nd.data[0].id;
         }
         var instr = ($('enviar-instr').value || '').trim();
-        var t = await cli.from('tareas').insert({
-          paciente_id: S.caso.pacienteId, material_id: materialId, nodo_id: nodoId,
-          instrucciones: instr || null, vence: $('enviar-vence').value || null,
-        });
+        var ids = [materialId];
+        if (materialId === '__mapa__') {
+          ids = MAPA_PARTES.map(function (c) { var m = lista.filter(function (x) { return x.clave === c; })[0]; return m && m.id; });
+          if (ids.some(function (i) { return !i; })) throw new Error('Falta alguna parte de MAPA en el catálogo.');
+        }
+        var t = await cli.from('tareas').insert(ids.map(function (mid) {
+          return { paciente_id: S.caso.pacienteId, material_id: mid, nodo_id: nodoId,
+                   instrucciones: instr || null, vence: $('enviar-vence').value || null };
+        }));
         if (t.error) throw t.error;
-        A.ocultarPanel(); A.aviso('Tarea enviada ✓'); abrir();
+        A.ocultarPanel(); A.aviso(ids.length > 1 ? 'Batería MAPA enviada ✓ (' + ids.length + ' cuestionarios)' : 'Tarea enviada ✓'); abrir();
       } catch (e) {
         A.ocupado(btn, false);
         A.mensaje('error', e && e.message && !e.code ? e.message : A.traducirError(e));

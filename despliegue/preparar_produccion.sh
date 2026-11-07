@@ -164,7 +164,7 @@ CABECERAS='/*
   Referrer-Policy: no-referrer'
 
 T="$D/sitio-terapeuta"
-cp index.html sw.js manifest.json robots.txt dafne-config.js dafne-nube.js dafne-enviar.js dafne-nube.css "$T/"
+cp index.html sw.js manifest.json robots.txt dafne-config.js dafne-nube.js dafne-enviar.js dafne-documentos.js dafne-nube.css "$T/"
 cp vendor/supabase-js-2.116.0.umd.js "$T/vendor/"
 cp icons/*.png "$T/icons/"
 cp netlify/functions/claude-proxy.js "$T/netlify/functions/"

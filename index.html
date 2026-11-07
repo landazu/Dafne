@@ -2927,6 +2927,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       <span class="toolbar-info" id="historia-info">—</span>
       <button class="btn small primary" id="btn-historia-ai" onclick="generateHistoriaAI()">✨ Generar con IA desde notas</button>
       <button class="btn small ghost" onclick="printHistoria()">🖨 Imprimir / PDF</button>
+      <button class="btn small ghost" onclick="window.Documentos && Documentos.certificado()" title="Certificado de asistencia, de alta o de proceso en curso">📜 Certificado</button>
     </div>
     <div id="historia-content">
       <div class="orient-banner" style="margin-bottom:14px;">
@@ -3757,6 +3758,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
 <script src="dafne-config.js"></script>
 <script src="dafne-nube.js"></script>
 <script src="dafne-enviar.js"></script>
+<script src="dafne-documentos.js"></script>
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
 // CONSTANTES
