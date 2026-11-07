@@ -18,6 +18,7 @@
 // Secreto (Edge Functions → Secrets en el panel de Supabase):
 //   ANTHROPIC_API_KEY   la clave de Anthropic. Sin ella responde 503 y la app
 //                       cae al proxy de Netlify.
+//   ORIGENES_PERMITIDOS (producción) la dirección de Dafne-terapeuta, exacta.
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase.
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -32,12 +33,18 @@ const MAX_TOKENS = 16000;
 const MAX_BODY = 1_000_000;
 const TIMEOUT_MS = 140_000;
 
-const ORIGENES = [
+// Orígenes permitidos. Si existe el secreto ORIGENES_PERMITIDOS (direcciones
+// exactas separadas por coma, p. ej. "https://dafne.ejehumano.com"), se usan
+// SOLO esas: así en producción no entran ni localhost ni el sitio de pruebas.
+// Sin él, la lista de pruebas de siempre.
+const LISTA = (Deno.env.get("ORIGENES_PERMITIDOS") ?? "")
+  .split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+const ORIGENES = LISTA.length ? [] : [
   /^https:\/\/pruebas-terapeuta\.netlify\.app$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
-const origenOk = (o: string) => ORIGENES.some((r) => r.test(o));
+const origenOk = (o: string) => LISTA.length ? LISTA.includes(o) : ORIGENES.some((r) => r.test(o));
 
 const cabeceras = (origen: string) => ({
   "Access-Control-Allow-Origin": origenOk(origen) ? origen : "null",

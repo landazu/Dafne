@@ -21,7 +21,8 @@
 // Qué hace "baja": marca `activo = false` (no borra la cuenta ni sus pacientes).
 //
 // Variables (Edge Functions → Secrets): RESEND_API_KEY, AVISOS_FROM (las mismas de
-// avisar-pacientes) y APP_URL_TERAPEUTA (opcional; por defecto, la de pruebas).
+// avisar-pacientes), APP_URL_TERAPEUTA (opcional; por defecto, la de pruebas) y,
+// en producción, ORIGENES_PERMITIDOS (la dirección exacta de Dafne-terapeuta).
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY las pone Supabase.
 // ════════════════════════════════════════════════════════════════════════════
 
@@ -31,12 +32,16 @@ const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const FROM = Deno.env.get("AVISOS_FROM") ?? "";
 const APP_URL = Deno.env.get("APP_URL_TERAPEUTA") ?? "https://pruebas-terapeuta.netlify.app/";
 
-const ORIGENES = [
+// Orígenes permitidos (pantalla Equipo). Si existe el secreto ORIGENES_PERMITIDOS
+// (direcciones exactas separadas por coma), se usan SOLO esas; si no, las de pruebas.
+const LISTA = (Deno.env.get("ORIGENES_PERMITIDOS") ?? "")
+  .split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+const ORIGENES = LISTA.length ? [] : [
   /^https:\/\/pruebas-terapeuta\.netlify\.app$/,
   /^http:\/\/localhost(:\d+)?$/,
   /^http:\/\/127\.0\.0\.1(:\d+)?$/,
 ];
-const origenOk = (o: string) => ORIGENES.some((r) => r.test(o));
+const origenOk = (o: string) => LISTA.length ? LISTA.includes(o) : ORIGENES.some((r) => r.test(o));
 const cabeceras = (origen: string) => ({
   "Access-Control-Allow-Origin": origenOk(origen) ? origen : "null",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",

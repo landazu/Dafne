@@ -4,3 +4,6 @@ netlify/functions/**/node_modules/
 
 # Carpetas armadas por despliegue/preparar_pruebas.sh (se regeneran)
 despliegue/pruebas-*/
+
+# Paquete armado por despliegue/preparar_produccion.sh (incluye secretos.env)
+despliegue/produccion/

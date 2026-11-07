@@ -196,10 +196,8 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
 
 ## Mapa para después (decisiones de David, 28 sep 2026)
 
-- **Segundo factor exigido por la base (`aal2`)**. Hoy solo lo exige la pantalla
-  de Dafne. Migración coordinada con la sesión del paciente: las pruebas 07, 12 y
-  14 usan claims sin `aal`; hay que añadirlo y comprobar que el paciente no se ve
-  afectado (la exigencia es solo para terapeutas). Antes de producción.
+- **Segundo factor exigido por la base (`aal2`)**. ✅ Hecho el 6 nov 2026 en
+  `dafne-pruebas` (`db/35`, ver al final).
 - **Seudónimo hacia la IA**. A la IA solo debe viajar el código del paciente
   (`pacientes.seudonimo`); la relación código ↔ nombre real ya vive en la base
   (`pacientes.nombre_visible`, solo el terapeuta la ve). Falta: (1) sustituir
@@ -223,7 +221,7 @@ crearon cuentas de prueba en el Auth real). Archivos: `dafne-config.js`,
   parte firmado y no deje eliminarlas (ofrecer "anular"), y que la base también
   lo impida.
 - **Camino a producción** (nada sube sin que David lo decida): 1) `aal2` en la
-  base; 2) SMTP propio y plantillas; 3) rotar claves (F0.5) y activar la
+  base (✅ 6 nov, en pruebas); 2) SMTP propio y plantillas; 3) rotar claves (F0.5) y activar la
   protección de contraseñas filtradas; 4) dispositivo de respaldo de TOTP para
   cada terapeuta; 5) seudónimo hacia la IA; 6) ensayo en `Dafne` con un paciente
   ficticio y solo la cuenta de David, sin borrar nada de pruebas; 7) subir los
@@ -420,3 +418,20 @@ el SQL se entrega para pegarlo en el editor de `dafne-pruebas`.
 - **Cliente:** pantalla de firma de confidencialidad antes de entrar (el texto es un borrador de pruebas en `TEXTO_CONFIDENCIALIDAD`; sustituir por el contrato de EJE y revisarlo antes de producción; o ponerlo en `DAFNE_CONFIG.textoConfidencialidad`) y botón/panel **Equipo** para admins.
 - **Pendiente:** que el emparejador llame a la función (lo programa esa sesión); subir el enlace de invitación a más de 1 h (Supabase → Auth → Email OTP expiration); Resend como SMTP de Supabase Auth (sigue pendiente, afecta "olvidé mi contraseña"); reasignar pacientes al desactivar a un terapeuta; repetir todo en producción.
 
+
+### Segundo factor exigido por la base (6 nov 2026)
+
+- **El hueco:** con solo la contraseña (sin el código de 6 dígitos), un terapeuta que hablara directo a la API recibía sus pacientes y sus casos. Comprobado antes de cambiar nada: veía 2 filas (paciente y caso).
+- **Hecho en `dafne-pruebas`:** `db/35_segundo_factor_en_la_base.sql`. Nueva `app.sesion_completa()` (token con `aal2`), exigida dentro de `soy_terapeuta_de`, `mi_organizacion` y `soy_admin` (de las que cuelgan casi todas las políticas), en las cuatro políticas que comparaban directo con `auth.uid()` (`asignaciones_propias`, `preferencias_propias`, `avisos_alerta_propios`, `material_kernels_escritura`) y en `crear_paciente`. Un token sin `aal` cuenta como incompleto.
+- **Sigue igual a propósito:** `mi_perfil()` responde con solo la contraseña (Dafne la llama antes de pedir el código; devuelve solo la fila propia). La app del paciente no usa segundo factor y no cambia nada para ella.
+- **Pruebas:** `db/36_prueba_segundo_factor.sql` (14/14). Las anteriores ahora se hacen pasar por terapeutas con `aal2` y por pacientes con `aal1`, y todas pasan de nuevo: 04, 07 (+1: el mismo terapeuta con solo contraseña no guarda), 09, 12, 14 (25/25), 16, 17, 18 (13/13), 20, 22 (5/5), 24, 26 (9/9), 28 (6/6), 30 (8/8), 32 (7/7), 34 (19/19). Asesores de seguridad: sin avisos nuevos.
+- **Cliente:** nada que cambiar; Dafne ya entra solo con `aal2`.
+- **Producción:** aplicar `db/35` en orden, después de las 01–34.
+
+### Paquete de producción (6 nov 2026)
+
+- **Guía para David:** `despliegue/PRODUCCION.md` (siete partes: panel de Auth, armar, subir con la CLI, datos iniciales, Netlify, ensayo con paciente ficticio, pacientes reales).
+- **Armador:** `despliegue/preparar_produccion.sh ensayo|final` lee `despliegue/produccion.conf` (clave publishable y direcciones) y arma `despliegue/produccion/` (en .gitignore): `supabase/` con 21 migraciones (23 y 27 partidas en dos, como en pruebas), las 4 funciones y `config.toml` (verify_jwt por función); los dos sitios con la configuración de producción; y la plantilla `secretos.env`. `final` exige `despliegue/textos/confidencialidad-terapeutas.txt`. Se niega si queda algo de pruebas o una clave secreta.
+- **Datos iniciales:** `despliegue/produccion_inicial.sql` (organización EJE, David admin, secreto `avisos_url`); se detiene si ya se cargó.
+- **Ensayo hecho en una base vacía local (imagen de Postgres de Supabase):** las 21 migraciones entran sin error; la huella de estructura coincide con `dafne-pruebas` en 15 de 17 categorías; las otras dos: `avisos_url` (se crea a mano, es lo esperado) y 8 funciones que solo difieren en comentarios/espacios, salvo `guardar_caso`, cuyo mensaje de conflicto lleva tildes en el archivo y no en pruebas (mismo código P0409). 13 pruebas de permisos en verde, más el recorrido del primer admin.
+- **Funciones:** `ia-claude` y `alta-terapeuta` leen `ORIGENES_PERMITIDOS` (si existe, solo esas direcciones exactas; si no, las de pruebas). Redesplegadas en pruebas (v3 y v2) y comprobadas: aceptan el sitio de pruebas y rechazan otros.
