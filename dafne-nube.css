@@ -169,3 +169,8 @@
 .nube-contrato p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.5; color: #444; }
 .nube-contrato p:last-child { margin-bottom: 0; }
 
+/* Secciones plegables dentro de un panel (Equipo → pacientes) */
+.nube-detalles { margin: 10px 0; border: 1px solid #e3dccd; border-radius: 8px; padding: 6px 10px; background: #faf8f4; }
+.nube-detalles > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: #4A5C52; padding: 4px 0; }
+.nube-detalles[open] > summary { margin-bottom: 4px; }
+

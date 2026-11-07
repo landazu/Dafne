@@ -719,7 +719,7 @@
 
   async function listarPacientes() {
     var r = await cliente().from('pacientes')
-      .select('id,nombre_visible,seudonimo,menor_de_15,activo,usuario_id,' +
+      .select('id,nombre_visible,seudonimo,menor_de_15,activo,usuario_id,estado,estado_desde,estado_nota,' +
               'casos(id,version,actualizado_en,creado_en,activo,nombre_caso),' +
               'invitaciones(id,creada_en,expira_en,usada_en),alertas(id,estado),consentimientos(modulo,revocado_en)')
       .eq('activo', true).order('nombre_visible', { ascending: true });
@@ -740,6 +740,7 @@
       var invitacion = p.usuario_id ? 'activa' : !inv ? 'sin' : (new Date(inv.expira_en).getTime() > ahora ? 'pendiente' : 'vencida');
       return {
         id: p.id, nombre: p.nombre_visible, seudonimo: p.seudonimo, menor: p.menor_de_15, app: !!p.usuario_id,
+        estado: p.estado || 'activo', estadoDesde: p.estado_desde, estadoNota: p.estado_nota,
         caso: casos[0] || null,
         invitacion: invitacion, invVence: inv ? inv.expira_en : null,
         alertasNuevas: (p.alertas || []).filter(function (a) { return a.estado === 'nueva'; }).length,
@@ -776,7 +777,17 @@
   function pintarLista(lista, filtro) {
     var p = panel();
     var f = filtro.trim().toLowerCase();
-    var vis = lista.filter(function (x) { return !f || x.nombre.toLowerCase().indexOf(f) >= 0 || (x.seudonimo || '').toLowerCase().indexOf(f) >= 0; });
+    var vista = S.vistaEstado || 'activo';
+    var cuenta = { activo: 0, pausa: 0, alta: 0, baja: 0 };
+    lista.forEach(function (x) { cuenta[x.estado || 'activo']++; });
+    // Buscando se mira en todos los estados; sin buscar, solo en la pestaña elegida.
+    var vis = lista.filter(function (x) {
+      var coincide = !f || x.nombre.toLowerCase().indexOf(f) >= 0 || (x.seudonimo || '').toLowerCase().indexOf(f) >= 0;
+      return coincide && (f || (x.estado || 'activo') === vista);
+    });
+    var pestanas = ['activo', 'pausa', 'alta', 'baja'].map(function (k) {
+      return '<button type="button" data-vista="' + k + '" class="' + (vista === k ? 'activa' : '') + '">' + ETQ_ESTADO[k].titulo + ' (' + cuenta[k] + ')</button>';
+    }).join('');
     var filas = vis.map(function (x) {
       var activo = S.caso && x.caso && S.caso.id === x.caso.id;
       var etiquetas = (activo ? '<span class="nube-etiqueta">abierto</span>' : '') +
@@ -784,6 +795,7 @@
                : x.invitacion === 'pendiente' ? '<span class="nube-etiqueta aviso">invitación pendiente · vence ' + esc(fechaDia(x.invVence)) + '</span>'
                : x.invitacion === 'vencida' ? '<span class="nube-etiqueta aviso">invitación vencida</span>'
                : '<span class="nube-etiqueta">sin invitar</span>') +
+        (x.estado !== 'activo' ? '<span class="nube-etiqueta aviso">' + esc(ETQ_ESTADO[x.estado].titulo) + ' desde ' + esc(fechaDia(x.estadoDesde)) + '</span>' : '') +
         (x.alertasNuevas ? '<span class="nube-etiqueta rojo">⚠ ' + x.alertasNuevas + (x.alertasNuevas === 1 ? ' alerta nueva' : ' alertas nuevas') + '</span>' : '');
       var meta = esc(x.seudonimo || '') + (x.caso ? ' · caso actualizado ' + esc(fechaCorta(x.caso.actualizado_en || x.caso.creado_en)) : ' · sin caso todavía') +
         (x.ultimoUso ? ' · último registro en su diario: ' + esc(fechaDia(x.ultimoUso)) : '');
@@ -794,12 +806,14 @@
                 : '<button class="nube-btn mini" data-crear="' + esc(x.id) + '">Crear caso</button>') +
         (x.app ? '' : '<button class="nube-btn mini sec" data-invitar="' + esc(x.id) + '">' + (x.invitacion === 'sin' ? 'Invitar a la app' : 'Nueva invitación') + '</button>') +
         (x.alertasNuevas ? '<button class="nube-btn mini rojo" data-alertas="' + esc(x.id) + '">Ver alertas</button>' : '') +
+        '<button class="nube-btn mini sec" data-estado="' + esc(x.id) + '">Estado</button>' +
         '</div></div>';
     }).join('');
     p.innerHTML = '<div class="nube-panel-card"><h3>Mis pacientes</h3>' +
       '<p class="nube-sub">Solo ves a los pacientes que atiendes tú. El caso se guarda solo, en la base, mientras trabajas.</p>' +
-      '<input type="search" id="nube-buscar" placeholder="Buscar por nombre o seudónimo…" aria-label="Buscar paciente" value="' + esc(filtro) + '">' +
-      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">' + (lista.length ? 'Ningún paciente coincide.' : 'Aún no tienes pacientes. Crea el primero.') + '</div>') + '</div>' +
+      '<div class="enviar-pestanas" role="tablist">' + pestanas + '</div>' +
+      '<input type="search" id="nube-buscar" placeholder="Buscar por nombre o seudónimo (en todos los estados)…" aria-label="Buscar paciente" value="' + esc(filtro) + '">' +
+      '<div class="nube-lista">' + (filas || '<div class="nube-vacio">' + (lista.length ? (f ? 'Ningún paciente coincide.' : 'Nadie en este estado.') : 'Aún no tienes pacientes. Crea el primero.') + '</div>') + '</div>' +
       '<div class="nube-barra"><button class="nube-btn mini" id="nube-nuevo">＋ Nuevo paciente</button>' +
       '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
     var b = $('nube-buscar'); b.oninput = function () { var pos = b.selectionStart; pintarLista(lista, b.value); var n = $('nube-buscar'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} };
@@ -823,6 +837,49 @@
     p.querySelectorAll('[data-alertas]').forEach(function (btn) {
       btn.onclick = function () { abrirAlertas(btn.dataset.alertas); };
     });
+    p.querySelectorAll('[data-vista]').forEach(function (btn) {
+      btn.onclick = function () { S.vistaEstado = btn.dataset.vista; pintarLista(lista, $('nube-buscar').value); };
+    });
+    p.querySelectorAll('[data-estado]').forEach(function (btn) {
+      btn.onclick = function () { cambiarEstado(lista.filter(function (y) { return y.id === btn.dataset.estado; })[0]); };
+    });
+  }
+
+  // ── Estado del paciente: activo, en pausa, alta, baja ─────────────────────
+  var ETQ_ESTADO = {
+    activo: { titulo: 'Activos',  uno: 'Activo',   desc: 'En atención.' },
+    pausa:  { titulo: 'En pausa', uno: 'En pausa', desc: 'Se detiene por un tiempo. Para el paciente todo sigue igual.' },
+    alta:   { titulo: 'Alta',     uno: 'Alta',     desc: 'Ya no necesita Dafne. No se le envían más tareas ni avisos.' },
+    baja:   { titulo: 'Baja',     uno: 'Baja',     desc: 'Ya no ha vuelto. No se le envían más tareas ni avisos.' },
+  };
+
+  function cambiarEstado(x) {
+    var p = panel();
+    var opciones = ['activo', 'pausa', 'alta', 'baja'].map(function (k) {
+      return '<label class="enviar-mat"><input type="radio" name="nube-est" value="' + k + '"' + (x.estado === k ? ' checked' : '') + '><span><strong>' +
+        esc(ETQ_ESTADO[k].uno) + '</strong><span class="nube-meta" style="display:block">' + esc(ETQ_ESTADO[k].desc) + '</span></span></label>';
+    }).join('');
+    p.innerHTML = '<div class="nube-panel-card"><h3>Estado de ' + esc(x.nombre) + '</h3>' +
+      '<p class="nube-sub">Nada se borra: el caso, la historia y lo que el paciente hizo siguen ahí. Las alertas de riesgo siguen llegando en cualquier estado.</p>' +
+      '<div class="nube-lista enviar-mats">' + opciones + '</div>' +
+      '<label for="nube-est-nota">Motivo (opcional, sin datos clínicos)</label>' +
+      '<input type="text" id="nube-est-nota" maxlength="500" placeholder="Ej.: cumplió sus objetivos · viaja dos meses · no responde desde septiembre" value="' + esc(x.estadoNota || '') + '">' +
+      '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra"><button class="nube-btn mini" id="nube-est-ok">Guardar</button>' +
+      '<button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
+    $('nube-x').onclick = function () { abrirPacientes(); };
+    $('nube-est-ok').onclick = async function () {
+      var sel = p.querySelector('input[name="nube-est"]:checked');
+      var nuevo = sel ? sel.value : x.estado;
+      if (nuevo === x.estado && ($('nube-est-nota').value || '') === (x.estadoNota || '')) return abrirPacientes();
+      if ((nuevo === 'alta' || nuevo === 'baja') && !confirm('¿Dar de ' + nuevo + ' a ' + x.nombre + '?\n\nYa no podrás enviarle tareas ni se le mandarán avisos. Puedes volver a ponerlo en activo cuando quieras.')) return;
+      var btn = $('nube-est-ok'); ocupado(btn, true, 'Guardando…');
+      var r = await cliente().rpc('cambiar_estado_paciente', { p_paciente: x.id, p_estado: nuevo, p_nota: $('nube-est-nota').value || null });
+      if (r.error) { ocupado(btn, false); return mensaje('error', traducirError(r.error)); }
+      S.vistaEstado = nuevo;
+      aviso(x.nombre + ': ' + ETQ_ESTADO[nuevo].uno.toLowerCase());
+      abrirPacientes();
+    };
   }
 
   // ── Invitar a la app del paciente ─────────────────────────────────────────
@@ -1252,6 +1309,38 @@
     return e.join(' ');
   }
 
+  // Reasignar un paciente (solo admin): a otro terapeuta activo que firmó la confidencialidad.
+  function reasignar(x, equipo) {
+    var p = panel();
+    var candidatos = equipo.filter(function (t) { return t.activo && t.confidencialidad_firmada && t.id !== x.principal_id; });
+    p.innerHTML = '<div class="nube-panel-card"><h3>Reasignar a ' + esc(x.nombre_visible) + '</h3>' +
+      '<p class="nube-sub">Ahora lo lleva <b>' + esc(x.principal_nombre || 'nadie') + '</b>. Quien lo reciba verá su caso completo; quien lo deja deja de verlo, salvo que lo conserves como coterapeuta.</p>' +
+      (candidatos.length
+        ? '<label for="nube-re-nuevo">Pasa a</label><select id="nube-re-nuevo">' +
+          candidatos.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nombre) + '</option>'; }).join('') + '</select>' +
+          (x.principal_id ? '<label class="nube-chk"><input type="checkbox" id="nube-re-co"> Dejar a ' + esc(x.principal_nombre) + ' como coterapeuta</label>' : '') +
+          '<label for="nube-re-motivo">Motivo (opcional)</label><input type="text" id="nube-re-motivo" maxlength="500" placeholder="Ej.: se muda de ciudad · cambio de horario">'
+        : '<div class="nube-vacio">No hay otro terapeuta activo con la confidencialidad firmada.</div>') +
+      '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
+      '<div class="nube-barra">' + (candidatos.length ? '<button class="nube-btn mini" id="nube-re-ok">Reasignar</button>' : '<span></span>') +
+      '<button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
+    $('nube-x').onclick = function () { abrirEquipo(); };
+    if (!candidatos.length) return;
+    $('nube-re-ok').onclick = async function () {
+      var nuevo = $('nube-re-nuevo').value;
+      var nom = candidatos.filter(function (t) { return t.id === nuevo; })[0].nombre;
+      if (!confirm('¿Pasar a ' + x.nombre_visible + ' a ' + nom + '?\n\n' + nom + ' verá su caso completo. Queda registrado quién lo hizo y cuándo.')) return;
+      var btn = $('nube-re-ok'); ocupado(btn, true, 'Reasignando…');
+      var res = await cliente().rpc('reasignar_paciente', {
+        p_paciente: x.id, p_nuevo: nuevo,
+        p_conservar_anterior: !!($('nube-re-co') && $('nube-re-co').checked),
+        p_motivo: $('nube-re-motivo').value || null,
+      });
+      if (res.error) { ocupado(btn, false); return mensaje('error', traducirError(res.error)); }
+      abrirEquipo(x.nombre_visible + ' ahora lo lleva ' + nom + ' (reasignado).');
+    };
+  }
+
   async function abrirEquipo(nota) {
     var p = panel();
     p.innerHTML = '<div class="nube-panel-card"><h3>Equipo</h3><p class="nube-sub">Cargando…</p></div>';
@@ -1262,6 +1351,15 @@
         '<div class="nube-barra"><span></span><button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
       $('nube-x').onclick = ocultarPanel; return;
     }
+    var rp = await cliente().rpc('listar_pacientes_equipo');
+    var pacs = rp.error ? [] : (rp.data || []);
+    var filasPac = pacs.map(function (x) {
+      return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">' + esc(x.nombre_visible) + '</div>' +
+        '<div class="nube-meta">Lo lleva: ' + esc(x.principal_nombre || 'nadie') +
+        (x.coterapeutas ? ' · ' + x.coterapeutas + (x.coterapeutas === 1 ? ' coterapeuta' : ' coterapeutas') : '') + '</div>' +
+        (x.estado !== 'activo' ? '<div style="margin-top:4px"><span class="nube-etiqueta aviso">' + esc(ETQ_ESTADO[x.estado].uno) + '</span></div>' : '') + '</div>' +
+        '<button class="nube-btn mini sec" data-reasignar="' + esc(x.id) + '">Reasignar</button></div>';
+    }).join('');
     var filas = (r.data || []).map(function (t) {
       var yo = S.perfil && t.id === S.perfil.id;
       return '<div class="nube-fila"><div class="nube-fila-txt"><div class="nube-nombre">' + esc(t.nombre) + (yo ? ' (tú)' : '') + '</div>' +
@@ -1276,6 +1374,9 @@
       '<p class="nube-sub">Quien invitas recibe un correo para elegir su contraseña, activar su código de 6 dígitos y firmar la confidencialidad. Los terapeutas que das de alta en el emparejador llegan aquí solos.</p>' +
       (nota ? '<div class="nube-msg info" style="display:block">' + esc(nota) + '</div>' : '') +
       '<div class="nube-lista">' + (filas || '<div class="nube-vacio">Sin equipo.</div>') + '</div>' +
+      '<details class="nube-detalles"' + (nota && /reasign/i.test(nota) ? ' open' : '') + '><summary>Pacientes y reasignación (' + pacs.length + ')</summary>' +
+      '<p class="nube-sub" style="margin:8px 0">Cambias quién lleva a cada paciente, de uno en uno. No ves su caso: solo su nombre y quién lo atiende.</p>' +
+      '<div class="nube-lista">' + (filasPac || '<div class="nube-vacio">Sin pacientes.</div>') + '</div></details>' +
       '<form id="nube-inv"><label for="nube-inv-correo">Invitar a un terapeuta</label>' +
       '<input id="nube-inv-correo" type="email" placeholder="correo@ejemplo.com" required>' +
       '<input id="nube-inv-nombre" type="text" placeholder="Nombre completo" required minlength="3" style="margin-top:6px">' +
@@ -1292,6 +1393,11 @@
         await abrirEquipo(j.correo_enviado ? 'Invitación enviada.' : 'La cuenta quedó creada, pero el correo no salió (' + (j.detalle || 'sin detalle') + '). Usa "Reenviar invitación".');
       } catch (e) { ocupado(btn, false); mensaje('error', e.message); }
     };
+    p.querySelectorAll('[data-reasignar]').forEach(function (b) {
+      b.onclick = function () {
+        reasignar(pacs.filter(function (y) { return y.id === b.dataset.reasignar; })[0], r.data || []);
+      };
+    });
     p.querySelectorAll('[data-reenviar]').forEach(function (b) {
       b.onclick = async function () {
         var t = porId[b.dataset.reenviar]; ocupado(b, true, 'Enviando…');

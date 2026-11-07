@@ -89,6 +89,10 @@ MIGRACIONES='
 20261023190857|31_aviso_alerta_terapeuta|todo
 20261105145006|33_alta_terapeutas|todo
 20261106185543|35_segundo_factor_en_la_base|todo
+20261107213912|37_estado_paciente_y_reasignacion|todo
+20261107221206|39_tareas_de_recurso|1
+20261107221302|39_tareas_de_recurso|2
+20261107223140|41_instrumentos_rumbo_mapa_gps|todo
 '
 MARCA='^-- ── Parte 2'
 while IFS='|' read -r ver arch parte; do

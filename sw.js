@@ -1,7 +1,7 @@
 // DAFNE — service worker: habilita instalación como app y uso sin conexión.
 // Sube CACHE_VERSION cada vez que publiques cambios importantes en index.html
 // para forzar a los clientes a bajar la versión nueva.
-const CACHE_VERSION = 'dafne-v1.7.0'; // v1.7.0: alta de terapeutas (firma de confidencialidad, panel Equipo). v1.6.0: abrir archivo = combinar con el paciente; IA por Supabase (ia-claude). v1.5.1: alertas con estado del correo. v1.5.0: compartir el mapa (ARF), cuestionarios con puntaje, consentimientos por modulo
+const CACHE_VERSION = 'dafne-v1.8.0'; // v1.8.0: estado del paciente, reasignación por el admin. v1.7.0: alta de terapeutas (firma de confidencialidad, panel Equipo). v1.6.0: abrir archivo = combinar con el paciente; IA por Supabase (ia-claude). v1.5.1: alertas con estado del correo. v1.5.0: compartir el mapa (ARF), cuestionarios con puntaje, consentimientos por modulo
 
 // Solo archivos que existen realmente en el sitio publicado.
 // OJO: './dafne_app_1.0.html' estaba aquí pero NO se despliega (el sitio sirve
