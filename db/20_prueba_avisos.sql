@@ -31,7 +31,7 @@ grant all on res to authenticated;
 -- (Antes: crear 'AV-A' con cuenta y consentimiento, y asignarle tareas; ver
 --  db/18_prueba_enviar_tareas.sql para el patrón de pacientes ficticios.)
 
-select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
 set role authenticated;
 do $t$
 declare pa uuid; caso uuid; ses uuid; parte uuid; n int;
@@ -59,7 +59,7 @@ do $t$ begin
     insert into res values (6, 'el terapeuta no puede probar secretos', false, 'SÍ pudo');
   exception when insufficient_privilege then insert into res values (6, 'el terapeuta no puede probar secretos', true, 'permiso denegado'); end;
 end $t$;
-select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}',false);
 insert into res select 7, 'otro terapeuta no ve esos avisos', count(*) = 0, 'filas='||count(*)
   from public.avisos a join public.pacientes p on p.id = a.paciente_id where p.seudonimo = 'AV-A';
 reset role;

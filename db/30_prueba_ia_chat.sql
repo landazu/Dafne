@@ -18,14 +18,14 @@ begin
   insert into organizaciones (nombre) values ('EJE (prueba IA)') returning id into org;
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en) values
     (t1, org, 'Terapeuta Uno', 't1@ejemplo.invalid', now());
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   reset role;
   update pacientes set usuario_id = u1 where id = pa;
 
   -- Sin consentimiento del chat, no hay turno.
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   if pedir_turno_ia(3) <> 'sin_consentimiento' then raise exception 'FALLO: sin consentimiento no hay IA'; end if; ok := ok + 1;
 
@@ -34,7 +34,7 @@ begin
   values (pa, 'chat', 'app-prueba', 'x', 'titular');
 
   -- Con consentimiento: tres turnos y el cuarto no.
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   if pedir_turno_ia(3) <> 'ok' or pedir_turno_ia(3) <> 'ok' or pedir_turno_ia(3) <> 'ok' then
     raise exception 'FALLO: con consentimiento hay turno'; end if; ok := ok + 1;
@@ -50,7 +50,7 @@ begin
 
   -- El terapeuta no ve los conteos y no es paciente.
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from uso_ia;
   if n <> 0 then raise exception 'FALLO: el terapeuta no ve el uso de la IA'; end if; ok := ok + 1;

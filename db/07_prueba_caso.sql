@@ -14,9 +14,10 @@
 --   5  guardar sube la versión exactamente 1
 --   6-8 guardar NO borra RUMBO, MAPA ni el GPS: son del paciente
 --   9-11 el otro terapeuta no puede exportar, cargar ni guardar el caso
---   12 limpieza: el caso de prueba se borra y la base queda como estaba
+--   12 (desde db/35) el mismo terapeuta con solo la contraseña no guarda
+--   13 limpieza: el caso de prueba se borra y la base queda como estaba
 --
--- Al 18 sep 2026 en dafne-pruebas: 12/12 OK.
+-- Al 18 sep 2026 en dafne-pruebas: 12/12 OK. Al 6 nov 2026 (con db/35): 13/13 OK.
 --
 -- Uso: pegar en el SQL Editor de dafne-pruebas. Crea y borra su propio caso
 -- sobre el paciente de prueba "Landa Prueba"; no toca nada más.
@@ -25,7 +26,7 @@
 create temp table res(paso int, nombre text, ok boolean, detalle text);
 grant all on res to authenticated;   -- la crea postgres; escribe authenticated
 
-select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
 set role authenticated;
 
 do $t$
@@ -108,7 +109,7 @@ begin
   select count(*) into v_n from public.sesiones where caso_id = v_caso and gps_escuchado = 80;
   insert into res values (8,'guardar conserva el GPS del paciente', v_n = 1, 'sesiones con gps='||v_n);
 
-  perform set_config('request.jwt.claims','{"sub":"'||v_otro||'","role":"authenticated"}',false);
+  perform set_config('request.jwt.claims','{"sub":"'||v_otro||'","role":"authenticated","aal":"aal2"}',false);
   insert into res values (9,'otro terapeuta no exporta el caso',
     public.exportar_caso(v_caso) is null, 'exportar_caso devolvio null');
   begin
@@ -124,10 +125,19 @@ begin
     insert into res values (11,'otro terapeuta no guarda el caso', true, 'rechazado');
   end;
 
-  perform set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+  -- Desde db/35: el MISMO terapeuta, con solo la contraseña (aal1), no guarda.
+  perform set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal1"}',false);
+  begin
+    perform public.guardar_caso(v_caso, v_json, v_nueva);
+    insert into res values (12,'con solo la contraseña no se guarda el caso', false, 'SI pudo guardarlo');
+  exception when others then
+    insert into res values (12,'con solo la contraseña no se guarda el caso', true, 'rechazado');
+  end;
+
+  perform set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
   delete from public.casos where id = v_caso;
   select count(*) into v_n from public.casos where id = v_caso;
-  insert into res values (12,'limpieza: el caso de prueba se borro', v_n = 0, 'quedan='||v_n);
+  insert into res values (13,'limpieza: el caso de prueba se borro', v_n = 0, 'quedan='||v_n);
 end $t$;
 
 reset role;

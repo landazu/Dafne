@@ -16,7 +16,7 @@ begin
   select x, 'prueba-' || x || '@ejemplo.invalid', 'authenticated', 'authenticated' from unnest(array[t1, u1]) x;
   insert into organizaciones (nombre) values ('EJE (prueba 23)') returning id into org;
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en) values (t1, org, 'T1', 't1@ejemplo.invalid', now());
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   insert into tareas (paciente_id, material_id) select pa, id from materiales where clave = 'phq9' returning id into tp;
@@ -24,7 +24,7 @@ begin
   reset role;
   update pacientes set usuario_id = u1 where id = pa;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   perform otorgar_consentimiento('tareas', 'v', repeat('0', 64), 'titular');
   begin
@@ -43,7 +43,7 @@ begin
   select count(*), max(detalle), max(nivel) into n, v_det, v_niv from alertas where paciente_id = pa;
   if n <> 1 or v_niv <> 2 or v_det not like '%Varios días%' then raise exception 'FALLO: una alerta nivel 2 con la respuesta: % % %', n, v_niv, v_det; end if; ok := ok + 1;
 
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from tarea_respuestas where tarea_id in (tp, tg) and puntaje is not null;
   if n <> 2 then raise exception 'FALLO: el terapeuta ve los dos puntajes'; end if; ok := ok + 1;

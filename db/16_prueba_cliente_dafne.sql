@@ -19,7 +19,7 @@
 create temp table res(paso int, nombre text, ok boolean, detalle text);
 grant all on res to authenticated;
 
-select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
 set role authenticated;
 
 do $t$

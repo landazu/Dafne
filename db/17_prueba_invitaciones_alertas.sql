@@ -17,7 +17,7 @@
 create temp table res(paso int, nombre text, ok boolean, detalle text);
 create temp table ctx(pac uuid, tok text, al uuid);
 grant all on res, ctx to authenticated;
-select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
 set role authenticated;
 
 insert into ctx(pac) select public.crear_paciente('Prueba invitación (borrar)','PI-TMP',false,null);
@@ -41,7 +41,7 @@ reset role;
 -- La alerta la crea el paciente desde su app; aquí se inserta como postgres.
 insert into public.alertas (paciente_id, origen, nivel) select pac, 'diario', 3 from ctx;
 update ctx set al = (select id from public.alertas where paciente_id = pac limit 1);
-select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"c0ae02af-2ae9-4c63-bc05-e65af7ae4845","role":"authenticated","aal":"aal2"}',false);
 set role authenticated;
 
 insert into res select 5,'el terapeuta ve la alerta (con el nombre del paciente)',
@@ -53,7 +53,7 @@ select public.atender_alerta((select al from ctx), 'atendida');
 insert into res select 7,'atender_alerta → atendida (queda quién y cuándo)',
   (select estado = 'atendida' and atendida_por is not null and atendida_en is not null from public.alertas where id=(select al from ctx)), 'ok';
 
-select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated"}',false);
+select set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-0000000000a1","role":"authenticated","aal":"aal2"}',false);
 insert into res select 8,'otro terapeuta no ve la invitación ni la alerta',
   (select count(*) from public.invitaciones where paciente_id=(select pac from ctx)) = 0
   and (select count(*) from public.alertas where paciente_id=(select pac from ctx)) = 0, 'ok';

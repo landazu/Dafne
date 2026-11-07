@@ -17,14 +17,14 @@ begin
   insert into organizaciones (nombre) values ('EJE (prueba 21)') returning id into org;
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en) values
     (t1, org, 'T1', 't1@ejemplo.invalid', now()), (t2, org, 'T2', 't2@ejemplo.invalid', now());
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   reset role;
   update pacientes set usuario_id = u1 where id = pa;
 
   -- El paciente acepta la terapia y la grabación, pero no la app.
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   perform otorgar_consentimiento('terapia', 'terapia-v1', repeat('a', 64), 'titular');
   perform otorgar_consentimiento('grabacion', 'grabacion-v1', repeat('b', 64), 'titular');
@@ -36,12 +36,12 @@ begin
 
   -- Su terapeuta lo ve; un colega no.
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from consentimientos where paciente_id = pa and modulo in ('terapia', 'grabacion');
   if n <> 2 then raise exception 'FALLO: el terapeuta ve terapia y grabación (vigente y retirada): %', n; end if; ok := ok + 1;
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from consentimientos where paciente_id = pa;
   if n <> 0 then raise exception 'FALLO: un colega no ve los consentimientos'; end if; ok := ok + 1;

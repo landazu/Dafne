@@ -21,12 +21,12 @@ begin
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en) values
     (t1, org, 'Terapeuta Uno', 't1@ejemplo.invalid', now()), (t2, org, 'Terapeuta Dos', 't2@ejemplo.invalid', now());
 
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   reset role;
   update pacientes set usuario_id = u1 where id = pa;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   insert into casos (paciente_id) values (pa) returning id into caso;
   insert into nodos (caso_id, id_local, etiqueta) values (caso, 3, 'Pensamiento'), (caso, 4, 'Miedo');

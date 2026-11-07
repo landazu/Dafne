@@ -21,7 +21,7 @@ begin
   insert into organizaciones (nombre) values ('EJE (prueba diario)') returning id into org;
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en)
     values (t1, org, 'T1', 't1@ejemplo.invalid', now());
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   pb := crear_paciente('Paciente B', 'P-B');
@@ -30,7 +30,7 @@ begin
   update pacientes set usuario_id = u2 where id = pb;
 
   -- ── U1 sin consentimiento no escribe ────────────────────────────────────
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   begin
     insert into diario_entradas (paciente_id, tipo, cifrado, iv) values (pa, 'abierto', cif, 'iv-12345678');
@@ -67,7 +67,7 @@ begin
 
   -- ── U2, otra paciente del mismo terapeuta ───────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   select count(*) into n from diario_entradas;
   if n <> 0 then raise exception 'FALLO: U2 no ve el diario de U1'; end if; ok := ok + 1;
@@ -77,7 +77,7 @@ begin
   if n <> 1 then raise exception 'FALLO: U2 no puede borrar el diario de U1'; end if; ok := ok + 1;
 
   -- ── T1, su terapeuta, no ve nada ────────────────────────────────────────
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from diario_entradas;
   if n <> 0 then raise exception 'FALLO: el terapeuta NO lee el diario'; end if; ok := ok + 1;
@@ -86,7 +86,7 @@ begin
 
   -- ── U1 borra su entrada ─────────────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   delete from diario_entradas;
   select count(*) into n from diario_entradas;

@@ -30,14 +30,14 @@ begin
     (t2, org, 'Terapeuta Dos', 't2@ejemplo.invalid', now());
 
   -- ── T1: pacientes, casos y un parte firmado para cada uno ───────────────
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   pb := crear_paciente('Paciente B', 'P-B');
   reset role;
   update pacientes set usuario_id = u1 where id = pa;
   update pacientes set usuario_id = u2 where id = pb;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   insert into casos (paciente_id) values (pa) returning id into caso_a;
   insert into sesiones (caso_id, id_local, orden, fecha) values (caso_a, 1, 0, current_date) returning id into ses;
@@ -69,7 +69,7 @@ begin
 
   -- ── T2, colega sin acceso ───────────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from tareas;
   if n <> 0 then raise exception 'FALLO: T2 no ve tareas de pacientes que no atiende'; end if; ok := ok + 1;
@@ -83,7 +83,7 @@ begin
 
   -- ── U1: sin consentimiento de tareas no guarda ──────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   begin
     perform guardar_tarea(tarea, '{"senales": "no duermo"}'::jsonb, false);
@@ -109,7 +109,7 @@ begin
 
   -- ── T1 no ve el borrador ────────────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from tarea_respuestas;
   if n <> 0 then raise exception 'FALLO: el terapeuta no ve el borrador'; end if; ok := ok + 1;
@@ -118,7 +118,7 @@ begin
 
   -- ── U2 no toca la tarea de U1 ───────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   perform otorgar_consentimiento('tareas', 'v1', repeat('0', 64), 'titular');
   if jsonb_array_length(mis_tareas()) <> 0 then raise exception 'FALLO: U2 no ve tareas de U1'; end if; ok := ok + 1;
@@ -135,7 +135,7 @@ begin
 
   -- ── U1 entrega; queda congelada ─────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   perform guardar_tarea(tarea, '{"senales": "no duermo", "personas": "Ana"}'::jsonb, true);
   j := mis_tareas();
@@ -154,7 +154,7 @@ begin
 
   -- ── T1 lee lo entregado, no borra, revisa; no ve los acuerdos ───────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from tarea_respuestas where tarea_id = tarea and respuestas->>'personas' = 'Ana';
   if n <> 1 then raise exception 'FALLO: el terapeuta lee lo entregado'; end if; ok := ok + 1;
@@ -171,7 +171,7 @@ begin
   insert into tareas (paciente_id, material_id) values (pa, mat) returning id into tarea2;
   update tareas set estado = 'omitida' where id = tarea2;
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   if jsonb_array_length(mis_tareas()) <> 1 then raise exception 'FALLO: una tarea retirada no se muestra'; end if; ok := ok + 1;
 

@@ -36,7 +36,7 @@ begin
     (t3, org, 'T3', 't3@ejemplo.invalid', null);
 
   -- ── T1 crea a su paciente y la invita ────────────────────────────────────
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-0001');
   token := crear_invitacion(pa);
@@ -54,7 +54,7 @@ begin
 
   -- ── T2, colega: no ve nada de PA ─────────────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from pacientes where id = pa;
   if n <> 0 then raise exception 'FALLO: T2 no debería ver la paciente de T1'; end if; ok := ok + 1;
@@ -75,7 +75,7 @@ begin
 
   -- ── T3, sin contrato de confidencialidad ─────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t3, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t3, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   begin
     perform crear_paciente('X', 'P-X');
@@ -85,7 +85,7 @@ begin
 
   -- ── U1 canjea la invitación y usa la app ─────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   if canjear_invitacion(token) <> pa then raise exception 'FALLO: canje devolvió otra paciente'; end if; ok := ok + 1;
   select count(*) into n from pacientes;
@@ -107,7 +107,7 @@ begin
 
   -- ── U2 intenta reutilizar el mismo enlace ────────────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   begin
     perform canjear_invitacion(token);
@@ -119,7 +119,7 @@ begin
 
   -- ── T1 ve la alerta SIN contenido y la atiende ───────────────────────────
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select id into alerta from alertas where paciente_id = pa and origen = 'chat' and detalle is null;
   if alerta is null then raise exception 'FALLO: T1 debería ver la alerta sin contenido'; end if; ok := ok + 1;

@@ -27,7 +27,7 @@ begin
     (t2, org, 'Terapeuta 2 (coterapia)', 't2@ejemplo.invalid', now(), true),
     (t3, org, 'Terapeuta 3 (sin relación)', 't3@ejemplo.invalid', now(), true),
     (t4, org, 'Terapeuta 4 (inactivo)', 't4@ejemplo.invalid', now(), true);
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   reset role;
@@ -42,7 +42,7 @@ begin
   insert into alertas (paciente_id, origen, nivel, detalle) values (pa, 'evaluacion', 2, 'PHQ-9 · ítem 9: «Varios días»');
   select count(*) into n from avisos_alerta aa join alertas a on a.id = aa.alerta_id where a.paciente_id = pa;
   if n <> 4 then raise exception 'FALLO: cada alerta tiene su aviso por terapeuta (hay %)', n; end if; ok := ok + 1;
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from avisos_alerta;
   if n <> 2 then raise exception 'FALLO: T1 ve solo sus avisos (ve %)', n; end if; ok := ok + 1;
@@ -53,7 +53,7 @@ begin
   exception when insufficient_privilege then fallo := true; end;
   if not fallo then raise exception 'FALLO: el terapeuta no cambia avisos'; end if; ok := ok + 1;
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t3, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t3, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from avisos_alerta;
   if n <> 0 then raise exception 'FALLO: T3 no ve avisos ajenos (ve %)', n; end if; ok := ok + 1;

@@ -19,7 +19,7 @@ begin
   insert into organizaciones (nombre) values ('EJE (prueba mapa)') returning id into org;
   insert into terapeutas (id, organizacion_id, nombre, correo, confidencialidad_firmada_en) values
     (t1, org, 'Terapeuta Uno', 't1@ejemplo.invalid', now()), (t2, org, 'Terapeuta Dos', 't2@ejemplo.invalid', now());
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   pa := crear_paciente('Paciente A', 'P-A');
   pb := crear_paciente('Paciente B', 'P-B');
@@ -28,7 +28,7 @@ begin
   update pacientes set usuario_id = u2 where id = pb;
 
   -- T1 comparte; la base pone quién y cuándo.
-  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t1, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   insert into mapas_compartidos (paciente_id, contenido, nota) values (pa, mapa, 'Lo que vimos hoy') returning id into m1;
   select count(*) into n from mapas_compartidos where id = m1 and compartido_por = t1;
@@ -45,7 +45,7 @@ begin
 
   -- T2, colega, ni ve ni comparte.
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', t2, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   set local role authenticated;
   select count(*) into n from mapas_compartidos;
   if n <> 0 then raise exception 'FALLO: un colega no ve el mapa'; end if; ok := ok + 1;
@@ -56,7 +56,7 @@ begin
 
   -- U1 lee el suyo y marca visto; no lee la tabla.
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   j := mis_mapas();
   if jsonb_array_length(j) <> 1 or j->0->>'terapeuta' <> 'Terapeuta Uno' or (j->0->>'visto')::boolean then
@@ -68,7 +68,7 @@ begin
 
   -- U2 no ve el de U1.
   reset role;
-  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated', 'aal', 'aal1')::text, true);
   set local role authenticated;
   if jsonb_array_length(mis_mapas()) <> 0 then raise exception 'FALLO: U2 no ve el mapa de U1'; end if; ok := ok + 1;
   reset role;
