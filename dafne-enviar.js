@@ -180,6 +180,75 @@
     return e;
   }
 
+  // ── Resúmenes de los tests de libre acceso (solo los ve el terapeuta) ─────
+  // Fuentes y condiciones de cada uno: diseno/TESTS_LIBRES_VERIFICACION.md. Donde la
+  // fuente no da puntos de corte (AAQ-II, DASS-21, Rosenberg, SCS) no se inventan.
+  function serieNum(r, pre, ns) {
+    var a = [];
+    for (var i = 0; i < ns.length; i++) { var v = r[pre + ns[i]]; if (v == null || v === '' || isNaN(Number(v))) return null; a.push(Number(v)); }
+    return a;
+  }
+  function rango1(n) { var a = []; for (var i = 1; i <= n; i++) a.push(i); return a; }
+  function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
+  function media(a) { return a.length ? sum(a) / a.length : null; }
+  function redondea(x) { return Math.round(x * 100) / 100; }
+  function caja(valor, etiqueta, nota) {
+    return '<div class="enviar-puntaje"><strong>' + esc(valor) + '</strong><span>' + esc(etiqueta) + '</span></div>' + (nota ? '<p class="enviar-sub">' + nota + '</p>' : '');
+  }
+  var SWLS_BANDAS = [[30, 'muy alta (muy satisfecho/a)'], [25, 'alta'], [20, 'promedio'], [15, 'ligeramente por debajo del promedio'], [10, 'baja (insatisfecho/a)'], [5, 'muy baja (extremadamente insatisfecho/a)']];
+  var DASS_SUB = { 'Depresión': [3, 5, 10, 13, 16, 17, 21], 'Ansiedad': [2, 4, 7, 9, 15, 19, 20], 'Estrés': [1, 6, 8, 11, 12, 14, 18] };
+  var SCS_SUB = { 'Amabilidad conmigo': [5, 12, 19, 23, 26], 'Humanidad común': [3, 7, 10, 15], 'Atención plena': [9, 14, 17, 22],
+                  'Autojuicio (invertida)': [1, 8, 11, 16, 21], 'Aislamiento (invertida)': [4, 13, 18, 25], 'Sobreidentificación (invertida)': [2, 6, 20, 24] };
+  var RESUMEN = {
+    aaq2: function (r) {
+      var a = serieNum(r, 'aaq', rango1(7)); if (!a) return null;
+      return caja(sum(a) + ' / 49', 'inflexibilidad psicológica', 'Suma de 7 a 49: más puntos, más inflexibilidad psicológica. Las fuentes consultadas no traen un punto de corte validado.');
+    },
+    swls: function (r) {
+      var a = serieNum(r, 'swls', rango1(5)); if (!a) return null; var s = sum(a), b = '';
+      for (var k = 0; k < SWLS_BANDAS.length; k++) { if (s >= SWLS_BANDAS[k][0]) { b = SWLS_BANDAS[k][1]; break; } }   // de mayor a menor: la primera que alcanza
+      return caja(s + ' / 35', 'satisfacción con la vida: ' + b, 'Bandas de Diener («Understanding SWLS scores»).');
+    },
+    pcl5: function (r) {
+      var a = serieNum(r, 'pcl', rango1(20)); if (!a) return null; var s = sum(a);
+      var g = { B: a.slice(0, 5), C: a.slice(5, 7), D: a.slice(7, 14), E: a.slice(14, 20) };
+      var n2 = function (x) { return x.filter(function (v) { return v >= 2; }).length; };
+      var prov = n2(g.B) >= 1 && n2(g.C) >= 1 && n2(g.D) >= 2 && n2(g.E) >= 2;
+      return caja(s + ' / 80', s >= 31 ? 'en o sobre el corte orientativo (31 a 33)' : 'bajo el corte orientativo (31 a 33)',
+        'Grupos del DSM-5: B (recuerdos) ' + sum(g.B) + '/20 · C (evitación) ' + sum(g.C) + '/8 · D (ánimo y creencias) ' + sum(g.D) + '/28 · E (activación) ' + sum(g.E) + '/24.<br>' +
+        'Criterio provisional del DSM-5 (ítems con 2 o más: B≥1, C≥1, D≥2, E≥2): <strong>' + (prov ? 'se cumple' : 'no se cumple') + '</strong>. ' +
+        'El corte viene de muestras en inglés; es una orientación y no sustituye la entrevista clínica. Una reducción de 10 puntos entre aplicaciones se considera cambio.');
+    },
+    dass21: function (r) {
+      var out = [], ok = true;
+      Object.keys(DASS_SUB).forEach(function (k) {
+        var a = serieNum(r, 'dass', DASS_SUB[k]); if (!a) { ok = false; return; } out.push(k + ' <strong>' + (sum(a) * 2) + '</strong>');
+      });
+      if (!ok) return null;
+      return caja(out.join(' · '), 'cada subescala de 0 a 42 (suma × 2)',
+        'La fuente no trae puntos de corte de gravedad (solo el manual de pago), así que no se etiquetan. <strong>No le muestres estos puntajes al paciente</strong> (condición de uso del DASS-21).');
+    },
+    rosenberg: function (r) {
+      var a = serieNum(r, 'ros', rango1(10)); if (!a) return null;
+      var inv = { 2: 1, 5: 1, 8: 1, 9: 1, 10: 1 }, tot = 0;
+      a.forEach(function (v, i) { tot += inv[i + 1] ? 5 - v : v; });
+      return caja(tot + ' / 40', 'autoestima global', 'Ítems 2, 5, 8, 9 y 10 invertidos. Más puntos, mayor autoestima. Sin puntos de corte confirmados en la fuente.');
+    },
+    scs: function (r) {
+      var partes = [], medias = [], ok = true;
+      Object.keys(SCS_SUB).forEach(function (k) {
+        var a = serieNum(r, 'scs', SCS_SUB[k]); if (!a) { ok = false; return; }
+        if (/invertida/.test(k)) a = a.map(function (v) { return 6 - v; });
+        var m = media(a); medias.push(m); partes.push(k.replace(' (invertida)', '') + ' ' + redondea(m));
+      });
+      if (!ok) return null;
+      return caja(redondea(media(medias)) + ' / 5', 'autocompasión total',
+        'Cada subescala es la media de sus ítems; el total es la media de las seis tras invertir las tres negativas. ' + esc(partes.join(' · ')) + '. Sin puntos de corte en la fuente.');
+    },
+  };
+  // Ítems que conviene explorar en sesión aunque no generen alerta (el DASS-21 y el PCL-5 no tienen ítem de riesgo).
+  var EXPLORAR = { dass21: { dass10: 2, dass21: 2 }, pcl5: { pcl16: 2 } };
+
   // Lo entregado de un cuestionario: puntaje, banda, cada respuesta y las anteriores.
   function cuerpoCuestionario(t, todas) {
     var def = (t.material.campos || [])[0] || {};
@@ -192,12 +261,21 @@
     }).sort(function (a, b) { return a.respuesta.entregada_en.localeCompare(b.respuesta.entregada_en); });
     var riesgoItem = def.riesgo && def.riesgo.item;
     var filas = (def.items || []).map(function (it) {
-      var v = r[it.clave], marcado = it.clave === riesgoItem && Number(v) >= 1;
+      var v = r[it.clave], ex = (EXPLORAR[t.material.clave] || {})[it.clave];
+      var marcado = (it.clave === riesgoItem && Number(v) >= 1) || (ex != null && Number(v) >= ex);
       return '<div class="enviar-resp' + (marcado ? ' enviar-riesgo' : '') + '"><div class="enviar-preg">' + esc(it.texto) + '</div>' +
-        '<div class="enviar-txt">' + (v != null ? esc(opc[v] != null ? opc[v] + ' (' + v + ')' : (def.rango ? v + ' de ' + def.rango.max : v)) : '<em>sin responder</em>') + (marcado ? ' · ⚠ ítem de riesgo' : '') + '</div></div>';
+        '<div class="enviar-txt">' + (v != null ? esc(opc[v] != null ? opc[v] + ' (' + v + ')' : (def.rango ? v + ' de ' + def.rango.max : v)) : '<em>sin responder</em>') + (marcado ? (it.clave === riesgoItem ? ' · ⚠ ítem de riesgo' : ' · ⚠ conviene explorarlo en sesión') : '') + '</div></div>';
     }).join('');
     var dif = def.dificultad && r[def.dificultad.clave];
     var b = banda(t.material.clave, puntaje);
+    if (RESUMEN[t.material.clave]) {
+      // Tests de libre acceso: resumen propio, el aviso de la fuente y de dónde sale el texto.
+      var res = RESUMEN[t.material.clave](r);
+      return (res || '<p class="enviar-sub">Faltan respuestas para calcular el resumen.</p>') +
+        (anteriores.length ? '<p class="enviar-sub">Anteriores: ' + anteriores.map(function (x) { return x.respuesta.puntaje; }).join(' → ') + ' → <strong>' + puntaje + '</strong></p>' : '') +
+        (def.aviso ? '<p class="enviar-sub" style="color:#8c1d18"><strong>Ojo:</strong> ' + esc(def.aviso) + '</p>' : '') +
+        filas + (def.fuente ? '<p class="enviar-sub" style="margin-top:10px">Fuente: ' + esc(def.fuente) + '</p>' : '');
+    }
     if (def.puntaje === 'ninguno') {
       // Instrumentos propios (RUMBO, MAPA): sin suma; los índices se calculan al pasarlos al caso.
       var resumen = '';
