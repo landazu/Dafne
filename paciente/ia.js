@@ -16,9 +16,14 @@
 // la IA sin el nombre del paciente. Devuelve { accion, fecha, tema,
 // senal_riesgo, respuesta } o null si no hay IA (sin clave, sin turno, sin
 // conexión, tarda demasiado): la app sigue entonces como sin IA.
-export async function entenderMensaje(sb, texto) {
-  const espera = new Promise((r) => { setTimeout(() => r(null), 25000); });
-  const llamada = sb.functions.invoke('dafne-entender', { body: { texto } })
+//
+// Paso 2 (David, 7 nov): Dafne acompaña (acción "conversar", con `siguiente`).
+// Para eso viajan también lo último de esta conversación (`historial`, que vive
+// solo en la memoria del teléfono mientras la app está abierta) y el contexto:
+// el mapa compartido y los acuerdos de la última sesión. Nunca el nombre.
+export async function entenderMensaje(sb, texto, { historial = [], contexto = null } = {}) {
+  const espera = new Promise((r) => { setTimeout(() => r(null), 30000); });
+  const llamada = sb.functions.invoke('dafne-entender', { body: { texto, historial, contexto } })
     .then(({ data, error }) => (error || !data?.accion || data.accion === 'ninguna' ? null : data))
     .catch(() => null);
   return Promise.race([llamada, espera]);

@@ -63,6 +63,8 @@ function pintar(html, enfocar) {
   const esPortada = html.includes('class="portada"');
   document.body.classList.toggle('en-chat', html.includes('class="chat"'));
   document.body.classList.toggle('en-portada', esPortada);
+  // Una meditación que suena no sigue sonando al cambiar de pantalla.
+  $app.querySelectorAll('audio').forEach((a) => a.pause());
   $app.innerHTML = html;
   // Cada pantalla entra con un fundido corto (estilos.css, "Movimiento").
   $app.classList.remove('entra');
@@ -491,6 +493,7 @@ const tareas = crearTareas({
   sb, pintar, esc, cabecera, barraCrisis, aviso, ocupado, mensajeDe, estado, primerNombre,
   volverAlInicio: () => pantallaInicio(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
+  abrirRecurso: (clave, volver) => recursos.abrir(clave, volver),
 });
 
 const chat = crearChat({
@@ -500,6 +503,8 @@ const chat = crearChat({
   pantallaPrivacidad: () => pantallaPrivacidad(),
   pantallaCrisis: (opciones) => pantallaCrisis(opciones),
   pantallaRecursos: () => recursos.pantallaLista(),
+  abrirRecurso: (clave, volver) => recursos.abrir(clave, volver),
+  pantallaCategoria: (grupo, volver) => recursos.pantallaCategoria(grupo, volver),
   TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar,
   falta: { terapia: () => !terapiaVigente(), app: () => !appVigente() },
   irAPortada: () => pantallaInicio(),

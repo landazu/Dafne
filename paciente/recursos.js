@@ -19,7 +19,16 @@
 // autocuidado, brújula de valores, el diario "Lo que me nutrió hoy" y dormir
 // mejor (recursos-practicas.js).
 
-import { ilustracion } from './ui.js';
+//
+// 7 nov (David): Recursos va a seguir creciendo, así que se entra por
+// categorías ("¿Qué necesitas ahora?") y cada una abre su lista. Nueva
+// categoría: meditaciones guiadas en audio (meditaciones.js). Dafne puede
+// proponer un recurso concreto desde el chat: las claves de aquí son las que
+// conoce la IA (supabase/functions/dafne-entender, RECURSOS). Si agregas un
+// recurso, agrégalo también allí.
+
+import { ilustracion, icono } from './ui.js';
+import { MEDITACIONES, htmlAudio, enlazarAudio, minutos } from './meditaciones.js';
 import { htmlRueda, enlazarRueda, htmlHojas, enlazarHojas,
   htmlRespiracion, enlazarRespiracion, htmlGuiada, enlazarGuiada } from './recursos-vivos.js';
 import { htmlCuerpo, enlazarCuerpo, htmlCuadrada, enlazarCuadrada, htmlAnclaje, enlazarAnclaje,
@@ -28,16 +37,18 @@ import { htmlCuerpo, enlazarCuerpo, htmlCuadrada, enlazarCuadrada, htmlAnclaje, 
 import { DIARIOS } from './plantillas.js';
 
 export const GRUPOS = [
-  { clave: 'calmar', titulo: 'Para bajar la intensidad' },
-  { clave: 'sentir', titulo: 'Para entender lo que sientes' },
-  { clave: 'distancia', titulo: 'Para tomar distancia de tus pensamientos' },
-  { clave: 'amabilidad', titulo: 'Para tratarte con amabilidad' },
-  { clave: 'cuidado', titulo: 'Para cuidarte en el día a día' },
-  { clave: 'relaciones', titulo: 'Para tus relaciones' },
-  { clave: 'rumbo', titulo: 'Para recordar hacia dónde vas' },
+  { clave: 'calmar', titulo: 'Para bajar la intensidad', icono: 'ola', desc: 'Respiraciones y técnicas para cuando todo va muy rápido.' },
+  { clave: 'meditar', titulo: 'Meditaciones guiadas', icono: 'audifonos', desc: 'Audios para escuchar con calma, a tu ritmo.' },
+  { clave: 'sentir', titulo: 'Para entender lo que sientes', icono: 'emocion', desc: 'Ponerle nombre a la emoción y notar dónde vive en el cuerpo.' },
+  { clave: 'distancia', titulo: 'Para tomar distancia de tus pensamientos', icono: 'hoja', desc: 'Metáforas y ejercicios para no engancharte con lo que piensas.' },
+  { clave: 'amabilidad', titulo: 'Para tratarte con amabilidad', icono: 'corazon', desc: 'Para cuando te tratas con dureza.' },
+  { clave: 'cuidado', titulo: 'Para cuidarte en el día a día', icono: 'taza', desc: 'Sueño, autocuidado y lo que te hace bien.' },
+  { clave: 'relaciones', titulo: 'Para tus relaciones', icono: 'dialogo', desc: 'Para pedir algo o poner un límite sin quemar el vínculo.' },
+  { clave: 'rumbo', titulo: 'Para recordar hacia dónde vas', icono: 'brujula', desc: 'Tus valores y un paso pequeño hacia ellos.' },
 ];
 
 const TIPOS = {
+  audio: 'Audio',
   metafora: 'Metáfora', guiada: 'Ejercicio guiado', respiracion: 'Ejercicio guiado', cuadrada: 'Ejercicio guiado',
   anclaje: 'Ejercicio guiado', relajacion: 'Ejercicio guiado', rueda: 'Interactivo', hojas: 'Interactivo',
   cuerpo: 'Interactivo', pausa: 'Interactivo', autocuidado: 'Interactivo', brujula: 'Interactivo', sueno: 'Interactivo', diario: 'Diario',
@@ -251,6 +262,9 @@ export const RECURSOS = [
     para: 'Para elegir un paso hacia lo que te importa',
     intro: 'Los valores son como una brújula: no son un lugar al que se llega, sino una dirección. Elige hacia dónde quieres mirar hoy y un paso pequeño para esta semana.',
   },
+
+  // ── Meditaciones guiadas (7 nov) · meditaciones.js ──────────────────────
+  ...MEDITACIONES,
 ];
 
 // Pantallas: la lista (por grupos) y cada recurso. Las marcas de la lista de
@@ -258,7 +272,7 @@ export const RECURSOS = [
 export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir, escribirCon }) {
   // `volver`: adónde lleva "Volver" (por defecto, la lista; desde la pantalla de
   // crisis, de vuelta a ella).
-  const abrirRecurso = (clave, volver = pantallaLista) => pantallaFicha(RECURSOS.find((r) => r.clave === clave), volver);
+  const abrirRecurso = (clave, volver) => pantallaFicha(RECURSOS.find((r) => r.clave === clave), volver);
   const titulos = Object.fromEntries(RECURSOS.map((r) => [r.clave, r.titulo]));
   // Los interactivos de recursos-practicas.js: cómo se pinta y cómo se enlaza.
   const PRACTICAS = {
@@ -272,34 +286,63 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     sueno: [htmlSueno, enlazarSueno],
   };
 
+  // Entrada: una tarjeta por categoría, con cuántos recursos tiene.
   function pantallaLista() {
     const plan = planDeCrisis();
+    const grupos = GRUPOS.map((g) => ({ ...g, n: RECURSOS.filter((r) => r.grupo === g.clave).length })).filter((g) => g.n);
     pintar(`
       ${cabecera('<button class="enlace" id="r-volver" type="button">Volver</button>')}
       <main>
         <h1 tabindex="-1">Recursos</h1>
-        <p class="suave">Herramientas para tener a mano. Léelas con calma, cuando estés bien, para poder usarlas cuando las necesites.</p>
+        <p class="suave">¿Qué necesitas ahora? Elige un tema. Si los lees con calma cuando estás bien, te van a servir más cuando los necesites.</p>
         ${plan ? `<details class="tarjeta"><summary>Tu plan de crisis</summary>${plan}</details>` : ''}
-        ${GRUPOS.map((g) => {
-          const lista = RECURSOS.filter((r) => r.grupo === g.clave);
-          return lista.length ? `<h2 class="subtitulo">${esc(g.titulo)}</h2>
-            <ul class="lista-sesiones lista-recursos">
-              ${lista.map((r) => `
-                <li><button type="button" data-recurso="${r.clave}">
-                  ${TIPOS[r.tipo] ? `<span class="tipo-recurso">${esc(TIPOS[r.tipo])}</span>` : ''}
-                  <strong>${esc(r.titulo)}</strong>
-                  <span class="suave">${esc(r.para)}</span>
-                </button></li>`).join('')}
-            </ul>` : '';
-        }).join('')}
+        <ul class="categorias">
+          ${grupos.map((g) => `
+            <li><button type="button" data-grupo="${g.clave}">
+              <span class="cat-icono">${icono(g.icono)}</span>
+              <span class="cat-texto">
+                <strong>${esc(g.titulo)}</strong>
+                <span class="suave">${esc(g.desc)}</span>
+                <span class="cat-cuenta">${g.n === 1 ? '1 recurso' : `${g.n} recursos`}</span>
+              </span>
+              ${icono('siguiente')}
+            </button></li>`).join('')}
+        </ul>
       </main>
       ${barraCrisis}`);
     document.getElementById('r-volver').addEventListener('click', volverAlInicio);
-    document.querySelectorAll('[data-recurso]').forEach((b) => b.addEventListener('click', () =>
-      pantallaFicha(RECURSOS.find((r) => r.clave === b.dataset.recurso))));
+    document.querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => pantallaCategoria(b.dataset.grupo)));
   }
 
-  function pantallaFicha(r, volver = pantallaLista) {
+  // Una categoría: sus recursos. "Volver" regresa a las categorías (o adonde
+  // se pida, p. ej. al chat cuando Dafne la ofreció).
+  function pantallaCategoria(clave, volver = pantallaLista) {
+    const g = GRUPOS.find((x) => x.clave === clave) || GRUPOS[0];
+    const lista = RECURSOS.filter((r) => r.grupo === g.clave);
+    const aqui = () => pantallaCategoria(g.clave, volver);
+    pintar(`
+      ${cabecera('<button class="enlace" id="r-volver" type="button">Volver</button>')}
+      <main>
+        <p class="etiqueta-pequena">Recursos</p>
+        <h1 tabindex="-1">${esc(g.titulo)}</h1>
+        <p class="suave">${esc(g.desc)}</p>
+        <ul class="lista-sesiones lista-recursos">
+          ${lista.map((r) => `
+            <li><button type="button" data-recurso="${r.clave}">
+              ${TIPOS[r.tipo] ? `<span class="tipo-recurso">${esc(TIPOS[r.tipo])}${r.duracion ? ` · ${minutos(r.duracion)}` : ''}</span>` : ''}
+              <strong>${esc(r.titulo)}</strong>
+              <span class="suave">${esc(r.para)}</span>
+            </button></li>`).join('')}
+        </ul>
+        ${g.clave === 'meditar' ? '<p class="nota">Vamos a ir sumando meditaciones.</p>' : ''}
+      </main>
+      ${barraCrisis}`);
+    document.getElementById('r-volver').addEventListener('click', () => volver());
+    document.querySelectorAll('[data-recurso]').forEach((b) => b.addEventListener('click', () =>
+      pantallaFicha(RECURSOS.find((r) => r.clave === b.dataset.recurso), aqui)));
+  }
+
+  function pantallaFicha(r, volver = () => pantallaCategoria(r.grupo)) {
     const conTema = () => escribir(r.titulo.toLowerCase());
     let cuerpo = '';
     if (r.tipo === 'metafora') {
@@ -309,6 +352,8 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
         <div class="tarjeta destacada"><p class="sub">Lo que te propone</p><p>${esc(r.idea)}</p></div>
         <div class="tarjeta"><p class="sub">Pruébalo</p><p>${esc(r.prueba)}</p></div>
         <button class="boton secundario" type="button" id="r-escribir">Escribir sobre esto en mi diario</button>`;
+    } else if (r.tipo === 'audio') {
+      cuerpo = htmlAudio(r, esc);
     } else if (r.tipo === 'rueda') {
       cuerpo = htmlRueda(esc);
     } else if (r.tipo === 'hojas') {
@@ -345,7 +390,8 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
       ${barraCrisis}`);
     document.getElementById('r-volver').addEventListener('click', () => volver());
     document.getElementById('r-escribir')?.addEventListener('click', conTema);
-    if (r.tipo === 'rueda') enlazarRueda(esc, escribir);
+    if (r.tipo === 'audio') enlazarAudio(r, { escribir });
+    else if (r.tipo === 'rueda') enlazarRueda(esc, escribir);
     else if (r.tipo === 'hojas') enlazarHojas();
     else if (r.tipo === 'respiracion') enlazarRespiracion();
     else if (r.tipo === 'guiada') enlazarGuiada(r, escribir);
@@ -357,5 +403,5 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     }
   }
 
-  return { pantallaLista, abrir: abrirRecurso };
+  return { pantallaLista, pantallaCategoria, abrir: abrirRecurso };
 }

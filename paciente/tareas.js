@@ -12,12 +12,19 @@
 import { crearFormulario } from './formulario.js';
 import { nivelDeRiesgo, RIESGO } from './riesgo.js';
 import { progreso } from './ui.js';
+import { RECURSOS } from './recursos.js';
+
+// Una tarea puede ser un RECURSO de la app (7 nov, contrato con Dafne-terapeuta,
+// db/37+): material.tipo === 'recurso' y material.recurso = la clave de RECURSOS.
+// El paciente lo abre desde la tarea, vuelve, y responde la hoja de reflexión
+// (`campos`) como cualquier tarea. Si la clave ya no existe, es una hoja normal.
 
 export function crearTareas(ctx) {
   const {
     sb, pintar, esc, cabecera, barraCrisis, aviso, ocupado, mensajeDe,
-    estado, volverAlInicio, pantallaCrisis, primerNombre,
+    estado, volverAlInicio, pantallaCrisis, primerNombre, abrirRecurso,
   } = ctx;
+  const recursoDe = (t) => (t.material?.tipo === 'recurso' && RECURSOS.find((x) => x.clave === t.material.recurso)) || null;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, bloqueLectura } = crearFormulario({ esc });
 
   // Textos largos con párrafos y saltos de línea (una guía, un mensaje del
@@ -103,6 +110,7 @@ export function crearTareas(ctx) {
       pasoActual = i;
       if (i < 0) {
         const empezada = tieneContenido(r);
+        const rec = recursoDe(t);
         pintar(`
           ${cabecera('<button class="enlace" id="t-salir" type="button">Volver</button>')}
           <main>
@@ -112,12 +120,25 @@ export function crearTareas(ctx) {
               <p class="etiqueta-pequena">${esc(terapeuta)} te dice</p>
               <div class="cita-terapeuta">${textoLargo(t.instrucciones)}</div></section>` : ''}
             ${t.material.intro ? `<div class="intro-material">${textoLargo(t.material.intro)}</div>` : ''}
+            ${rec ? `<section class="tarjeta tarea-recurso">
+              <p class="etiqueta-pequena">Primero, practícalo</p>
+              <p><strong>${esc(rec.titulo)}</strong></p>
+              <p class="suave">${esc(rec.para)}</p>
+              <button class="boton secundario" id="t-recurso" type="button">${rec.tipo === 'audio' ? 'Escuchar la meditación' : 'Abrir el recurso'}</button>
+              <p class="nota">Después vuelve aquí y responde unas preguntas cortas.</p>
+            </section>` : ''}
             <p class="aviso aviso-info">Mientras la haces, es un borrador que solo ves tú. Cuando la entregues, la lee ${esc(terapeuta)}.</p>
-            <button class="boton" id="t-empezar" type="button">${empezada ? 'Seguir donde quedé' : 'Empezar'}</button>
+            <button class="boton" id="t-empezar" type="button">${empezada ? 'Seguir donde quedé' : rec ? 'Responder las preguntas' : 'Empezar'}</button>
           </main>
           ${barraCrisis}`);
         document.getElementById('t-salir').addEventListener('click', salir);
         document.getElementById('t-empezar').addEventListener('click', () => mostrar(empezada ? primerPasoSinResponder() : 0));
+        // Al recurso y de vuelta a esta tarea (con el borrador guardado).
+        document.getElementById('t-recurso')?.addEventListener('click', async () => {
+          document.removeEventListener('visibilitychange', alOcultar);
+          if (tieneContenido(r)) await guardarBorrador();
+          abrirRecurso(rec.clave, () => pantallaHacer(t, volver));
+        });
         return;
       }
       if (i >= pasos.length) return revisar();

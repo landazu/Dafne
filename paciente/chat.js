@@ -12,8 +12,15 @@
 // nuevo, GPS pendiente, tareas, borrador del diario). La IA entra en un solo
 // lugar (paso 1, David, 22 oct): cuando el paciente escribe sin que Dafne
 // pregunte, la IA entiende QUÉ QUIERE HACER y Dafne lo lleva ahí con estos
-// mismos guiones (ia.js, entenderMensaje). La IA no conversa de terapia. Si no
-// hay IA (sin clave, sin conexión), Dafne ofrece guardarlo en el diario.
+// mismos guiones (ia.js, entenderMensaje). Si no hay IA (sin clave, sin
+// conexión), Dafne ofrece guardarlo en el diario.
+//
+// Paso 2 (David, 7 nov): Dafne ACOMPAÑA. Si el paciente cuenta algo o necesita
+// compañía, la IA conversa con los límites de DISENO.md ("Dafne, la voz"):
+// valida la emoción, trae el mapa solo como pregunta, devuelve la decisión al
+// paciente y propone a lo sumo una cosa (un recurso, el diario o la sesión).
+// Recuerda solo esta conversación, en memoria. El paciente puede escribir en
+// cualquier momento: lo escrito interrumpe lo que Dafne estaba preguntando.
 //
 // El hilo vive solo en memoria mientras la app está abierta: al volver de otra
 // pantalla sigue donde estaba; al abrir la app de nuevo, Dafne saluda otra vez.
@@ -26,12 +33,14 @@ import { respuestaDeDafne, entenderMensaje } from './ia.js';
 import { htmlNivel2, htmlNivel3 } from './crisis.js';
 import { icono, saludo, caraDafne, PISTA_DICTAR, firma } from './ui.js';
 import { diaLocal } from './historial.js';
+import { RECURSOS, GRUPOS } from './recursos.js';
+import { htmlAudioCompacto, enlazarAudio, minutos } from './meditaciones.js';
 
 export function crearChat(ctx) {
   const {
     sb, esc, pintar, estado, GPS, diario, tareas, cargarTodo, primerNombre, fechaSesion,
     gpsPendiente, acuerdosMarcables, enlazarAcuerdos, parrafos, mensajeDe,
-    pantallaSesiones, pantallaPrivacidad, pantallaCrisis, pantallaRecursos,
+    pantallaSesiones, pantallaPrivacidad, pantallaCrisis, pantallaRecursos, abrirRecurso, pantallaCategoria,
     TERAPIA, GRABACION, APP, datosFirma, documentoHTML, otorgar, falta, irAPortada, mapaNuevo, irAMapa,
   } = ctx;
   const { renderPaso, enlazarPaso, leerPaso, tieneContenido, textoDe, resumenCorto, bloqueLectura } = crearFormulario({ esc });
@@ -39,6 +48,19 @@ export function crearChat(ctx) {
   const historial = [];      // HTML de las burbujas ya mostradas (solo en memoria)
   let esperandoTexto = null; // resolver de una pregunta abierta
   let ocupada = false;       // Dafne está en medio de un guion
+  // Escribir en cualquier momento (David, 7 nov): si Dafne espera una elección,
+  // lo escrito la interrumpe; si está "escribiendo", queda en cola y se atiende
+  // en el siguiente momento en que espere al paciente.
+  let esperandoEleccion = false;
+  let enCola = null;
+  // Dafne acompañante (paso 2): lo último de la conversación con la IA, solo
+  // en memoria mientras la app está abierta. Nada de esto va al servidor.
+  const conversacionIA = [];
+  let conversando = false;   // terminó un turno de conversación: no volver al menú
+  // En el triaje y la contención de crisis, lo escrito NO corta el recorrido:
+  // Dafne lo reconoce y pide elegir primero (abandonarlo sería un riesgo).
+  let enCrisis = 0;
+  const EN_CRISIS = 'Te leo. Para cuidarte bien, primero elige una de las opciones de abajo. Si estás en peligro, llama al ECU 911.';
   let conMenu = true;        // antes del consentimiento no hay menú: solo Ayuda
   let cara = 'neutral';      // la cara de Dafne en la cabecera (ui.js, caraDafne)
   // Dafne cambia de cara según el momento; la cabecera se actualiza al vuelo.
@@ -124,7 +146,11 @@ export function crearChat(ctx) {
       if (!texto) return;
       campo.value = ''; crecer();
       if (esperandoTexto) { const r = esperandoTexto; esperandoTexto = null; limpiarRapidas(); yo(texto); r(texto); return; }
-      if (!ocupada) escribioLibre(texto);
+      if (!ocupada) return escribioLibre(texto);
+      if (esperandoEleccion && enCrisis) { yo(texto); dafne(EN_CRISIS); return; }
+      if (esperandoEleccion) { interrumpir(); return escribioLibre(texto); }
+      yo(texto);           // Dafne está escribiendo: se atiende enseguida
+      enCola = texto;
     });
   }
 
@@ -164,17 +190,33 @@ export function crearChat(ctx) {
 
   // ── Respuestas del paciente ───────────────────────────────────────────────
 
-  const limpiarRapidas = () => { const r = document.getElementById('rapidas'); if (r) r.innerHTML = ''; };
+  const limpiarRapidas = () => { const r = document.getElementById('rapidas'); if (r) { r.innerHTML = ''; r.classList.remove('en-columna'); } };
 
   // Botones de respuesta rápida. Devuelve el valor elegido; lo elegido queda
   // en el hilo como burbuja del paciente.
-  function opciones(lista) {
+  // Si el paciente escribió mientras Dafne hablaba, eso va primero: este guion
+  // queda en pausa para siempre (como cuando toca el Menú) y Dafne lo atiende.
+  function atenderCola() {
+    if (enCola === null) return false;
+    if (enCrisis) { enCola = null; setTimeout(() => dafne(EN_CRISIS)); return false; }
+    const t = enCola; enCola = null;
+    setTimeout(() => { interrumpir(); escribioLibre(t, { mostrado: true }); });
+    return true;
+  }
+
+  // `columna`: una escala con etiquetas largas (AAQ-II, SWLS, DASS-21) va en
+  // columna, en orden, en vez de la nube de botones.
+  function opciones(lista, { columna = false } = {}) {
+    if (atenderCola()) return new Promise(() => {});
+    esperandoEleccion = true;
     return new Promise((resolver) => {
       const r = document.getElementById('rapidas');
+      r.classList.toggle('en-columna', columna);
       r.innerHTML = lista.map((o, i) => `<button type="button" data-i="${i}" style="--i:${i}">${esc(typeof o === 'object' ? o.etiqueta : o)}</button>`).join('');
       bajar();
       r.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
         const o = lista[Number(b.dataset.i)];
+        esperandoEleccion = false;
         limpiarRapidas();
         const objeto = o !== null && typeof o === 'object';
         yo(objeto ? o.etiqueta : o);
@@ -186,6 +228,7 @@ export function crearChat(ctx) {
   // Una pregunta abierta: se responde con el compositor (escrito o dictado).
   // Con `saltar`, un botón para no responder (devuelve '').
   function escribir({ placeholder, saltar = false } = {}) {
+    if (enCola !== null) { const t = enCola; enCola = null; return Promise.resolve(t); }
     return new Promise((resolver) => {
       const campo = document.getElementById('mensaje');
       if (placeholder) campo.placeholder = placeholder;
@@ -208,6 +251,8 @@ export function crearChat(ctx) {
   // opciones). "Listo" lo cierra: queda la pregunta, y la respuesta pasa a
   // burbuja del paciente.
   function control(pregunta, cuerpo, { enlazar, leer, resumir, saltar = true, listoDeshabilitado = false }) {
+    if (atenderCola()) return new Promise(() => {});
+    esperandoEleccion = true;
     return new Promise((resolver) => {
       const id = 'c' + historial.length;
       const pos = agregar(`<div class="burbuja de-dafne control" id="${id}">
@@ -221,6 +266,7 @@ export function crearChat(ctx) {
       const nodo = document.getElementById(id);
       enlazar?.(nodo);
       const cerrar = (valor) => {
+        esperandoEleccion = false;
         const final = `<div class="burbuja de-dafne">${esc(pregunta)}</div>`;
         nodo.outerHTML = final;
         historial[pos] = final;
@@ -416,7 +462,11 @@ export function crearChat(ctx) {
       if (e === SALIR) return;
       await dafne(`No pude completar eso: ${mensajeDe(e)}`);
     }
+    if (enCola !== null) { const t = enCola; enCola = null; ocupada = false; tras911 = false; conversando = false; return escribioLibre(t, { mostrado: true }); }
     if (tras911) { tras911 = false; ocupada = false; return; }
+    // Tras un turno de conversación, Dafne no saca el menú: el paciente sigue
+    // escribiendo si quiere (el Menú está arriba).
+    if (conversando) { conversando = false; ocupada = false; return; }
     agenda();
   }
 
@@ -424,6 +474,8 @@ export function crearChat(ctx) {
   // congelado (sus botones ya no responden) y empieza lo nuevo.
   function interrumpir() {
     esperandoTexto = null;
+    esperandoEleccion = false;
+    enCrisis = 0;   // lo que estaba en curso queda congelado (p. ej., al tocar el Menú)
     limpiarRapidas();
     document.querySelectorAll('#hilo .burbuja.control').forEach((b) => {
       b.querySelectorAll('button, input, textarea').forEach((x) => { x.disabled = true; });
@@ -731,30 +783,79 @@ export function crearChat(ctx) {
   // nada de IA. Si no, la IA entiende qué quiere hacer y Dafne lo lleva ahí.
   // Si no hay IA, o lo que escribió no pide nada, ofrece guardarlo en el diario.
 
-  function escribioLibre(texto) {
+  // Lo que el paciente escribe por su cuenta (o interrumpiendo a Dafne).
+  // 1) La revisión de riesgo del teléfono, siempre primero. 2) La IA: o lo lleva
+  // a una función de la app, o lo acompaña (paso 2, "conversar"). 3) Sin IA,
+  // Dafne ofrece guardarlo en el diario.
+  function escribioLibre(texto, { mostrado = false } = {}) {
     limpiarRapidas();   // el menú que estaba abierto ya no responde
-    yo(texto);
+    if (!mostrado) yo(texto);
     correr(async () => {
       const nivel = nivelDeRiesgo(texto);
       if (nivel === RIESGO.CLARO) {
+        conversacionIA.length = 0;   // con riesgo, Dafne no sigue conversando
         if ((await crisisPorNiveles('chat')) === 'nivel3') return;
         return ofrecerGuardar(texto, nivel);
       }
       if (nivel === RIESGO.POSIBLE) {
+        conversacionIA.length = 0;
         await apoyoEnChat();
         return ofrecerGuardar(texto, nivel);
       }
-      const r = await pensando(() => entenderMensaje(sb, texto));
+      const r = await pensando(() => entenderMensaje(sb, texto, { historial: conversacionIA.slice(-16), contexto: contextoClinico() }));
       if (r?.senal_riesgo) {
+        conversacionIA.length = 0;
+        if (r.respuesta) await dafne(r.respuesta);
         await apoyoEnChat();
         return ofrecerGuardar(texto, RIESGO.POSIBLE);
       }
+      if (r) recordar(texto, r.respuesta);
+      if (r?.accion === 'conversar') return acompanar(r);
       const guion = r && guionDe(r);
       // El diario con tema ya se presenta solo ("Escribamos sobre…").
       if (r?.respuesta && !(guion && r.accion === 'escribir_diario' && r.tema)) await dafne(r.respuesta);
       if (guion) return guion();
+      if (r?.accion === 'otra') return;
       return ofrecerGuardar(texto, nivel);
     });
+  }
+
+  // La conversación con la IA, solo en memoria (16 turnos como mucho).
+  function recordar(texto, respuesta) {
+    conversacionIA.push({ rol: 'paciente', texto });
+    if (respuesta) conversacionIA.push({ rol: 'dafne', texto: respuesta });
+    if (conversacionIA.length > 32) conversacionIA.splice(0, conversacionIA.length - 32);
+  }
+
+  // Lo que Dafne puede saber para acompañar (decisión de David, 7 nov): el mapa
+  // compartido más reciente y los acuerdos de la última sesión. Ya son del
+  // paciente: los ve en su app. Sin nombres del paciente ni del terapeuta.
+  function contextoClinico() {
+    const m = estado.mapas?.[0]?.contenido;
+    const limpio = (xs) => (Array.isArray(xs) ? xs.map((x) => ({ nombre: x.nombre, descripcion: x.descripcion || '' })) : []);
+    const mapa = m ? { ciclo: limpio(m.ciclo), protege: limpio(m.protege), rumbo: limpio(m.rumbo) } : null;
+    const acuerdos = estado.partes?.[0]?.acuerdos || [];
+    return mapa || acuerdos.length ? { mapa, acuerdos } : null;
+  }
+
+  // Un turno de acompañamiento: Dafne responde y, si propone algo, lo ofrece.
+  // Después no vuelve al menú: el paciente sigue escribiendo si quiere.
+  async function acompanar(r) {
+    ponerCara('serena');
+    if (r.respuesta) await dafne(r.respuesta);
+    conversando = true;
+    if (r.siguiente === 'recurso' && r.recurso && RECURSOS.some((x) => x.clave === r.recurso)) {
+      return proponerRecurso(r.recurso);
+    }
+    if (r.siguiente === 'diario' || r.siguiente === 'sesion') {
+      const v = await opciones([
+        { etiqueta: r.siguiente === 'sesion' ? 'Anotarlo para la sesión' : 'Escribirlo en mi diario', valor: 'diario' },
+        { etiqueta: 'Seguir conversando', valor: 'seguir' },
+      ]);
+      if (v === 'diario') { conversando = false; return diarioSobre(r.tema || 'lo que conversamos'); }
+      conversando = true;
+      return dafne('Te leo.');
+    }
   }
 
   // Los puntos de "escribiendo…" mientras la IA piensa.
@@ -765,7 +866,7 @@ export function crearChat(ctx) {
   }
 
   // De la acción que eligió la IA al guion de la app. null: no pide nada.
-  function guionDe({ accion, fecha, tema }) {
+  function guionDe({ accion, fecha, tema, recurso }) {
     const ultimo = estado.partes[0];
     const salirA = (pantalla) => () => { ocupada = false; pantalla(); throw SALIR; };
     switch (accion) {
@@ -777,12 +878,28 @@ export function crearChat(ctx) {
       case 'escribir_diario': return tema ? () => diarioSobre(tema) : escribirDiario;
       case 'ver_mapa': return estado.mapas?.length ? verMapa
         : () => dafne('Todavía no hay un mapa compartido. Cuando lo armen en sesión, tu terapeuta lo va a compartir aquí.');
-      case 'recursos': return salirA(pantallaRecursos);
+      case 'recursos': return RECURSOS.some((x) => x.clave === recurso) ? () => proponerRecurso(recurso) : salirA(pantallaRecursos);
       case 'ayuda_urgente': return salirA(() => pantallaCrisis({ manual: true, alContinuar: volverAlChat }));
       case 'privacidad': return salirA(pantallaPrivacidad);
       case 'como_funciona': return async () => { await comoFunciona(); await queHayAqui(); };
       default: return null;
     }
+  }
+
+  // Dafne propone UN recurso (el que eligió la IA) en vez de la lista entera.
+  // Si no es ese, puede ver los demás de su categoría. "Volver" regresa al chat.
+  async function proponerRecurso(clave) {
+    const r = RECURSOS.find((x) => x.clave === clave);
+    const g = GRUPOS.find((x) => x.clave === r.grupo);
+    await dafne(`Te propongo esto: <strong>${esc(r.titulo)}</strong>. ${esc(r.para)}.`, { html: true });
+    const v = await opciones([
+      { etiqueta: r.tipo === 'audio' ? 'Escucharla' : 'Abrirlo', valor: 'abrir' },
+      { etiqueta: 'Ver otras opciones', valor: 'grupo' },
+      { etiqueta: 'Ahora no', valor: 'no' },
+    ]);
+    if (v === 'abrir') { ocupada = false; abrirRecurso(r.clave, volverAlChat); throw SALIR; }
+    if (v === 'grupo') { ocupada = false; pantallaCategoria(g.clave, volverAlChat); throw SALIR; }
+    await dafne('Está bien. Queda en Recursos para cuando lo quieras.');
   }
 
   async function ofrecerGuardar(texto, nivel) {
@@ -817,6 +934,11 @@ export function crearChat(ctx) {
   const AVISO = 'Tu terapeuta va a recibir un aviso de que pasó algo, sin nada de lo que escribiste. Lo verá en su horario de trabajo: no es una respuesta inmediata.';
 
   async function crisisPorNiveles(origen = null) {
+    enCrisis += 1;
+    try { return await triajeDeCrisis(origen); } finally { enCrisis = Math.max(0, enCrisis - 1); }
+  }
+
+  async function triajeDeCrisis(origen) {
     ponerCara('serena');
     if (origen) sb.rpc('registrar_alerta_privada', { p_origen: origen, p_nivel: 2 });
     await dafne(`<p>${origen ? 'Gracias por contármelo.' : 'Estoy aquí contigo.'} Antes de seguir, quiero saber algo importante: <strong>¿estás a salvo en este momento?</strong></p>
@@ -832,6 +954,11 @@ export function crearChat(ctx) {
 
   // Niveles 1 → 2 → 3, sin triaje (ya se respondió, o lo pidió la persona).
   async function contencion(origen = null) {
+    enCrisis += 1;
+    try { return await contencionPorNiveles(origen); } finally { enCrisis = Math.max(0, enCrisis - 1); }
+  }
+
+  async function contencionPorNiveles(origen) {
     ponerCara('serena');
     if (await nivel1()) return cierreCrisis(origen);
     if (await nivel2()) return cierreCrisis(origen);
@@ -846,6 +973,7 @@ export function crearChat(ctx) {
     await dafne('Elige una cosa para hacer conmigo ahora:');
     const a = await opciones([
       { etiqueta: 'Respirar juntos un minuto', valor: 'respirar' },
+      { etiqueta: 'Escuchar una guía para echar el ancla', valor: 'ancla' },
       { etiqueta: 'Volver al presente con los sentidos', valor: 'sentidos' },
       { etiqueta: 'Agua fría en la cara', valor: 'agua' },
     ]);
@@ -853,6 +981,8 @@ export function crearChat(ctx) {
       ponerCara('tranquila');
       await preguntar({ tipo: 'pausa', clave: 'respira', pregunta: 'Respira conmigo',
         texto: 'Sigue el círculo: inhala mientras crece y suelta el aire despacio mientras se achica, un poco más largo que al inhalar. Quédate así un minuto.' });
+    } else if (a === 'ancla') {
+      await guiaEnAudio('echar_ancla');
     } else if (a === 'sentidos') {
       for (const paso of ['Nombra, en voz baja, 5 cosas que ves.', '4 cosas que puedes tocar.', '3 cosas que oyes.', '2 cosas que hueles.', '1 cosa que saboreas.']) {
         await dafne(paso);
@@ -874,6 +1004,24 @@ export function crearChat(ctx) {
       return (await opciones([{ etiqueta: 'Sí, estoy mejor', valor: true }, { etiqueta: 'No mucho', valor: false }]));
     }
     return despues < 7 && despues < antes;
+  }
+
+  // Una meditación en audio dentro del chat (7 nov, David: "Echar el ancla" en la
+  // contención). Suena en la misma burbuja para no cortar el recorrido: al
+  // terminar, Dafne sigue con el plan de crisis y la segunda medición.
+  async function guiaEnAudio(clave) {
+    const r = RECURSOS.find((x) => x.clave === clave);
+    ponerCara('tranquila');
+    await dafne(`Es una guía de unos ${minutos(r.duracion).replace("min", "minutos")}, con los ojos abiertos. Toca el botón para empezar. Cuando termine, o si prefieres parar antes, toca "Ya terminé".`);
+    const id = 'g' + historial.length;
+    const pos = agregar(`<div class="burbuja de-dafne control guia-audio" id="${id}">${htmlAudioCompacto(r, esc)}</div>`);
+    enlazarAudio(r);
+    await opciones(['Ya terminé']);
+    const nodo = document.getElementById(id);
+    nodo?.querySelector('audio')?.pause();
+    const final = `<div class="burbuja de-dafne">Escuchaste la guía «${esc(r.titulo)}».</div>`;
+    if (nodo) nodo.outerHTML = final;
+    historial[pos] = final;
   }
 
   // Nivel 2: hablar con una persona. true si después está mejor.
@@ -951,16 +1099,30 @@ export function crearChat(ctx) {
     const terapeuta = terapeutaDe(t);
     const r = { ...(t.respuestas || {}) };
     const empezado = def.items.some((i) => r[i.clave] != null);
-    await dafne(empezado ? `Sigamos con «${t.material.titulo}» donde lo dejaste.` : `«${t.material.titulo}». ${t.material.intro}`);
+    await dafne(empezado ? `Sigamos con «${t.material.titulo}» donde lo dejaste.` : `«${t.material.titulo}». ${t.material.intro || ''}`.trim());
     if (!empezado) await dafne(`Tus respuestas le llegan a ${terapeuta}.`, { clase: 'suave' });
-    await dafne(def.instruccion);
+    if (def.instruccion) await dafne(def.instruccion);
     const guardarBorrador = () => sb.rpc('guardar_tarea', { p_tarea: t.id, p_respuestas: r, p_entregar: false })
       .then(({ error }) => { if (!error) t.respuestas = { ...r }; });
-    for (let i = 0; i < def.items.length; i += 1) {
+    // Escala de cada ítem (contrato con Dafne-terapeuta, 7 nov): opciones con
+    // etiqueta (PHQ-9, GAD-7, MPFI-24, WHO-5) o un rango del cuestionario
+    // (RUMBO 0–100 con deslizador; MPFI-24, WHO-5, VQ y CFQ-7 con botones). El
+    // GPS NO va como tarea: solo conversado tras el parte (responder_gps).
+    const total = def.items.length;
+    const POR_PAGINA = 6;   // los largos van por tramos, con pausa entre uno y otro
+    const largo = total > 8;
+    let respondidosAhora = 0;
+    for (let i = 0; i < total; i += 1) {
       const item = def.items[i];
       if (r[item.clave] != null) continue;
-      await dafne(`${i + 1} de ${def.items.length}. ${item.texto}`);
-      r[item.clave] = await opciones(def.opciones.map((o) => ({ etiqueta: o.t, valor: o.v })));
+      if (largo && respondidosAhora > 0 && respondidosAhora % POR_PAGINA === 0) {
+        const hechos = def.items.filter((x) => r[x.clave] != null).length;
+        await dafne(`${progresoTexto(hechos, total)} ¿Seguimos o lo dejas para otro momento?`, { html: true });
+        const sigue = await opciones([{ etiqueta: 'Seguimos', valor: 'si' }, { etiqueta: 'Sigo después', valor: 'no' }]);
+        if (sigue === 'no') return dafne('Está bien. Quedó guardado: cuando vuelvas, sigues donde lo dejaste.');
+      }
+      r[item.clave] = await responderItem(def, item, i, total);
+      respondidosAhora += 1;
       guardarBorrador();
       if (def.riesgo?.item === item.clave && r[item.clave] >= 1) await riesgoEnCuestionario(terapeuta, r[item.clave]);
     }
@@ -988,8 +1150,64 @@ export function crearChat(ctx) {
     }
   }
 
+  // "6 de 24" con una barra corta.
+  const progresoTexto = (hechos, total) => `<span class="progreso-chat" role="img" aria-label="${hechos} de ${total}"><span style="width:${Math.round((hechos / total) * 100)}%"></span></span>Vas ${hechos} de ${total}.`;
+
+  // Un ítem: botones si hay opciones con etiqueta o si el rango es corto (hasta
+  // 11 valores); deslizador si es largo (0–100). Los extremos, del cuestionario.
+  async function responderItem(def, item, i, total) {
+    const numero = `${i + 1} de ${total}.`;
+    // Si la instrucción termina en ":" (PCL-5: "…¿cuánta molestia ha sentido
+    // por:"), cada ítem completa esa frase: su comienzo va arriba de cada uno.
+    const ins = String(def.instruccion || '').trim();
+    const tallo = ins.endsWith(':') ? ins.split(/(?<=[.!?])\s+/).pop() : '';
+    const encabezado = tallo ? `<p class="nota tallo">${esc(tallo)}</p>` : '';
+    if (Array.isArray(def.opciones) && def.opciones.length) {
+      await dafne(`${encabezado}<p>${esc(numero)} ${esc(item.texto)}</p>`, { html: true });
+      const columna = def.opciones.length >= 5 || def.opciones.some((o) => String(o.t).length > 22);
+      return opciones(def.opciones.map((o) => ({ etiqueta: o.t, valor: o.v })), { columna });
+    }
+    const { min = 0, max = 100, extremos = [] } = def.rango || {};
+    if (max - min <= 10) {
+      const pista = extremos.length === 2 ? `<p class="nota">${min} es «${esc(extremos[0])}» y ${max} es «${esc(extremos[1])}».</p>` : '';
+      await dafne(`${encabezado}<p>${esc(numero)} ${esc(item.texto)}</p>${pista}`, { html: true });
+      const valores = Array.from({ length: max - min + 1 }, (_, k) => min + k);
+      return opciones(valores.map((v) => ({ etiqueta: String(v), valor: v })));
+    }
+    return deslizador(`${numero} ${item.texto}`, { min, max, extremos });
+  }
+
+  // Deslizador de un rango largo, como el del GPS: no tiene respuesta por
+  // defecto (hay que tocarlo para poder seguir).
+  function deslizador(texto, { min, max, extremos = [] }) {
+    const medio = Math.round((min + max) / 2);
+    return control(texto, `
+      <p class="afirmacion">${esc(texto)}</p>
+      <div class="deslizador">
+        <output class="valor pendiente">Desliza o toca la línea</output>
+        <input type="range" min="${min}" max="${max}" step="1" value="${medio}" class="sin-tocar" aria-label="${esc(texto)}" aria-valuetext="sin responder">
+        ${extremos.length === 2 ? `<div class="extremos" aria-hidden="true"><span>${esc(extremos[0])}</span><span>${esc(extremos[1])}</span></div>` : ''}
+      </div>`, {
+      saltar: false, listoDeshabilitado: true,
+      enlazar: (nodo) => {
+        const rango = nodo.querySelector('input[type=range]');
+        const salida = nodo.querySelector('output');
+        const marcar = () => {
+          rango.classList.remove('sin-tocar'); rango.dataset.tocado = 'true';
+          rango.setAttribute('aria-valuetext', `${rango.value} de ${max}`);
+          salida.textContent = rango.value; salida.classList.remove('pendiente');
+          nodo.querySelector('[type=submit]').disabled = false;
+        };
+        ['input', 'change', 'pointerup', 'keyup'].forEach((ev) => rango.addEventListener(ev, marcar));
+      },
+      leer: (nodo) => Number(nodo.querySelector('input[type=range]').value),
+      resumir: (x) => `${x} de ${max}`,
+    });
+  }
+
   function respuestasCuestionarioHTML(def, r) {
-    const texto = (v) => def.opciones.find((o) => o.v === v)?.t ?? '';
+    const conEtiquetas = Array.isArray(def.opciones) && def.opciones.length;
+    const texto = (v) => (conEtiquetas ? def.opciones.find((o) => o.v === v)?.t ?? '' : (v == null ? '' : String(v)));
     return `<ol class="lista-chat">${def.items.map((i) => `<li>${esc(i.texto)}: <strong>${esc(texto(r[i.clave]))}</strong></li>`).join('')}</ol>
       ${def.dificultad && r[def.dificultad.clave] ? `<p class="suave">${esc(r[def.dificultad.clave])}</p>` : ''}`;
   }

@@ -74,8 +74,33 @@ M.phq9 = { clave: 'phq9', tipo: 'cuestionario', titulo: 'Cuestionario de ánimo 
     riesgo: { item: 'i9' },
     dificultad: { clave: 'dificultad', texto: 'Si marcó cualquiera de los problemas, ¿qué tanta dificultad le han dado estos problemas para hacer su trabajo, encargarse de las tareas del hogar o llevarse bien con otras personas?',
       opciones: ['No ha sido difícil', 'Un poco difícil', 'Muy difícil', 'Extremadamente difícil'] } }] };
+// Contrato con Dafne-terapeuta (7 nov): cuestionarios con rango y tareas de recurso.
+M.rumbo = { clave: 'rumbo', tipo: 'cuestionario', titulo: 'RUMBO',
+  campos: [{ tipo: 'cuestionario', instruccion: 'Marca qué tan de acuerdo estás con cada frase, pensando en la última semana.',
+    rango: { min: 0, max: 100, extremos: ['Totalmente en desacuerdo', 'Totalmente de acuerdo'] }, puntaje: 'ninguno',
+    items: Array.from({ length: 18 }, (_, i) => ({ clave: 'pbat' + (i + 1), texto: `Frase de prueba número ${i + 1} del RUMBO` })) }] };
+M.mapa_vq = { clave: 'mapa_vq', tipo: 'cuestionario', titulo: 'MAPA · Valores (VQ)',
+  campos: [{ tipo: 'cuestionario', instruccion: 'Piensa en la última semana.',
+    rango: { min: 0, max: 6, extremos: ['Nada cierto', 'Completamente cierto'] }, puntaje: 'ninguno',
+    items: Array.from({ length: 3 }, (_, i) => ({ clave: 'vq' + (i + 1), texto: `Frase de prueba ${i + 1} del VQ` })) }] };
+M.recurso_ancla = { clave: 'recurso_echar_ancla', tipo: 'recurso', recurso: 'echar_ancla', titulo: 'Echar el ancla',
+  intro: 'Practícalo una vez al día esta semana, cuando una emoción te arrastre.',
+  campos: [{ tipo: 'texto', clave: 'reflexion', pregunta: '¿Qué notaste al practicarlo?', filas: 4 }] };
+M.aaq2 = { clave: 'aaq2', tipo: 'cuestionario', titulo: 'Cuestionario de aceptación y acción (AAQ-II)', intro: 'Son 7 frases. No hay respuestas correctas ni incorrectas.',
+  campos: [{ tipo: 'cuestionario', instruccion: 'Puntúe en qué grado cada afirmación es verdad para usted.', puntaje: 'suma',
+    opciones: ['Nunca es verdad', 'Muy raramente es verdad', 'Raramente es verdad', 'A veces es verdad', 'Frecuentemente es verdad', 'Casi siempre es verdad', 'Siempre es verdad'].map((t, i) => ({ v: i + 1, t })),
+    items: Array.from({ length: 3 }, (_, i) => ({ clave: 'aaq' + (i + 1), texto: `Afirmación de muestra ${i + 1}` })) }] };
+M.pcl5 = { clave: 'pcl5', tipo: 'cuestionario', titulo: 'Lista de chequeo (PCL-5)', intro: 'Una lista de problemas que a veces tienen las personas.',
+  campos: [{ tipo: 'cuestionario', instruccion: 'Lea cada problema y elija una opción. Durante el último mes, ¿cuánta molestia ha sentido por:', puntaje: 'suma',
+    opciones: ['Nada en absoluto', 'Un poco', 'Moderadamente', 'Bastante', 'Extremadamente'].map((t, i) => ({ v: i, t })),
+    items: Array.from({ length: 2 }, (_, i) => ({ clave: 'pcl' + (i + 1), texto: `Problema de muestra número ${i + 1}?` })) }] };
 db.tareas = guardadoMock.tareas || (esc === 'sinpartes' ? [] : [
   { id: 't4', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.phq9, respuestas: null },
+  { id: 't5', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.rumbo, respuestas: null },
+  { id: 't6', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.mapa_vq, respuestas: null },
+  { id: 't8', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.aaq2, respuestas: null },
+  { id: 't9', estado: 'pendiente', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.pcl5, respuestas: null },
+  { id: 't7', estado: 'pendiente', instrucciones: 'Cuando la emoción suba, antes de escribirle a nadie.', vence: null, terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.recurso_ancla, respuestas: null },
   { id: 't1', estado: 'pendiente', instrucciones: 'Escríbelo en un momento tranquilo. Lo repasamos juntos el martes.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.plan_crisis, respuestas: null },
   { id: 't2', estado: 'pendiente', instrucciones: 'Una fila por día, aunque sea una sola actividad.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.registro_actividad, respuestas: null },
   { id: 't3', estado: 'entregada', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt1', entregada_en: '2026-09-20T15:00:00Z', material: M.matriz_hacia_lejos, respuestas: { lejos_hago: 'Quedarme en el celular', movimiento: 'Salir a caminar' } },
@@ -133,17 +158,24 @@ function consulta(t) {
 function falsaIA(texto) {
   if (q.get('ia') === 'no') return { accion: 'ninguna', motivo: 'sin_clave' };
   const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  const de = (accion, respuesta, extra = {}) => ({ accion, fecha: null, tema: null, senal_riesgo: false, respuesta, ...extra });
+  const de = (accion, respuesta, extra = {}) => ({ accion, fecha: null, tema: null, recurso: null, siguiente: 'ninguno', senal_riesgo: false, respuesta, ...extra });
+  // Dafne acompañante (paso 2), de mentira.
+  if (/tranquiliz/.test(t)) return de('recursos', 'Vamos a bajar un poco la intensidad.', { recurso: 'echar_ancla' });
+  if (/decide por mi|que hago/.test(t)) return de('conversar', 'Esa decisión es tuya, y no la voy a tomar yo. ¿Qué te importa a ti en esto?', { siguiente: 'sesion', tema: 'una decisión difícil' });
+  if (/me siento|estoy (triste|mal|cansad)|pelea/.test(t)) return de('conversar', 'Suena a un día pesado, y tiene sentido que te sientas así. ¿Qué fue lo que más te movió?');
   if (/martes/.test(t)) return de('ver_dia', 'Claro, veamos lo del martes.', { fecha: '2026-10-20' });
   if (/tarea|ejercicio|cuestionario/.test(t)) return de('ver_tareas', 'Claro, vamos a tus tareas.');
   if (/resumen|acuerdo/.test(t)) return de('ver_resumen', 'Aquí está el resumen de tu última sesión.');
   if (/sesion/.test(t)) return de('ver_sesiones', 'Claro, veamos tus sesiones.');
   if (/mapa|ciclo/.test(t)) return de('ver_mapa', 'Vamos a tu mapa.');
+  if (/ancla|me arrastra|me desborda/.test(t)) return de('recursos', 'Te entiendo.', { recurso: 'echar_ancla' });
+  if (/meditar|meditacion|pausa corta/.test(t)) return de('recursos', 'Claro.', { recurso: 'espacio_respiracion' });
+  if (/dormir|insomnio/.test(t)) return de('recursos', 'Te entiendo.', { recurso: 'sueno' });
   if (/respira|calmar|tecnica/.test(t)) return de('recursos', 'Te llevo a los recursos.');
   if (/escribir sobre (.+)/.test(t)) return de('escribir_diario', 'Claro.', { tema: texto.match(/escribir sobre (.+)/i)[1] });
   if (/escribir|diario|desahog/.test(t)) return de('escribir_diario', 'Claro, vamos a tu diario.');
   if (/sin salida|no tiene sentido nada/.test(t)) return de('otra', 'Gracias por contármelo.', { senal_riesgo: true });
-  return de('otra', 'Gracias por contármelo.');
+  return de('conversar', 'Gracias por contármelo. Te leo.');
 }
 
 export function createClient() {

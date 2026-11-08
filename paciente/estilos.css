@@ -952,3 +952,63 @@ body.en-portada {
 .triaje .boton { margin-top: 0; }
 .nivel-3 { text-align: left; margin-top: 12px; }
 .crisis-chat .boton-urgente { margin-top: 10px; }
+
+/* ── Recursos por categorías y meditaciones guiadas (7 nov) ──────────────── */
+.categorias { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.categorias button {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-lg);
+  padding: 14px 14px 14px 16px; font: inherit; color: var(--tinta); cursor: pointer; box-shadow: var(--sombra);
+}
+.categorias button:hover { border-color: var(--borde-fuerte); }
+.categorias button > .icono { flex: none; width: 18px; height: 18px; color: var(--tinta-3); }
+.cat-icono {
+  flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--superficie-2); border: 1px solid var(--borde); color: var(--accion);
+}
+.cat-icono .icono { width: 24px; height: 24px; }
+.cat-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cat-texto strong { font-family: var(--serif); font-size: 1.05rem; font-weight: 600; }
+.cat-texto .suave { font-size: 0.92rem; }
+.cat-cuenta { font-size: 0.78rem; color: var(--accion); font-weight: 600; margin-top: 2px; }
+
+.medita { text-align: center; margin: 12px 0 4px; }
+.medita-centro { position: relative; width: 176px; height: 176px; margin: 4px auto 6px; }
+.medita-aro { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.aro-fondo { fill: none; stroke: var(--borde); stroke-width: 4; }
+.aro-avance { fill: none; stroke: var(--accion); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.4s linear; }
+.medita-boton {
+  position: absolute; inset: 24px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--accion); color: var(--sobre-accion); display: grid; place-items: center; box-shadow: var(--sombra);
+}
+.medita-boton:hover { background: var(--accion-hover); }
+.medita-boton .icono { width: 46px; height: 46px; }
+.medita-tiempo { margin: 0 0 6px; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.medita-barra { width: 100%; max-width: 360px; accent-color: var(--accion); }
+.medita-atras { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; }
+.medita-atras .icono { width: 18px; height: 18px; }
+.medita-texto p { font-family: var(--serif); line-height: 1.6; }
+@media (prefers-reduced-motion: no-preference) {
+  .medita.sonando .medita-boton { animation: medita-respira 8s ease-in-out infinite; }
+  @keyframes medita-respira { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+}
+
+/* La guía en audio dentro del chat (contención, nivel 1). */
+.guia-audio { width: 100%; max-width: 340px; }
+.medita.compacta { margin: 4px 0 0; }
+.medita.compacta .medita-centro { width: 128px; height: 128px; }
+.medita.compacta .medita-boton { inset: 18px; }
+.medita.compacta .medita-boton .icono { width: 34px; height: 34px; }
+
+/* Tarea que es un recurso de la app (contrato con Dafne-terapeuta, 7 nov). */
+.tarea-recurso .boton { margin-top: 8px; }
+.tarea-recurso p { margin: 4px 0; }
+
+/* Cuestionarios largos en el chat: cuánto va (RUMBO, MAPA). */
+.progreso-chat { display: block; height: 6px; border-radius: 3px; background: var(--borde); overflow: hidden; margin: 2px 0 8px; }
+.progreso-chat > span { display: block; height: 100%; background: var(--accion); }
+
+/* Escalas con etiquetas largas (AAQ-II, SWLS, DASS-21): opciones en columna. */
+.respuestas-rapidas.en-columna { flex-direction: column; align-items: stretch; }
+.respuestas-rapidas.en-columna button { text-align: left; width: 100%; }
+.burbuja .tallo { margin: 0 0 4px; font-size: 0.85rem; }
