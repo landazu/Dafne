@@ -15,6 +15,7 @@ Límites de esta búsqueda: no pude abrir la página de Rosenberg (error de cert
 - **Rosenberg:** ya tengo el texto en español de la ficha de acceso libre de la Universitat de València (Atienza, Moreno y Balaguer, 2000; 10 ítems, escala de 1 a 4, ítems invertidos 2, 5, 8, 9 y 10). **Sigue sin confirmar la licencia** en la fuente: la página de Maryland no abrió.
 - **Autocompasión:** el PDF de self-compassion.org es la **forma larga de 26 ítems** (García-Campayo y cols., 2014), con su clave de corrección (seis subescalas, escala de 1 a 5). La forma corta de 12 ítems no la cargué. **Sigue sin confirmar la licencia**; queda anotado en la `fuente` del material.
 - Cada material guarda su fuente y condiciones para que las veas al leer lo entregado. Los textos están sin reescribir; solo se corrigieron tildes evidentes del documento original (por ejemplo «tenia» → «tenía»).
+- **DASS-21 corregido (8 nov, db/46):** por decisión de David se corrigieron erratas y género en los ítems 2, 9, 10, 13 y 15, aunque el sitio oficial indica que la escala no debe modificarse. Queda anotado en su `fuente`.
 - El resumen que ve el terapeuta calcula el puntaje o las subescalas de cada test. El DASS-21 no lleva etiqueta de gravedad (sus cortes están solo en el manual de pago) y el paciente no ve ningún puntaje.
 
 ---

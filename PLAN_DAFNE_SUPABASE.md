@@ -455,5 +455,5 @@ el SQL se entrega para pegarlo en el editor de `dafne-pruebas`.
 ### Corrección del español de los cuestionarios (8 nov 2026)
 
 - **db/45:** erratas, género inclusivo y etiquetas más claras para el español de Ecuador, según `diseno/revision-textos-cuestionarios.md` (decisión de David, «Corrige todo»): AAQ-II, SWLS, PCL-5, Rosenberg, SCS, VQ, MPFI-24 y WHO-5 (ahora con una etiqueta por cada punto, de la versión oficial en español de 1998). Cada material lo deja anotado en su `fuente`. Los generadores (`db/tests_libres.py`, `db/generar_instrumentos.js`) e `index.html` (VQ y anclas) quedaron con los mismos textos.
-- **DASS-21 queda sin cambios, en espera de David:** el sitio oficial dice que la escala «no puede modificarse»; las correcciones propuestas (ítems 2, 9, 10, 13 y 15) la modificarían.
+- **DASS-21 (db/46):** David decidió corregirlo igual (8 nov), aunque el sitio oficial indica que la escala no debe modificarse: erratas y género inclusivo en los ítems 2, 9, 10, 13 y 15, sin cambiar su sentido. Queda constancia en su `fuente`, con la advertencia.
 
