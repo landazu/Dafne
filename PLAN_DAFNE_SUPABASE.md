@@ -452,3 +452,8 @@ el SQL se entrega para pegarlo en el editor de `dafne-pruebas`.
 - **Dafne-terapeuta (v1.10.0):** «Leer lo entregado» muestra el puntaje o las subescalas de cada uno (DASS-21 ×2 por subescala sin etiqueta de gravedad; PCL-5 con grupos del DSM-5, corte orientativo 31-33 y criterio provisional; SWLS con las bandas de Diener; Rosenberg con ítems invertidos; SCS con subescalas) y marca para explorar en sesión los ítems 10 y 21 del DASS-21 y el 16 del PCL-5 sin generar alerta.
 - **Condición del DASS-21:** el paciente no ve puntajes (mis_tareas no los entrega) y la app es solo para pacientes invitados.
 
+### Corrección del español de los cuestionarios (8 nov 2026)
+
+- **db/45:** erratas, género inclusivo y etiquetas más claras para el español de Ecuador, según `diseno/revision-textos-cuestionarios.md` (decisión de David, «Corrige todo»): AAQ-II, SWLS, PCL-5, Rosenberg, SCS, VQ, MPFI-24 y WHO-5 (ahora con una etiqueta por cada punto, de la versión oficial en español de 1998). Cada material lo deja anotado en su `fuente`. Los generadores (`db/tests_libres.py`, `db/generar_instrumentos.js`) e `index.html` (VQ y anclas) quedaron con los mismos textos.
+- **DASS-21 queda sin cambios, en espera de David:** el sitio oficial dice que la escala «no puede modificarse»; las correcciones propuestas (ítems 2, 9, 10, 13 y 15) la modificarían.
+

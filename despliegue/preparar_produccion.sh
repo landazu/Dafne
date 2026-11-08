@@ -94,6 +94,7 @@ MIGRACIONES='
 20261107221302|39_tareas_de_recurso|2
 20261107223140|41_instrumentos_rumbo_mapa_gps|todo
 20261107234124|43_tests_libres|todo
+20261108024055|45_correccion_espanol_cuestionarios|todo
 '
 MARCA='^-- ── Parte 2'
 while IFS='|' read -r ver arch parte; do

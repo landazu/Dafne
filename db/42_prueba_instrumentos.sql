@@ -56,7 +56,7 @@ begin
     or (clave = 'mapa_mpfi24' and jsonb_array_length(campos->0->'items') = 24 and (campos->0->'rango'->>'min')::int = 1 and (campos->0->'rango'->>'max')::int = 6)
     or (clave = 'mapa_cfq7'   and jsonb_array_length(campos->0->'items') = 7  and (campos->0->'rango'->>'max')::int = 7)
     or (clave = 'mapa_vq'     and jsonb_array_length(campos->0->'items') = 10 and (campos->0->'rango'->>'max')::int = 6)
-    or (clave = 'mapa_who5'   and jsonb_array_length(campos->0->'items') = 5  and (campos->0->'rango'->>'max')::int = 5));
+    or (clave = 'mapa_who5'   and jsonb_array_length(campos->0->'items') = 5  and jsonb_array_length(campos->0->'opciones') = 6));   -- con etiqueta por cada punto desde db/45
   if n <> 5 or exists (select 1 from materiales where clave = 'gps') then raise exception 'FALLO: los cinco instrumentos con sus ítems y su rango, y sin material gps (%)', n; end if; ok := ok + 1;
 
   -- 5-8 · RUMBO: sin puntaje, rango validado, borrador libre

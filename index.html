@@ -7833,12 +7833,12 @@ const CFQ_ITEMS = [
 const VQ_ITEMS = [
   { sub: 'O', label: 'Pasé un montón de tiempo pensando sobre el pasado o el futuro en vez de dedicarme a actividades que eran importantes para mí.' },
   { sub: 'O', label: 'Estuve básicamente en “piloto automático” la mayor parte del tiempo.' },
-  { sub: 'P', label: 'Trabajé para conseguir mis metas incluso cuando no me sentía motivado.' },
-  { sub: 'P', label: 'Estuve orgulloso de cómo viví mi vida.' },
+  { sub: 'P', label: 'Trabajé para conseguir mis metas incluso cuando no me sentía motivado/a.' },
+  { sub: 'P', label: 'Estuve orgulloso/a de cómo viví mi vida.' },
   { sub: 'P', label: 'Hice progresos en las áreas de mi vida que más me importan.' },
   { sub: 'O', label: 'Los pensamientos, sentimientos y recuerdos difíciles se interpusieron en el camino de lo que quería hacer.' },
   { sub: 'P', label: 'Continué mejorando en ser el tipo de persona que deseo ser.' },
-  { sub: 'O', label: 'Cuando las cosas no fueron según lo planeado, me di por vencido fácilmente.' },
+  { sub: 'O', label: 'Cuando las cosas no fueron según lo planeado, me di por vencido/a fácilmente.' },
   { sub: 'P', label: 'Me sentí como si tuviera un propósito en la vida.' },
   { sub: 'O', label: 'Parecía como si estuviera comportándome de manera mecánica en vez de centrarme en lo que era importante para mí.' },
 ];
@@ -8870,7 +8870,7 @@ const TEST_DEFS = {
     titulo: 'Cuestionario 1 de 4',
     intro: 'Pensando en las <strong>últimas dos semanas</strong>, indica qué tan verdadera fue cada frase para ti.',
     min: 1, max: 6,
-    anchorLow: 'Nunca verdadero', anchorHigh: 'Siempre verdadero',
+    anchorLow: 'Nunca es verdad', anchorHigh: 'Siempre es verdad',
     items: MPFI24_ITEMS.map(i => i.label),
   },
   cfq: {
@@ -8884,7 +8884,7 @@ const TEST_DEFS = {
     titulo: 'Cuestionario 3 de 4',
     intro: 'Lee cada frase cuidadosamente y marca el número que mejor describa qué tan cierta ha sido esa frase para ti <strong>durante la semana pasada, incluyendo el día de hoy</strong>.',
     min: 0, max: 6,
-    anchorLow: 'En absoluto verdad', anchorHigh: 'Completamente verdad',
+    anchorLow: 'Nada cierto', anchorHigh: 'Completamente cierto',
     items: VQ_ITEMS.map(i => i.label),
   },
   who5: {
