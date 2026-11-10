@@ -156,7 +156,7 @@
     var html = '', enlazar = function () {};
 
     if (nombre === 'ingreso') {
-      html = tarjeta('DAFNE', datos.nota ? esc(datos.nota) : 'EJE — Procesos de Cambio Humano. Ingresa con tu cuenta de terapeuta.',
+      html = tarjeta('DAFNE', datos.nota ? esc(datos.nota) : 'EJE — Procesos de Cambio Humano. Ingresa con tu cuenta de terapeuta.<br><br><strong>¿Primera vez?</strong> Todavía no tienes contraseña: ábrela desde el enlace del correo de invitación. Si el enlace venció, pide a un administrador que te reenvíe la invitación.',
         '<form id="nube-f" autocomplete="on">' +
         '<label for="nube-correo">Correo</label><input id="nube-correo" type="email" autocomplete="username" required value="' + esc(datos.correo || '') + '">' +
         '<label for="nube-clave">Contraseña</label><input id="nube-clave" type="password" autocomplete="current-password" required>' +
@@ -170,7 +170,7 @@
         (datos.correo ? $('nube-clave') : $('nube-correo')).focus();
       };
     } else if (nombre === 'recuperar') {
-      html = tarjeta('Recuperar contraseña', 'Te enviaremos un enlace al correo de tu cuenta. Ábrelo en este mismo navegador.',
+      html = tarjeta('Recuperar contraseña', 'Te enviaremos un enlace al correo de tu cuenta. Ábrelo en este mismo navegador. Si eres nuevo/a y nunca elegiste contraseña, mejor pide a un administrador que te reenvíe la invitación.',
         '<form id="nube-f"><label for="nube-correo">Correo</label><input id="nube-correo" type="email" required value="' + esc(datos.correo || '') + '">' +
         '<button class="nube-btn" type="submit">Enviar enlace</button></form>' +
         '<button class="nube-btn sec" id="nube-volver" type="button">Volver</button>');
