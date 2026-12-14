@@ -2473,7 +2473,7 @@
     <div class="panel">
       <h2>Identificación · representante · contacto de emergencia</h2>
       <p style="font-size:10.5px; color:#888; margin-bottom:10px; line-height:1.5;">
-        Datos de la historia clínica (secciones 2 y 3 del formato EJE). El resto de la historia se llena en <strong>Paciente → Historia clínica</strong>.
+        Datos de la historia clínica (secciones 2 y 3 del formato EJE). El resto de la historia se llena en <strong>Caso → Historia clínica</strong>.
       </p>
       <div id="patient-ext"><!-- renderPatientExt() --></div>
     </div>
@@ -2507,14 +2507,14 @@
           <span class="pbt-num">2</span>
           <div>
             <strong>Identificar características relevantes</strong>
-            <p>Basándote en el reporte del paciente, identifica pensamientos, emociones, conductas, sensaciones y factores contextuales. Usa el EEMM como guía para no omitir dimensiones. Incluye tanto debilidades como fortalezas. → <em>Pestaña DAFNE, crear nodos</em></p>
+            <p>Basándote en el reporte del paciente, identifica pensamientos, emociones, conductas, sensaciones y factores contextuales. Usa el EEMM como guía para no omitir dimensiones. Incluye tanto debilidades como fortalezas. → <em>Mapa → Diagrama ARF, crear nodos</em></p>
           </div>
         </li>
         <li class="pbt-step">
           <span class="pbt-num">3</span>
           <div>
             <strong>Organizar la red inicial</strong>
-            <p>Estructura los nodos en una red de procesos. Presta atención especial a los bucles de retroalimentación (qué se autoamplifica) y a las subredes que mantienen el problema en el presente. → <em>Pestaña DAFNE, conectar nodos; Pestaña Bucles</em></p>
+            <p>Estructura los nodos en una red de procesos. Presta atención especial a los bucles de retroalimentación (qué se autoamplifica) y a las subredes que mantienen el problema en el presente. → <em>Mapa → Diagrama ARF, conectar nodos; Mapa → Bucles</em></p>
           </div>
         </li>
         <li class="pbt-step">
@@ -2572,10 +2572,6 @@
 
   <!-- ─── VISTA NOTAS DE SESIÓN ─── -->
   <div id="view-notes" class="view">
-  <div style="background:#4A5C52; color:#fff; padding:10px 16px; font-size:11.5px; line-height:1.6; flex-shrink:0; display:flex; align-items:center; gap:10px;">
-    <span style="font-size:16px;">📝</span>
-    <span><strong>Paso 1 de 6 — Notas de sesión</strong> · Pega aquí la transcripción o tus apuntes de sesión. Toca <strong>Analizar con IA</strong> para generar toda la red automáticamente.</span>
-  </div>
     <div id="notes-toolbar">
       <div id="notes-session-picker">
         <select id="notes-session-select" onchange="switchNoteSession(Number(this.value))" title="Elegir sesión"></select>
@@ -2594,6 +2590,9 @@
       <!-- 0 · Encabezado: fecha, nº de sesión, tipo -->
       <div id="notes-session-header"></div>
 
+      <!-- Guía para empezar con IA: solo mientras el mapa está vacío (pintarGuiaIA) -->
+      <div id="notes-ia-guia" style="display:none"></div>
+
       <!-- 1 · Notas de sesión, en grande (apto para Scribble en iPad) -->
       <div id="notes-editor-pane">
         <div id="notes-editor-head">
@@ -2603,7 +2602,7 @@
         <textarea id="notes-textarea"
           placeholder="Escribe aquí tus notas de sesión — a mano con el Apple Pencil (Scribble), dictando, o pegando la transcripción.
 
-DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la formulación (sección Análisis con IA, más abajo)."
+Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formulación) o darte recomendaciones para la sesión."
           oninput="onNotesInput(this.value)"></textarea>
       </div>
 
@@ -2625,10 +2624,10 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
           </div>
           <div class="ai-pane-head" style="align-items:flex-start; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
             <div style="flex:1; min-width:200px;">
-              <strong>🔄 Regenerar la red desde cero</strong>
-              <div style="font-size:10.5px; color:var(--ink-3); margin-top:2px;">Construye la red de procesos, tabla EEMM y formulación desde las notas. <strong>Reemplaza</strong> la red actual — úsalo en la formulación inicial, no en cada sesión.</div>
+              <strong id="ia-armar-titulo">🔄 Rehacer el mapa desde cero</strong>
+              <div id="ia-armar-desc" style="font-size:10.5px; color:var(--ink-3); margin-top:2px;">Arma de nuevo la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. <strong>Reemplaza</strong> el mapa actual: es para la formulación inicial, no para cada sesión.</div>
             </div>
-            <button class="btn small ghost" id="btn-analyze" onclick="analyzeWithAI()">✨ Analizar con IA</button>
+            <button class="btn small ghost" id="btn-analyze" onclick="analyzeWithAI()">Rehacer el mapa</button>
           </div>
           <div id="notes-advice-thinking" style="display:none; text-align:center; padding:14px;">
             <div class="ai-spinner"></div>
@@ -2648,7 +2647,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
             </div>
             <div id="notes-ai-result-preview"></div>
             <div class="ai-result-actions">
-              <button class="btn" onclick="applyAIResult()">Cargar en DAFNE</button>
+              <button class="btn" onclick="applyAIResult()">Cargar en el caso</button>
               <button class="btn ghost" onclick="resetAIResult()">Descartar</button>
             </div>
           </div>
@@ -2701,7 +2700,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
         </ul>
       </details>
       <div id="connect-overlay">
-        <span>🔗 Modo conectar: haz clic en otro nodo</span>
+        <span>🔗 Toca el otro nodo, en el mapa o en la lista</span>
         <button onclick="cancelConnecting()">Cancelar (Esc)</button>
       </div>
       <!-- Canvas toolbar: zoom + fullscreen -->
@@ -2852,7 +2851,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
     <div id="canvas-mobile-hint">
       <div style="text-align:center; padding:24px 20px; max-width:320px;">
         <div style="font-size:40px; margin-bottom:12px;">🔲</div>
-        <strong style="display:block; font-size:14px; color:#4A5C52; margin-bottom:8px;">Diagrama de procesos</strong>
+        <strong style="display:block; font-size:14px; color:#4A5C52; margin-bottom:8px;">Mapa ARF</strong>
         <p style="font-size:12px; color:#666; line-height:1.6; margin-bottom:16px;">
           Esta vista está optimizada para pantalla grande.<br>
           En el teléfono puedes ver y tocar el grafo, pero para editar nodos con detalle usa tablet o computadora.
@@ -3412,7 +3411,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       <p>La historia clínica se llena <strong>siempre en la primera sesión</strong>: datos del proceso, consentimiento, motivo de consulta, situación actual, antecedentes, contexto vital, evaluación de riesgo, examen mental breve, la matriz EEMM inicial, procesos objetivo y el plan inicial de intervención. Es el documento que sostiene todo lo demás.</p>
       <p>Los datos de identificación, representante legal y contacto de emergencia (secciones 2-3 del formato) viven en <strong>Paciente → Datos</strong>, para no duplicarlos.</p>
       <h3>Generar con IA</h3>
-      <p>El botón <strong>✨ Generar con IA desde notas</strong> toma las notas o la transcripción de la sesión 1 (de Progreso → Notas de sesión) y propone valores para los campos que puede inferir. La IA no inventa datos administrativos, y en los ítems de riesgo que las notas no exploran usa "No explorado" en vez de asumir "No". <strong>Siempre revisa y ajusta — especialmente la sección de riesgo.</strong></p>
+      <p>El botón <strong>✨ Generar con IA desde notas</strong> toma las notas o la transcripción de la sesión 1 (de Sesiones) y propone valores para los campos que puede inferir. La IA no inventa datos administrativos, y en los ítems de riesgo que las notas no exploran usa "No explorado" en vez de asumir "No". <strong>Siempre revisa y ajusta — especialmente la sección de riesgo.</strong></p>
       <div class="help-callout">
         <strong>Regla del centro:</strong> la sección 9 (riesgo) no se salta nunca, no se llena "después", y no se deja en "no explorado" por incomodidad. Si el nivel es moderado o alto: plan de seguridad, contacto de emergencia activado, derivación según corresponda, y registro de las acciones. Un riesgo Alto o Emergente registrado aquí genera alerta automática en Evolución.
       </div>
@@ -3448,10 +3447,10 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       <p>Hay <strong>dos modos de IA</strong>, para dos momentos distintos:</p>
       <ul>
         <li><strong>💡 Pedir recomendaciones (Asesoría clínica)</strong> — el modo del día a día. La IA lee <em>todo el caso</em> (red ARF, formulación, medidas MAPA/RUMBO, historia clínica y las sesiones previas) junto con las notas de esta sesión, y devuelve recomendaciones: lectura de la sesión, sugerencias para el ARF (nodos o conexiones a considerar, sin aplicarlos), kernels a valorar, qué llevar a supervisión, señales de riesgo y preguntas abiertas. <strong>No modifica nada</strong> — las recomendaciones quedan guardadas dentro de esa sesión, en una tarjeta que puedes releer o borrar.</li>
-        <li><strong>✨ Analizar con IA (regenerar la red)</strong> — construye la red de procesos, tabla EEMM y formulación desde las notas y <strong>reemplaza</strong> la red actual. Es para la formulación inicial (sesiones 2-3), no para cada sesión: si lo usas en la sesión 8 perderías el trabajo de mapeo previo.</li>
+        <li><strong>✨ Armar el mapa con IA</strong> (si ya hay mapa, el botón dice <em>Rehacer el mapa</em>) — construye la red de procesos, tabla EEMM y formulación desde las notas y <strong>reemplaza</strong> la red actual. Es para la formulación inicial (sesiones 2-3), no para cada sesión: si lo usas en la sesión 8 perderías el trabajo de mapeo previo.</li>
       </ul>
       <div class="help-callout">
-        <strong>Regla práctica:</strong> en la sesión 1-3 usas <em>Analizar con IA</em> para levantar la red. De ahí en adelante, cada sesión usas <em>Pedir recomendaciones</em>: pegas o escribes las notas y obtienes asesoría sin tocar la formulación que ya construiste con el paciente.
+        <strong>Regla práctica:</strong> en la sesión 1-3 usas <em>Armar el mapa con IA</em> para levantar la red. De ahí en adelante, cada sesión usas <em>Pedir recomendaciones</em>: pegas o escribes las notas y obtienes asesoría sin tocar la formulación que ya construiste con el paciente.
       </div>
       <div class="help-callout">
         <strong>Importante:</strong> las funciones de IA requieren la versión de DAFNE publicada en línea, porque el análisis pasa por el servidor del centro. No hay ninguna clave que configurar en tu computadora.
@@ -3665,7 +3664,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
         <div class="help-step-card">
           <div class="hsn">1</div>
           <h4>Sesión 1 — Historia clínica + MAPA basal</h4>
-          <p>Completa los datos básicos (pestaña Paciente) y escribe la historia clínica en Notas de sesión. Si tienes API key, usa "Analizar con IA" para generar una primera red de procesos desde el texto. Antes de que el paciente se vaya, aplica la <strong>batería MAPA basal</strong> en consulta (pestaña Método EJE → 🖥 Aplicar batería) — sin ella, la primera compuerta no tiene contra qué compararse.</p>
+          <p>Completa los datos básicos (pestaña Paciente) y escribe la historia clínica en Notas de sesión. Si tienes API key, usa "Armar el mapa con IA" (en Sesiones) para generar una primera red de procesos desde el texto. Antes de que el paciente se vaya, aplica la <strong>batería MAPA basal</strong> en consulta (pestaña Método EJE → 🖥 Aplicar batería) — sin ella, la primera compuerta no tiene contra qué compararse.</p>
         </div>
         <div class="help-step-card">
           <div class="hsn">2</div>
@@ -3749,7 +3748,7 @@ DAFNE puede usar este texto para generar la red de procesos, la tabla EEMM y la 
       El análisis con IA funciona a través del servidor del centro. <strong>No hay nada que configurar en esta computadora</strong>
       y ya no se guardan claves en el navegador: la credencial vive únicamente en el servidor y nunca llega a tu equipo.
       <br><br>
-      Si el análisis no funciona, avisa a Landa.
+      Si el análisis no funciona, avisa a quien administra Dafne en tu centro.
     </div>
   </div>
 </div>
@@ -5267,13 +5266,33 @@ function initModelTemplateSelect() {
 }
 initModelTemplateSelect();
 
+// Primer lugar libre en espiral desde el centro de lo que se ve, para que un
+// nodo nuevo no quede encima de otro (y "Conectar con…" pueda tocarlo).
+function lugarLibreNodo() {
+  const w = W || 900, h = H || 600, z = zoom || 1;
+  const cx = (w / 2 - (panX || 0)) / z, cy = (h / 2 - (panY || 0)) / z;
+  const libre = (x, y) => state.nodes.every(n => {
+    const p = { x: n.xp * w, y: n.yp * h }, s = nodeSize(n);
+    return Math.abs(p.x - x) > (s.w + 128) / 2 + 16 || Math.abs(p.y - y) > (s.h + 44) / 2 + 28;
+  });
+  for (let paso = 0; paso < 400; paso++) {
+    const ang = paso * 0.9, r = paso === 0 ? 0 : 30 + paso * 6;
+    const x = cx + Math.cos(ang) * r * 1.6, y = cy + Math.sin(ang) * r;
+    const xp = x / w, yp = y / h;
+    if (xp < 0.04 || xp > 0.96 || yp < 0.06 || yp > 0.94) continue;
+    if (libre(x, y)) return { xp, yp };
+  }
+  return { xp: 0.5, yp: 0.5 };
+}
+
 function openNodeEditor() {
   const id = state.nextNodeId++;
+  const lugar = lugarLibreNodo();
   const newNode = {
     id, label: 'Nuevo nodo', dim: 'afecto', process: '',
     type: 'emocion', role: '', evidence: '', measures: '',
     confidence: 3, impact: 3, accessibility: 3, risk: 2,
-    xp: 0.5, yp: 0.5,
+    xp: lugar.xp, yp: lugar.yp,
     desc: '', fn: '', central: false, kernels: []
   };
   state.nodes.push(newNode);
@@ -5510,7 +5529,7 @@ function renderNodeList() {
       <div style="font-size:13px; font-weight:600; color:#4A5C52;">Red de procesos vacía</div>
       <div style="font-size:11px; line-height:1.7; max-width:280px;">
         Toca <strong>+ Nuevo nodo</strong> para construir la red manualmente,<br>
-        o ve a <strong>Notas de sesión → Analizar con IA</strong> para generarla automáticamente desde una transcripción.
+        o ve a <strong>Sesiones → Armar el mapa con IA</strong> para generarla automáticamente desde una transcripción.
       </div>
     </div>`;
     return;
@@ -5556,6 +5575,8 @@ function renderEdgeList() {
 }
 
 function selectNode(id) {
+  // En modo conectar, tocar un nodo (también en la lista) lo conecta.
+  if (state.connectingFrom !== null) { finishConnecting(id); return; }
   state.selectedNodeId = id;
   const n = state.nodes.find(x => x.id === id);
   if (n) showNodeDetail(n);
@@ -7335,12 +7356,12 @@ function renderPlan() {
       <div class="empty-warning">
         <strong>El plan aún no tiene contenido.</strong> Sigue estos pasos:<br><br>
         <ol style="padding-left:18px; line-height:2;">
-          <li>Ve a <strong>Diagrama de procesos</strong> → crea los nodos clínicos del caso → marca los más importantes como <em>Nodo central de intervención</em> ★</li>
+          <li>Ve a <strong>Mapa → Diagrama ARF</strong> → crea los nodos clínicos del caso → marca los más importantes como <em>Nodo central de intervención</em> ★</li>
           <li>Ve a <strong>Mapa → Bucles</strong> → toca <em>Recalcular</em> → marca el bucle mantenedor principal</li>
-          <li>Vuelve aquí y toca <strong>Regenerar plan</strong></li>
+          <li>Vuelve aquí y toca <strong>↻ Regenerar</strong></li>
         </ol>
         <br>
-        <em style="font-size:10px; color:#888;">Alternativa rápida: ve a <strong>Notas de sesión → Analizar con IA</strong> para generar todo el caso automáticamente desde una transcripción.</em>
+        <em style="font-size:10px; color:#888;">Alternativa rápida: ve a <strong>Sesiones → Armar el mapa con IA</strong> para generar todo el caso automáticamente desde una transcripción.</em>
       </div>`;
     return;
   }
@@ -8077,7 +8098,7 @@ async function generateHistoriaAI() {
     const txt = (s.notes || '').trim();
     return txt ? `### Sesión ${i + 1}${s.date ? ' (' + s.date + ')' : ''}\n${txt}` : '';
   }).filter(Boolean).join('\n\n---\n\n');
-  if (!notes.trim()) { toast('Primero escribe las notas de la sesión 1 en Progreso → Notas de sesión'); return; }
+  if (!notes.trim()) { toast('Primero escribe las notas de la sesión 1 en Sesiones'); return; }
   const filled = Object.keys(state.historia || {}).length;
   if (filled > 3 && !confirm('La historia ya tiene contenido. La IA solo propondrá valores para campos que pueda inferir y SOBREESCRIBIRÁ los que coincidan. ¿Continuar?')) return;
 
@@ -10063,7 +10084,7 @@ async function callClaudeAPI({ system, messages, max_tokens, model, mascara }) {
   if (!response || [404, 405, 501, 502, 503].includes(response.status)) {
     throw new ClaudeConfigError(
       'El análisis con IA no está disponible: esta copia de DAFNE no tiene conexión con el servidor del centro. ' +
-      'Usa la versión publicada en línea. Si el problema persiste, avisa a Landa — la clave se configura en el servidor, no en tu computadora.'
+      'Usa la versión publicada en línea. Si el problema persiste, avisa a quien administra Dafne en tu centro: la clave se configura en el servidor, no en tu computadora.'
     );
   }
 
@@ -10140,6 +10161,7 @@ function renderNotesView() {
   }
 
   renderSessionHeader();
+  pintarGuiaIA();
   renderSessionMeta();
   renderNotesAISummary();
   renderNotesAdvice();
@@ -10155,6 +10177,34 @@ function renderNotesView() {
   } else {
     setAIState('idle');
   }
+}
+
+// Cómo empezar con IA. Con el mapa vacío, la acción principal de Sesiones es
+// armarlo: se ofrece arriba, junto a las notas. Con mapa, el botón de abajo
+// pasa a "Rehacer el mapa" (reemplaza) y lo de cada sesión es "Pedir recomendaciones".
+function pintarGuiaIA() {
+  const vacio = !(state.nodes || []).length;
+  const guia = document.getElementById('notes-ia-guia');
+  if (guia) {
+    guia.style.display = vacio ? '' : 'none';
+    guia.innerHTML = vacio ? `
+      <div class="nig-txt"><strong>Arma el primer mapa con IA</strong>
+        <span>Pega abajo la transcripción o tus notas (o carga un .txt) y toca el botón. Dafne propone la red de procesos, la tabla EEMM y la formulación; tú la revisas antes de cargarla en el caso.</span></div>
+      <button class="btn small primary" onclick="armarMapaIA()">✨ Armar el mapa con IA</button>` : '';
+  }
+  const t = document.getElementById('ia-armar-titulo');
+  const d = document.getElementById('ia-armar-desc');
+  const b = document.getElementById('btn-analyze');
+  if (t) t.textContent = vacio ? '✨ Armar el mapa con IA' : '🔄 Rehacer el mapa desde cero';
+  if (d) d.innerHTML = vacio
+    ? 'Propone la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. La revisas antes de cargarla.'
+    : 'Arma de nuevo la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. <strong>Reemplaza</strong> el mapa actual: es para la formulación inicial, no para cada sesión.';
+  if (b) { b.textContent = vacio ? 'Armar el mapa' : 'Rehacer el mapa'; b.className = 'btn small ' + (vacio ? 'primary' : 'ghost'); }
+}
+function armarMapaIA() {
+  const pane = document.getElementById('notes-ai-pane');
+  if (pane) pane.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  analyzeWithAI();
 }
 
 // Encabezado de sesión: número, fecha, tipo
@@ -10537,7 +10587,7 @@ async function analyzeWithAI() {
       if (err instanceof ClaudeConfigError) {
         showApiKeyModal(err.message);
       } else if (msg.includes('401') || msg.includes('authentication')) {
-        msg = 'El servidor del centro rechazó la credencial. Avisa a Landa: la clave se renueva en el servidor, no en tu computadora.';
+        msg = 'El servidor del centro rechazó la credencial. Avisa a quien administra Dafne en tu centro: la clave se renueva en el servidor, no en tu computadora.';
       } else if (msg.includes('529') || msg.toLowerCase().includes('overloaded')) {
         msg = 'Claude está sobrecargado en este momento. Espera un momento e intenta de nuevo.';
       }

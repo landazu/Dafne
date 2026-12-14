@@ -532,13 +532,35 @@
     el.className = S.estado;
     el.textContent = TEXTOS[S.estado]();
     el.title = S.detalle || '';
+    pintarSinCaso();
+  }
+
+  // Con sesión abierta y sin paciente, nada se guarda: se avisa en la cabecera
+  // (antes solo lo delataba el indicador chico "Sin caso").
+  function pintarSinCaso() {
+    var hdr = $('header');
+    if (!hdr) return;
+    var b = $('nube-sin-caso');
+    if (!S.perfil || S.caso) { if (b) b.remove(); return; }
+    var hay = typeof hasSavableContent === 'function' && hasSavableContent();
+    var clave = hay ? 'hay' : 'vacio';
+    if (b && b.dataset.clave === clave) return;
+    if (!b) { b = document.createElement('div'); b.id = 'nube-sin-caso'; b.setAttribute('role', 'status'); hdr.appendChild(b); }
+    b.dataset.clave = clave;
+    b.innerHTML = '<span><strong>No hay un paciente abierto.</strong> ' +
+      (hay ? 'Lo que hiciste aquí todavía no se guarda en ningún lado.' : 'Lo que escribas aquí no se guardará.') + '</span>' +
+      (hay ? '<button type="button" class="nube-btn mini" id="nube-sc-subir">Guardarlo en un paciente</button>' : '') +
+      '<button type="button" class="nube-btn mini' + (hay ? ' sec' : '') + '" id="nube-sc-abrir">Abrir Mis pacientes</button>';
+    $('nube-sc-abrir').onclick = abrirPacientes;
+    if (hay) $('nube-sc-subir').onclick = importarActual;
   }
 
   // ── Guardado ─────────────────────────────────────────────────────────────
 
   // La llama markDirty() de index.html en cada cambio.
   function marcar() {
-    if (!S.caso || S.activa === false) return;
+    if (!S.caso) { pintarSinCaso(); return; }
+    if (S.activa === false) return;
     S.ediciones++;
     if (S.estado === 'conflicto') return;          // no se sigue intentando sobre una versión vencida
     fijarEstado('pendiente');

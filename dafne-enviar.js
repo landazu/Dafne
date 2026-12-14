@@ -736,7 +736,7 @@
       '<label for="enviar-acu">Acuerdos (uno por línea)</label>' +
       '<textarea id="enviar-acu" rows="5" maxlength="2000" placeholder="Practicar la respiración 5-7 tres veces esta semana"></textarea>' +
       '<details class="enviar-priv"><summary>✨ Redactar con IA</summary>' +
-      '<p class="enviar-sub">La IA lee la transcripción de esta sesión (la de Progreso → Notas de sesión) y propone el resumen y los acuerdos. ' +
+      '<p class="enviar-sub">La IA lee la transcripción de esta sesión (la de Sesiones) y propone el resumen y los acuerdos. ' +
       '<strong>Antes de enviarla, el nombre del paciente se cambia por su código</strong> y viaja a Anthropic a través del servidor de EJE; al volver, se restituye aquí. ' +
       'Agrega abajo los demás nombres que aparecen (familia, pareja, trabajo, colegio, lugares) para que también se oculten.</p>' +
       '<label for="enviar-ocultar">Otros nombres a ocultar (separados por coma)</label><input type="text" id="enviar-ocultar" placeholder="Ej.: Teresa, Lucho, Aerolínea X">' +
@@ -823,7 +823,7 @@
     $('enviar-ia-res').onclick = async function () {
       var b = this; mensajeParte('', '');
       var s = sesionActual(), notas = ((s && s.notes) || '').trim();
-      if (notas.length < 200) return mensajeParte('error', 'Esta sesión tiene muy poco texto. Pega la transcripción en Progreso → Notas de sesión.');
+      if (notas.length < 200) return mensajeParte('error', 'Esta sesión tiene muy poco texto. Pega la transcripción en Sesiones.');
       if (typeof callClaudeAPI !== 'function') return mensajeParte('error', 'La IA no está disponible en esta pantalla.');
       A.ocupado(b, true, 'Redactando…');
       try {

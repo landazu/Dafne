@@ -448,6 +448,27 @@ body { font-family: var(--font-ui); }
   #arf-leyenda { max-width: 200px; bottom: 8px; left: 8px; }
 }
 
+/* Sesiones: guía para armar el primer mapa con IA */
+#notes-ia-guia {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin: 10px 0 12px; padding: 14px 16px; border-radius: var(--r-lg, 16px);
+  background: var(--oliva-tinte); border: 1px solid var(--brand-300);
+}
+#notes-ia-guia .nig-txt { flex: 1; min-width: 220px; font-size: 14px; line-height: 1.45; color: var(--ink); }
+#notes-ia-guia .nig-txt strong { display: block; font-family: var(--font-display); font-weight: 500; font-size: 18px; color: var(--oliva-titulo); margin-bottom: 2px; }
+#notes-ia-guia .nig-txt span { color: var(--ink-2); }
+
+/* Sin paciente abierto: aviso fijo bajo la cabecera */
+#nube-sin-caso {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 9px 20px; background: var(--warm-tint); color: var(--ink);
+  border-top: 1px solid var(--warm-400); font-size: 14px; line-height: 1.35;
+}
+#nube-sin-caso > span { margin-right: auto; }
+#nube-sin-caso strong { color: var(--warm-600); }
+#nube-sin-caso .nube-btn.mini { font-size: 13px; padding: 6px 12px; }
+@media (max-width: 768px) { #nube-sin-caso { padding: 8px 12px; font-size: 13px; } }
+
 /* ── TEMPORAL: comparador de tipografías (solo localhost) ── */
 html[data-tipo="b"] { --font-display: var(--font-ui); }
 html[data-tipo="b"] .portada-nombre { font-weight: 700; letter-spacing: -0.02em; }
