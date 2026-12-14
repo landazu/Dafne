@@ -44,6 +44,11 @@ CABECERAS='/*
 cp index.html sw.js manifest.json robots.txt dafne-config.js dafne-nube.js dafne-enviar.js dafne-documentos.js dafne-nube.css "$T/"
 cp vendor/supabase-js-2.116.0.umd.js "$T/vendor/"
 cp icons/*.png "$T/icons/"
+# Rediseño (dic 2026): capa de diseño, tipografías propias y la mascota
+cp dafne-diseno.css "$T/"
+mkdir -p "$T/fuentes" "$T/dafne-img"
+cp fuentes/*.woff2 fuentes/OFL-*.txt "$T/fuentes/"
+cp dafne-img/*.avif dafne-img/*.png "$T/dafne-img/"
 cp netlify/functions/claude-proxy.js "$T/netlify/functions/"
 cp netlify.toml "$T/"
 printf '%s\n' "$CABECERAS" > "$T/_headers"

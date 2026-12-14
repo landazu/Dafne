@@ -7,10 +7,9 @@
 //
 // Se entra con un CÓDIGO o con el ENLACE del correo; la app acepta ambos.
 // El código es lo preferible: el enlace se abre en el navegador por defecto,
-// que a menudo no es donde el paciente tiene la app. Pero mostrar el código
-// exige editar la plantilla de correo, y en el plan gratuito de Supabase eso
-// requiere un servicio de correo propio (SMTP). Hasta tenerlo, el correo que
-// llega trae solo el enlace.
+// que a menudo no es donde el paciente tiene la app. Desde el 14 dic de 2026
+// el correo sale por Resend (acceso@ejehumano.com) con el código en grande y
+// el enlace como alternativa: plantillas en despliegue/correos_acceso/.
 
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/+esm';
 import { SUPABASE_URL, SUPABASE_KEY, ENTORNO } from './config.js';

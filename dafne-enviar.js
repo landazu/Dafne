@@ -120,15 +120,16 @@
       '<p class="enviar-sub">No se envía la red completa: se arma una versión para el paciente con su ciclo, lo que lo ayuda y hacia dónde va, en palabras sencillas. Cada mapa es una foto fija; si cambia, compartes uno nuevo y el paciente ve qué cambió.</p>' +
       '<div id="enviar-mapas"><p class="enviar-sub">Cargando…</p></div></section>' +
 
-      '<section class="enviar-seccion"><h3>Evaluaciones</h3>' +
-      '<p class="enviar-sub">Se envían como una tarea (<em>Asignar tarea → Catálogo EJE</em>): <strong>PHQ-9, GAD-7, RUMBO</strong> y la <strong>batería MAPA</strong> completa (cuatro cuestionarios). ' +
-      'El paciente los responde en su app. De PHQ-9 y GAD-7 ves el puntaje y su severidad; RUMBO y MAPA los pasas con un botón al caso (<em>Leer lo entregado → Pasar al caso</em>) y alimentan Progreso → Evaluaciones. ' +
-      'El GPS lo responde el paciente tras cada resumen de sesión que firmas.</p></section>';
+      '<section class="enviar-seccion"><div class="enviar-cab"><h3>Evaluaciones</h3>' +
+      '<button class="nube-btn mini" id="enviar-enlace">📲 Evaluar por enlace o en consulta</button></div>' +
+      '<p class="enviar-sub">Tres caminos, el mismo registro: <strong>en consulta</strong> (en tu teléfono o tablet), con un <strong>enlace por WhatsApp</strong> (un solo uso, sin app ni contraseña) o <strong>en su app</strong> (Asignar tarea → Catálogo EJE). ' +
+      'De los tests ves el puntaje y su severidad; RUMBO, MAPA y GPS pasan al caso y alimentan Evaluar.</p></section>';
 
     enlazarResumen(pac);
     enlazarMapa(pac);
     if ($('enviar-invitar')) $('enviar-invitar').onclick = function () { A.invitar(pac); };
     $('enviar-asignar').onclick = function () { asignar(pac); };
+    $('enviar-enlace').onclick = function () { abrirEnlace(); };
     cont.querySelectorAll('[data-leer]').forEach(function (b) { b.onclick = function () { leer(tareas.filter(function (t) { return t.id === b.dataset.leer; })[0], tareas); }; });
     cont.querySelectorAll('[data-retirar]').forEach(function (b) { b.onclick = function () { cambiarEstado(b.dataset.retirar, 'omitida'); }; });
     cont.querySelectorAll('[data-reactivar]').forEach(function (b) { b.onclick = function () { cambiarEstado(b.dataset.reactivar, 'pendiente'); }; });
@@ -314,23 +315,27 @@
     if (typeof renderEJE === 'function') { try { renderEJE(); } catch (e) {} }
   }
 
-  function pasarAlCaso(t, todas) {
-    if (typeof state === 'undefined' || !A.S.caso) return A.aviso('Abre el caso del paciente primero.');
+  // silencioso: lo llama la espera del enlace; no cierra el panel ni avisa, y
+  // devuelve true si pasó algo al caso.
+  function pasarAlCaso(t, todas, silencioso) {
+    var avisar = silencioso ? function () { return false; } : A.aviso;
+    if (typeof state === 'undefined' || !A.S.caso) return avisar('Abre el caso del paciente primero.');
     var clave = t.material.clave;
     if (clave === 'rumbo') {
       var items = {};
       for (var i = 1; i <= 18; i++) {
         var v = (t.respuesta.respuestas || {})['pbat' + i];
-        if (v == null || isNaN(Number(v))) return A.aviso('Al RUMBO le faltan respuestas.');
+        if (v == null || isNaN(Number(v))) return avisar('Al RUMBO le faltan respuestas.');
         items['pbat' + i] = Number(v);
       }
       var repetido = (state.pbat || []).some(function (x) { return Object.keys(items).every(function (k) { return x.items && Number(x.items[k]) === items[k]; }); });
-      if (repetido) return A.aviso('Este RUMBO ya está en el caso.');
+      if (repetido) return avisar('Este RUMBO ya está en el caso.');
       if (!state.pbat) state.pbat = [];
       state.pbat.push({ id: _pbatSeq++, date: dia(t), session: (realizedSessions().length || null), items: items });
       state.pbat.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
-      refrescarEvaluaciones(); A.ocultarPanel(); A.aviso('RUMBO pasado al caso ✓ Mira Progreso → Evaluaciones.');
-      return;
+      refrescarEvaluaciones();
+      if (!silencioso) { A.ocultarPanel(); A.aviso('RUMBO pasado al caso ✓ Mira Progreso → Evaluaciones.'); }
+      return true;
     }
     // MAPA: la entrega más reciente de cada una de las cuatro partes
     var ultimas = {};
@@ -340,18 +345,18 @@
       if (!ultimas[c] || x.respuesta.entregada_en > ultimas[c].respuesta.entregada_en) ultimas[c] = x;
     });
     var faltan = MAPA_PARTES.filter(function (c) { return !ultimas[c]; });
-    if (faltan.length) return A.aviso('Faltan partes de MAPA por entregar (' + faltan.length + ' de 4). Pásala cuando estén las cuatro.');
+    if (faltan.length) return avisar('Faltan partes de MAPA por entregar (' + faltan.length + ' de 4). Pásala cuando estén las cuatro.');
     var resp = {
       mpfi: serie(ultimas.mapa_mpfi24.respuesta.respuestas || {}, 'mpfi', 24), cfq: serie(ultimas.mapa_cfq7.respuesta.respuestas || {}, 'cfq', 7),
       vq: serie(ultimas.mapa_vq.respuesta.respuestas || {}, 'vq', 10), who5: serie(ultimas.mapa_who5.respuesta.respuestas || {}, 'who', 5),
     };
-    if (!resp.mpfi || !resp.cfq || !resp.vq || !resp.who5) return A.aviso('A alguna parte de MAPA le faltan respuestas.');
+    if (!resp.mpfi || !resp.cfq || !resp.vq || !resp.who5) return avisar('A alguna parte de MAPA le faltan respuestas.');
     var fechas = MAPA_PARTES.map(function (c) { return new Date(ultimas[c].respuesta.entregada_en).getTime(); });
-    if (Math.max.apply(null, fechas) - Math.min.apply(null, fechas) > 7 * 86400000 &&
+    if (!silencioso && Math.max.apply(null, fechas) - Math.min.apply(null, fechas) > 7 * 86400000 &&
         !confirm('Las cuatro partes de MAPA se entregaron con más de una semana de diferencia.\n\n¿Pasarlas juntas de todas formas?')) return;
     var igual = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
     if ((state.mapa || []).some(function (m) { var q = m.respuestas || {}; return igual(q.mpfi, resp.mpfi) && igual(q.cfq, resp.cfq) && igual(q.vq, resp.vq) && igual(q.who5, resp.who5); })) {
-      return A.aviso('Esta batería MAPA ya está en el caso.');
+      return avisar('Esta batería MAPA ya está en el caso.');
     }
     if (!state.mapa) state.mapa = [];
     var esBasal = !state.mapa.some(function (m) { return m.tipo === 'basal'; });
@@ -362,7 +367,9 @@
     });
     state.mapa.sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
     if (esBasal && state.nodes.length && !(state.arfVersions || []).length && typeof snapshotARF === 'function') snapshotARF('Basal (MAPA ' + dMax + ')');
-    refrescarEvaluaciones(); A.ocultarPanel(); A.aviso('Batería MAPA pasada al caso ✓ Mira Progreso → Evaluaciones.');
+    refrescarEvaluaciones();
+    if (!silencioso) { A.ocultarPanel(); A.aviso('Batería MAPA pasada al caso ✓ Mira Progreso → Evaluaciones.'); }
+    return true;
   }
 
   function leer(t, todas) {
@@ -1080,5 +1087,217 @@
     } catch (e) { A.ocupado(btn, false); A.mensaje('error', (e && e.message && !e.code) ? e.message : A.traducirError(e)); }
   }
 
-  window.Enviar = { abrir: abrir, parteFirmado: parteFirmado, _legible: legible, _borrador: borradorDeKernel, _parsear: parsearResumen };
+  // ── Evaluar por enlace o en consulta (db/47, 14 dic 2026) ─────────────────
+  // Se genera un enlace de un solo uso para un paciente: vence a los 30
+  // minutos (90 si es en consulta) y sirve aunque no tenga la app. Lo que
+  // responde llega como tarea entregada (mismo puntaje y alerta que en la app)
+  // y, mientras este panel espera, RUMBO, MAPA y GPS se pasan solos al caso.
+
+  var EVALS = [
+    { id: 'rumbo', claves: ['rumbo'], titulo: 'RUMBO', nota: '18 frases · unos 5 minutos' },
+    { id: 'mapa', claves: MAPA_PARTES, titulo: 'Batería MAPA', nota: '4 cuestionarios, 46 frases · 10 a 15 minutos' },
+    { id: 'gps', claves: ['gps'], titulo: 'GPS', nota: '' },
+    { id: 'phq9', claves: ['phq9'], titulo: 'PHQ-9 · ánimo' },
+    { id: 'gad7', claves: ['gad7'], titulo: 'GAD-7 · ansiedad' },
+    { id: 'aaq2', claves: ['aaq2'], titulo: 'AAQ-II · evitación experiencial' },
+    { id: 'dass21', claves: ['dass21'], titulo: 'DASS-21' },
+    { id: 'pcl5', claves: ['pcl5'], titulo: 'PCL-5 · trauma' },
+    { id: 'swls', claves: ['swls'], titulo: 'SWLS · satisfacción con la vida' },
+    { id: 'rosenberg', claves: ['rosenberg'], titulo: 'Rosenberg · autoestima' },
+    { id: 'scs', claves: ['scs'], titulo: 'SCS · autocompasión' },
+  ];
+  var espera = null;   // { id, caso, timer, pasados:{}, gpsSesion }
+
+  function urlEvaluar() {
+    var u = (window.DAFNE_CONFIG || {}).urlPaciente || '';
+    return u ? u.replace(/\/?$/, '/') + 'evaluar.html' : '';
+  }
+  function sesionGPS() {
+    try { return typeof currentSession === 'function' ? currentSession() : null; } catch (e) { return null; }
+  }
+  // WhatsApp: si la ficha tiene teléfono, el chat se abre con esa persona.
+  function telefonoWA() {
+    var t = String((typeof state !== 'undefined' && state.patient && (state.patient.telefono || state.patient.celular)) || '').replace(/\D/g, '');
+    if (/^09\d{8}$/.test(t)) return '593' + t.slice(1);
+    if (/^5939\d{8}$/.test(t)) return t;
+    return '';
+  }
+
+  function abrirEnlace(pre) {
+    var S = A.S;
+    if (!S.caso) return A.aviso('Abre el caso del paciente desde Mis pacientes: el enlace necesita que el caso esté en la base.');
+    if (!urlEvaluar()) return A.aviso('Falta urlPaciente en dafne-config.js: no sé a qué dirección apuntar el enlace.');
+    if (espera && espera.caso === S.caso.id) return pintarEspera();
+    var ses = sesionGPS();
+    var elegidos = Array.isArray(pre) ? pre : (pre ? [pre] : []);
+    var p = A.panel();
+    p.innerHTML = '<div class="nube-panel-card"><h3>Evaluar a ' + esc(S.caso.nombre || 'tu paciente') + '</h3>' +
+      '<p class="nube-sub">Elige qué va a responder. Puede hacerlo en tu teléfono o tablet, ahora en consulta, o en el suyo con un enlace por WhatsApp. No necesita la app ni contraseña.</p>' +
+      '<div class="enlace-opciones">' + EVALS.map(function (e) {
+        var nota = e.id === 'gps' ? (ses ? 'Sesión ' + (state.currentSessionIdx + 1) + (ses.date ? ' · ' + ses.date : '') : 'Abre una sesión en Notas') : (e.nota || '');
+        return '<label class="enlace-op"><input type="checkbox" value="' + e.id + '"' + (elegidos.indexOf(e.id) >= 0 ? ' checked' : '') +
+          (e.id === 'gps' && !ses ? ' disabled' : '') + '><span><strong>' + esc(e.titulo) + '</strong>' +
+          (nota ? '<small>' + esc(nota) + '</small>' : '') + '</span></label>';
+      }).join('') + '</div>' +
+      '<div class="nube-msg error" id="enlace-error" style="display:none"></div>' +
+      '<div class="nube-barra"><span>' +
+      '<button class="nube-btn mini" id="enlace-consulta">🖥 Responder aquí, en consulta</button> ' +
+      '<button class="nube-btn mini" id="enlace-wa">📲 Enviar enlace</button></span>' +
+      '<button class="nube-btn mini sec" id="nube-x">Cerrar</button></div></div>';
+    A.mostrarPanel(true);
+    $('nube-x').onclick = function () { A.ocultarPanel(); };
+    $('enlace-consulta').onclick = function () { crearEnlace('consulta', this); };
+    $('enlace-wa').onclick = function () { crearEnlace('enlace', this); };
+  }
+
+  async function crearEnlace(canal, btn) {
+    var S = A.S, caso = S.caso;
+    var ids = [].slice.call(document.querySelectorAll('.enlace-op input:checked')).map(function (x) { return x.value; });
+    var err = $('enlace-error');
+    if (!ids.length) { err.textContent = 'Marca al menos una evaluación.'; err.style.display = 'block'; return; }
+    var claves = [];
+    EVALS.forEach(function (e) { if (ids.indexOf(e.id) >= 0) claves = claves.concat(e.claves); });
+    // En consulta la página se abre en otra pestaña. Se abre ya (el navegador
+    // bloquea las ventanas que no nacen de un clic) y luego se le da la dirección.
+    var ventana = canal === 'consulta' ? window.open('', '_blank') : null;
+    A.ocupado(btn, true, 'Generando…');
+    try {
+      var ses = ids.indexOf('gps') >= 0 ? sesionGPS() : null;
+      if (ses && state.dirty && !(await A.guardar({ manual: true }))) throw new Error('No pude guardar el caso antes de crear el GPS. Espera el ✓ Guardado e inténtalo de nuevo.');
+      var r = await A.cliente().rpc('crear_enlace_evaluacion', {
+        p_paciente: caso.pacienteId, p_claves: claves, p_caso: caso.id,
+        p_sesion_local: ses ? ses.id : null, p_canal: canal,
+      });
+      if (r.error) throw r.error;
+      var enlace = urlEvaluar() + '#e=' + r.data.token;
+      var titulos = EVALS.filter(function (e) { return ids.indexOf(e.id) >= 0; }).map(function (e) { return e.titulo; });
+      espera = { id: r.data.id, caso: caso.id, canal: canal, enlace: enlace, titulos: titulos, expira: r.data.expira_en,
+                 pasados: {}, gpsSesion: ses ? ses.id : null, estado: null, timer: null };
+      if (ventana) { try { ventana.opener = null; ventana.location.href = enlace; } catch (e) {} }
+      pintarEspera();
+      vigilar();
+    } catch (e) {
+      if (ventana) ventana.close();
+      A.ocupado(btn, false);
+      err.textContent = (e && e.message && !e.code) ? e.message : A.traducirError(e); err.style.display = 'block';
+    }
+  }
+
+  function mensajeWA() {
+    var nombre = String((A.S.caso && A.S.caso.nombre) || '').trim().split(/\s+/)[0] || '';
+    return 'Hola' + (nombre ? ' ' + nombre : '') + '. Te envío el enlace para responder ' + espera.titulos.join(', ') +
+      '. Es personal, no necesitas la app y vence en 30 minutos: ' + espera.enlace;
+  }
+
+  function pintarEspera() {
+    var e = espera; if (!e) return;
+    var p = A.panel();
+    var tel = telefonoWA();
+    var wa = 'https://wa.me/' + tel + '?text=' + encodeURIComponent(mensajeWA());
+    p.innerHTML = '<div class="nube-panel-card"><h3>' + (e.canal === 'consulta' ? 'Evaluación en consulta' : 'Enlace listo') + '</h3>' +
+      (e.canal === 'consulta'
+        ? '<p class="nube-sub">Se abrió en otra pestaña. Entrégale el teléfono o la tablet. Si no se abrió, usa el botón.</p>' +
+          '<div class="nube-barra" style="justify-content:flex-start"><a class="nube-btn mini" href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir la evaluación</a></div>'
+        : '<p class="nube-sub">Un solo uso. Vence en 30 minutos; cuando lo abra, tiene una hora para terminar.</p>' +
+          '<input type="text" id="enlace-url" readonly value="' + esc(e.enlace) + '" onfocus="this.select()">' +
+          '<div class="nube-barra" style="justify-content:flex-start"><a class="nube-btn mini" href="' + esc(wa) + '" target="_blank" rel="noopener">WhatsApp' + (tel ? '' : ' (eliges el chat)') + '</a> ' +
+          '<button class="nube-btn mini sec" id="enlace-copiar">Copiar enlace</button></div>') +
+      '<div class="enlace-espera" id="enlace-estado">' + htmlEstado() + '</div>' +
+      '<div class="nube-barra"><button class="nube-btn mini sec" id="enlace-cancelar">Cancelar el enlace</button>' +
+      '<button class="nube-btn mini sec" id="nube-x">Cerrar (sigo esperando)</button></div></div>';
+    A.mostrarPanel(true);
+    $('nube-x').onclick = function () { A.ocultarPanel(); };
+    if ($('enlace-copiar')) $('enlace-copiar').onclick = function () {
+      var b = this;
+      (navigator.clipboard ? navigator.clipboard.writeText(e.enlace) : Promise.reject()).then(function () { b.textContent = 'Copiado ✓'; })
+        .catch(function () { $('enlace-url').select(); try { document.execCommand('copy'); b.textContent = 'Copiado ✓'; } catch (x) {} });
+    };
+    $('enlace-cancelar').onclick = async function () {
+      if (!confirm('¿Cancelar este enlace? Lo que no haya respondido se retira.')) return;
+      var r = await A.cliente().rpc('cancelar_enlace_evaluacion', { p_enlace: e.id });
+      if (r.error) return alert('No se pudo cancelar: ' + A.traducirError(r.error));
+      terminarEspera('Enlace cancelado.');
+    };
+  }
+
+  var ETIQ = { rumbo: 'RUMBO', mapa_mpfi24: 'MAPA 1 · flexibilidad', mapa_cfq7: 'MAPA 2 · fusión', mapa_vq: 'MAPA 3 · valores', mapa_who5: 'MAPA 4 · bienestar' };
+  function htmlEstado() {
+    var e = espera; if (!e) return '';
+    if (!e.estado) return '<p class="nube-sub">Esperando a que lo abra…</p>';
+    var filas = e.estado.tareas.map(function (t) {
+      var c = t.material && t.material.clave;
+      var ok = t.estado === 'entregada' || t.estado === 'revisada';
+      return '<li class="' + (ok ? 'ok' : '') + '">' + (ok ? '✓ ' : '· ') + esc(ETIQ[c] || (t.material && t.material.titulo) || c) +
+        (ok && t.respuesta && t.respuesta.puntaje != null && !ETIQ[c] ? ' · puntaje ' + t.respuesta.puntaje : '') + '</li>';
+    });
+    if (e.gpsSesion != null) filas.push('<li class="' + (e.estado.gps ? 'ok' : '') + '">' + (e.estado.gps ? '✓ ' : '· ') + 'GPS</li>');
+    var cab = e.estado.fin ? '<p><strong>Listo.</strong> ' + (e.estado.pasado ? 'Ya está en el caso: míralo en Evaluar.' : 'Lo ves en Enviar → Tareas, con su puntaje.') + '</p>'
+      : (e.estado.abierto ? '<p class="nube-sub">Lo abrió y está respondiendo…</p>' : '<p class="nube-sub">Esperando a que lo abra…</p>');
+    return cab + '<ul class="enlace-lista">' + filas.join('') + '</ul>';
+  }
+
+  function terminarEspera(msg) {
+    if (espera && espera.timer) clearTimeout(espera.timer);
+    espera = null;
+    A.ocultarPanel();
+    if (msg) A.aviso(msg);
+  }
+
+  // Cada 4 s: ¿qué entregó? RUMBO, MAPA y GPS pasan al caso en cuanto llegan.
+  async function vigilar() {
+    var e = espera; if (!e) return;
+    if (!A.S.caso || A.S.caso.id !== e.caso) { espera = null; return; }   // se cambió de caso
+    try {
+      var cli = A.cliente();
+      var en = await cli.from('enlaces_evaluacion').select('tareas,sesion_id,consentido_en,terminado_en,cancelado_en,expira_en').eq('id', e.id).single();
+      if (en.error) throw en.error;
+      var todas = await cargarTareas(A.S.caso.pacienteId);
+      var mias = todas.filter(function (t) { return (en.data.tareas || []).indexOf(t.id) >= 0; });
+      var gps = null;
+      if (en.data.sesion_id) {
+        var sg = await cli.from('sesiones').select('gps_escuchado,gps_importante,gps_relacion,gps_avance,gps_llevo,gps_semana').eq('id', en.data.sesion_id).single();
+        if (!sg.error && sg.data.gps_escuchado != null) gps = sg.data;
+      }
+      if (espera !== e) return;
+      var pasado = e.estado && e.estado.pasado;
+      // RUMBO
+      mias.forEach(function (t) {
+        var c = t.material && t.material.clave;
+        if (c === 'rumbo' && t.respuesta && t.respuesta.entregada_en && !e.pasados[t.id]) {
+          e.pasados[t.id] = true; if (pasarAlCaso(t, todas, true)) pasado = true;
+        }
+      });
+      // MAPA: cuando estén las cuatro partes de este enlace
+      var partes = mias.filter(function (t) { return MAPA_PARTES.indexOf(t.material && t.material.clave) >= 0; });
+      if (partes.length === 4 && partes.every(function (t) { return t.respuesta && t.respuesta.entregada_en; }) && !e.pasados.mapa) {
+        e.pasados.mapa = true; if (pasarAlCaso(partes[0], mias, true)) pasado = true;
+      }
+      // GPS a la sesión de Dafne
+      if (gps && !e.pasados.gps) {
+        e.pasados.gps = true;
+        var s = (state.sessions || []).filter(function (x) { return x.id === e.gpsSesion; })[0];
+        if (s) {
+          s.gps = { escuchado: gps.gps_escuchado, importante: gps.gps_importante, relacion: gps.gps_relacion, avance: gps.gps_avance,
+                    llevo: gps.gps_llevo || '', semana: gps.gps_semana || '' };
+          refrescarEvaluaciones(); pasado = true;
+        }
+      }
+      var fin = !!en.data.terminado_en;
+      e.estado = { tareas: mias, gps: !!gps, abierto: !!en.data.consentido_en || mias.some(function (t) { return t.estado !== 'pendiente'; }) || !!gps,
+                   fin: fin, pasado: pasado };
+      var box = $('enlace-estado'); if (box) box.innerHTML = htmlEstado();
+      if (fin) { if (!box) A.aviso('La evaluación por enlace llegó ✓'); espera = null; return; }
+      if (en.data.cancelado_en) { espera = null; return; }
+      if (new Date(en.data.expira_en) < new Date()) {
+        if (box) box.innerHTML = htmlEstado() + '<p class="nube-sub"><strong>El enlace venció.</strong> Lo que respondió ya está guardado; si falta algo, genera otro.</p>';
+        espera = null; return;
+      }
+    } catch (err) {
+      if (A.esSesion(err)) { espera = null; return A.sesionPerdida('Tu sesión venció.'); }
+      // un fallo de red no corta la espera
+    }
+    if (espera === e) e.timer = setTimeout(vigilar, 4000);
+  }
+
+  window.Enviar = { enlace: abrirEnlace, abrir: abrir, parteFirmado: parteFirmado, _legible: legible, _borrador: borradorDeKernel, _parsear: parsearResumen };
 })();

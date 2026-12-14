@@ -12,6 +12,8 @@
   "patient.therapist":            "caso_paciente_datos.terapeuta",
   "patient.reason":               "caso_paciente_datos.motivo",
   "patient.notes":                "caso_paciente_datos.notas",
+  "patient.*":                    "caso_paciente_datos.datos_ampliados (db/47: cédula, teléfono, contacto de emergencia…)",
+  "primeraSesion.**":             "casos.primera_sesion (db/47)",
 
   "nodes[].id":                   "nodos.id_local",
   "nodes[].label":                "nodos.etiqueta",
@@ -39,6 +41,7 @@
   "edges[].type":                 "aristas.tipo",
   "edges[].confidence":           "aristas.confianza",
   "edges[].evidence":             "aristas.evidencia",
+  "edges[].hipotesis":            "aristas.hipotesis (db/47)",
 
   "mainCycle[]":                  "ciclo_principal.nodo_local (+ orden = índice)",
 

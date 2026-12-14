@@ -83,8 +83,22 @@
 @media (max-width: 480px) { .nube-card { padding: 22px 16px; } }
 @media print { #nube-login, #nube-panel, #save-status, #nube-usuario { display: none !important; } }
 
-/* Las evaluaciones (GPS, RUMBO, MAPA) las escribe el paciente: en Dafne solo se leen */
-.eje-escribe { display: none !important; }
+/* Evaluar por enlace o en consulta (db/47, 14 dic 2026). Los botones
+   .eje-escribe (Aplicar en consulta, ingreso manual) vuelven a verse. */
+.enlace-opciones { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 12px 0; }
+#nube-panel .nube-panel-card label.enlace-op { text-transform: none; letter-spacing: normal; font-size: 13px; font-weight: 400; color: inherit; margin: 0; }
+.enlace-op { display: flex; gap: 10px; align-items: flex-start; border: 1px solid #e0d8c8; border-radius: 10px; padding: 10px 12px; background: #fff; cursor: pointer; }
+.enlace-op:has(input:checked) { border-color: #5E6642; background: #F3F4EA; }
+.enlace-op:has(input:disabled) { opacity: .55; cursor: default; }
+.enlace-op input { margin-top: 3px; accent-color: #5E6642; }
+.enlace-op span { display: flex; flex-direction: column; font-size: 13px; line-height: 1.35; }
+.enlace-op small { color: #777; font-size: 11.5px; }
+#enlace-url { width: 100%; margin-top: 8px; font-size: 12.5px; }
+.enlace-espera { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #F7F5EF; font-size: 13px; }
+.enlace-espera p { margin: 0 0 6px; }
+.enlace-lista { margin: 0; padding-left: 4px; list-style: none; }
+.enlace-lista li { color: #888; padding: 2px 0; }
+.enlace-lista li.ok { color: #3F5146; font-weight: 600; }
 
 /* Encabezado: con los botones nuevos ya no cabe todo en una fila */
 #header-right { flex-shrink: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; padding: 5px 0; }

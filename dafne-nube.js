@@ -10,8 +10,9 @@
 //   · nada clínico en el disco del equipo: el caso está solo en memoria.
 //
 // Reglas que este archivo respeta (ver el plan):
-//   · Cada dato tiene un solo escritor. Dafne NUNCA escribe RUMBO, MAPA ni GPS:
-//     los responde el paciente. `guardar_caso` tampoco los toca.
+//   · RUMBO, MAPA y GPS: desde el 14 dic (db/47) `guardar_caso` sí los
+//     escribe. El paciente los responde en consulta, por enlace o en su app;
+//     el GPS que ya respondió nunca se borra desde Dafne.
 //   · Un guardado nunca pisa en silencio: si la versión cambió, se avisa.
 //   · La sesión de acceso persiste en el navegador (localStorage) para no pedir
 //     la contraseña y el código cada vez que se abre Dafne. Lo que caduca es la
@@ -656,7 +657,7 @@
       if (typeof updatePatientQuick === 'function') updatePatientQuick();
       ocultarPanel();
       var ws = $('welcome-screen'); if (ws) ws.style.display = 'none';
-      if (!op.silencioso) { aviso('Caso abierto: ' + (nombre || 'sin nombre')); if (typeof switchTab === 'function') switchTab('patient'); }
+      if (!op.silencioso) { aviso('Caso abierto: ' + (nombre || 'sin nombre')); if (typeof switchTab === 'function') switchTab('caso'); }
       return true;
     } catch (e) {
       if (esSesion(e)) { sesionPerdida('Tu sesión venció.'); return false; }

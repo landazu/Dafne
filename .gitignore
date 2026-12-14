@@ -10,3 +10,6 @@ despliegue/produccion/
 
 # Caché de la CLI de Supabase
 supabase/.temp/
+
+# Sitios reales armados por despliegue/preparar_hostinger.sh (se regeneran)
+despliegue/hostinger/

@@ -190,26 +190,32 @@ observables → `accessibility` 4-5. Nodos centrales del bucle → `impact` 4-5.
   "t": 3,
   "w": 2,
   "bidir": false,
+  "hipotesis": false,
   "type": "aumenta | mantiene | refuerza | evita | inhibe | protege | modera",
   "confidence": 3,
   "evidence": "texto breve opcional"
 }
 ```
 
-### Tipos de relación — convención visual FACCD
+### Tipos de relación y cómo se dibujan (notación EJE, 12 dic 2026)
 
-| key | Naturaleza | Flecha en canvas |
+| key | Naturaleza | Trazo en el mapa |
 |-----|-----------|-----------------|
-| `aumenta` | Excitatorio — incrementa | Sólida rellena → |
-| `mantiene` | Excitatorio — sostiene | Sólida rellena → |
-| `refuerza` | Excitatorio — amplifica | Sólida rellena → |
-| `evita` | Excitatorio — produce evitación | Sólida rellena → |
-| `inhibe` | **Inhibitorio** — disminuye | **Flecha hueca →** |
-| `protege` | **Inhibitorio** — amortigua | **Flecha hueca →** |
-| `modera` | Moderador | Estilo especial |
+| `aumenta` | Excitatorio — incrementa | Línea sólida, punta llena → |
+| `mantiene` | Excitatorio — sostiene | Línea sólida, punta llena → |
+| `refuerza` | Excitatorio — amplifica | Línea sólida, punta llena → |
+| `evita` | Excitatorio — produce evitación | Línea sólida, punta llena → |
+| `inhibe` | **Freno** — disminuye | **Línea de guiones, final en barra ⊣** |
+| `protege` | **Freno** — amortigua | **Línea de guiones, final en barra ⊣** |
+| `modera` | Moderador | Línea sólida |
 
-> Las relaciones inhibitorias (`inhibe`, `protege`) se dibujan con punta de flecha
-> hueca — convención canónica del FACCD según Hofmann & Hayes.
+> Lo que frena (`inhibe`, `protege`) va con guiones **aunque lo haya dicho el
+> paciente**.
+
+**`hipotesis`**: `true` cuando el vínculo es una inferencia, algo que el paciente
+**no dijo** pero tiene sentido clínico. Se dibuja con **línea de puntos y punta
+hueca**. `false` (o ausente) cuando el paciente lo dijo o se observó. Un freno
+inferido lleva `type: inhibe|protege` y además `hipotesis: true`.
 
 **`w`**: 1=débil/indirecta, 2=moderada, 3=fuerte/mantenedor
 
@@ -402,6 +408,7 @@ Análisis de género/sexualidad · Contexto socioeconómico · Trabajo con migra
    - `type` apropiado (excitatoria vs inhibitoria)
    - `w` (fuerza 1-3)
    - `bidir: true` solo si es genuinamente circular
+   - `hipotesis: true` si el paciente no lo dijo y es inferencia clínica
    - `confidence` y `evidence` cuando corresponda
 
 5. **`mainCycle`**: array de ids del bucle mantenedor principal (3-7 nodos). Si no hay ciclo claro, `[]`.
@@ -418,7 +425,7 @@ Análisis de género/sexualidad · Contexto socioeconómico · Trabajo con migra
    campos raíz (ver §Resumen de sesión y notas de supervisión). Omitirlos solo
    cuando el material no sea de una sesión.
 
-10. **Inferencia agresiva**: proponer conexiones, kernels y hipótesis aunque no estén explícitos. El terapeuta revisa. No marcar inferencias como tales.
+10. **Inferencia agresiva**: proponer conexiones, kernels y hipótesis aunque no estén explícitos. El terapeuta revisa y cambia lo que haga falta; si no cambia nada, lo aprueba. Los vínculos que el paciente no dijo van con `hipotesis: true` (línea de puntos); los frenos, con `type: inhibe|protege` (guiones).
 
 11. **Casos con riesgo suicida**: nodo específico con `risk: 4-5`, kernel "Coordinación médica", objetivo explícito de seguridad en `formulation.goals`.
 
@@ -433,11 +440,12 @@ transcripción. No inventarlas ni emitirlas vacías:
 | Clave | Por qué no, y de dónde sale |
 |---|---|
 | `historia` | Historia clínica estructurada (99 campos + matriz EEMM). **No va dentro del JSON del caso**: es un segundo producto, con su propio bloque (ver «Historia clínica» más abajo). |
-| `pbat` | RUMBO. Se aplica en consulta; son puntajes por ítem, no material narrativo. |
-| `mapa` | Batería MAPA. Igual: se aplica en consulta (pestaña Método EJE → 🖥 Aplicar batería). |
+| `pbat` | RUMBO. Se aplica en consulta o por enlace; son puntajes por ítem, no material narrativo. |
+| `mapa` | Batería MAPA. Igual: se aplica en consulta o por enlace (sección Evaluar). |
 | `compuertas` | Decisiones de compuerta. Las registra el clínico en la app comparando MAPAs. |
 | `arfVersions` | Instantáneas históricas del ARF. Las crea la app en cada compuerta. |
 | `measureLinks` | Vínculos medida↔nodo. Se arrastran en la app. |
+| `primeraSesion` | Avance de la guía de la primera sesión. Lo marca el terapeuta en la portada. |
 
 **Qué poner en `patient.notes`**: el contexto biográfico y los antecedentes en
 prosa.

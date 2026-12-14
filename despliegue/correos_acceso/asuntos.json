@@ -1,0 +1,26 @@
+{
+  "confirm_signup": {
+    "en_supabase": "Confirm sign up",
+    "asunto": "Tu código para entrar a Dafne"
+  },
+  "magic_link": {
+    "en_supabase": "Magic link",
+    "asunto": "Tu código para entrar a Dafne"
+  },
+  "reset_password": {
+    "en_supabase": "Reset password",
+    "asunto": "Elige una contraseña nueva para Dafne"
+  },
+  "invite": {
+    "en_supabase": "Invite user",
+    "asunto": "Te invitaron a Dafne"
+  },
+  "change_email": {
+    "en_supabase": "Change email address",
+    "asunto": "Confirma tu nuevo correo en Dafne"
+  },
+  "reauthentication": {
+    "en_supabase": "Reauthentication",
+    "asunto": "Tu código de confirmación de Dafne"
+  }
+}
