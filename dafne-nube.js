@@ -40,6 +40,7 @@
     perfil: null,          // fila de mi_perfil()
     activa: false,         // sesión completa (aal2) y app desbloqueada
     recuperando: false,    // llegó por el enlace de "olvidé mi contraseña"
+    enlaceFallido: false,  // el enlace del correo venció o ya se usó
     caso: null,            // { id, pacienteId, version, nombre } — el caso abierto en la base
     estado: 'ninguno',     // ninguno | guardado | pendiente | guardando | sinred | error | conflicto
     detalle: '',
@@ -69,6 +70,9 @@
     var code = e && (e.code || e.error_code);
     if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
     if (/email not confirmed/i.test(m)) return 'Esta cuenta aún no confirmó su correo.';
+    var seg = /after (\d+) seconds?/i.exec(m);
+    if (seg && (code === 'over_email_send_rate_limit' || (e && e.status === 429)))
+      return 'Ya te enviamos un correo hace poco. Espera ' + seg[1] + ' segundos antes de pedir otro.';
     if (code === 'over_request_rate_limit' || code === 'over_email_send_rate_limit' || /rate limit|too many/i.test(m) || (e && e.status === 429))
       return 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
     if (/invalid.*(totp|code)|code.*(invalid|expired)|mfa.*verif/i.test(m) || code === 'mfa_verification_failed')
@@ -98,6 +102,11 @@
   function cliente() {
     if (S.sb) return S.sb;
     if (typeof supabase === 'undefined' || !supabase.createClient) throw new Error('No se cargó la librería de Supabase.');
+    // El enlace de "olvidé mi contraseña" se reconoce ANTES de arrancar: si no, el
+    // arranque puede cerrar esa sesión por inactividad antes de mostrar el formulario.
+    var enUrl = (location.hash || '') + '&' + (location.search || '');
+    if (/type=recovery/.test(enUrl)) S.recuperando = true;
+    if (/error_code=|error=access_denied/.test(enUrl)) S.enlaceFallido = true;
     var almacen;
     try { almacen = window.localStorage; almacen.getItem('x'); } catch (e) { almacen = undefined; }
     S.sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, {
@@ -109,8 +118,9 @@
     });
     S.sb.auth.onAuthStateChange(function (evento) {
       // Sin `await` de llamadas a supabase dentro del callback (bloquea el cliente).
+      if (evento === 'PASSWORD_RECOVERY') S.recuperando = true;
       setTimeout(function () {
-        if (evento === 'PASSWORD_RECOVERY') { S.recuperando = true; pantalla('nueva-clave'); }
+        if (evento === 'PASSWORD_RECOVERY') mostrarNuevaClave();
         else if (evento === 'SIGNED_OUT' && S.activa === true) { sesionPerdida('Tu sesión venció.'); }
       }, 0);
     });
@@ -184,9 +194,12 @@
       html = tarjeta('Elige tu contraseña', 'Mínimo 10 caracteres. Úsala solo para Dafne.',
         '<form id="nube-f"><label for="nube-c1">Contraseña nueva</label><input id="nube-c1" type="password" autocomplete="new-password" minlength="10" required>' +
         '<label for="nube-c2">Repítela</label><input id="nube-c2" type="password" autocomplete="new-password" minlength="10" required>' +
+        (datos.factorId ? '<label for="nube-cod">Código de 6 dígitos de tu app de autenticación</label>' +
+          '<input id="nube-cod" class="nube-codigo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>' : '') +
         '<button class="nube-btn" type="submit">Guardar contraseña</button></form>');
       enlazar = function () {
-        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); guardarClaveNueva(); });
+        $('nube-f').addEventListener('submit', function (ev) { ev.preventDefault(); guardarClaveNueva(datos.factorId); });
+        if ($('nube-cod')) $('nube-cod').addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); });
         $('nube-c1').focus();
       };
     } else if (nombre === 'confidencialidad') {
@@ -281,13 +294,34 @@
     }
   }
 
-  async function guardarClaveNueva() {
+  // Con segundo factor, Supabase solo deja cambiar la contraseña tras el código.
+  async function mostrarNuevaClave() {
+    var factorId = null;
+    try {
+      var sb = cliente();
+      var aal = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!aal.error && aal.data.currentLevel !== 'aal2') {
+        var f = await sb.auth.mfa.listFactors();
+        var v = ((f.data && f.data.totp) || []).filter(function (x) { return x.status === 'verified'; });
+        if (v.length) factorId = v[0].id;
+      }
+    } catch (e) {}
+    pantalla('nueva-clave', { factorId: factorId });
+  }
+
+  async function guardarClaveNueva(factorId) {
     var btn = document.querySelector('#nube-f .nube-btn');
     var c1 = $('nube-c1').value, c2 = $('nube-c2').value;
     if (c1.length < 10) return mensaje('error', 'Usa al menos 10 caracteres.');
     if (c1 !== c2) return mensaje('error', 'Las dos contraseñas no coinciden.');
+    var codigo = factorId ? ($('nube-cod').value || '').trim() : '';
+    if (factorId && !/^\d{6}$/.test(codigo)) return mensaje('error', 'Escribe los 6 dígitos de tu app de autenticación.');
     mensaje('', ''); ocupado(btn, true, 'Guardando…');
     try {
+      if (factorId) {
+        var v = await cliente().auth.mfa.challengeAndVerify({ factorId: factorId, code: codigo });
+        if (v.error) throw v.error;
+      }
       var r = await cliente().auth.updateUser({ password: c1 });
       if (r.error) throw r.error;
       S.recuperando = false;
@@ -1272,7 +1306,12 @@
     catch (e) { pantalla('mensaje', { titulo: 'No se pudo iniciar', texto: esc(e.message), boton: 'Reintentar', alAceptar: function () { location.reload(); } }); return; }
     // Si llegó por el enlace de recuperación, onAuthStateChange muestra el formulario.
     var ses = await S.sb.auth.getSession();
-    if (S.recuperando) return;
+    if ((S.enlaceFallido || S.recuperando) && !ses.data.session) {
+      S.recuperando = false;
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      return pantalla('ingreso', { error: 'El enlace del correo venció o ya se usó. Pide otro con «Olvidé mi contraseña».' });
+    }
+    if (S.recuperando) { if (ses.data.session) mostrarNuevaClave(); return; }
     if (ses.data.session) {
       // Sesión que quedó guardada de otro día: si pasó el plazo sin uso, se cierra.
       var ultima = leerActividad();

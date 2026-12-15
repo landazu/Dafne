@@ -138,10 +138,24 @@ const ESQUEMA = {
   additionalProperties: false,
 };
 
+// Solo la app del paciente puede llamar a Dafne desde un navegador.
+// ORIGENES_PACIENTE (direcciones exactas separadas por coma) reemplaza la lista
+// por defecto; útil cuando la app viva en otro dominio.
+const LISTA_PACIENTE = (Deno.env.get("ORIGENES_PACIENTE") ?? "")
+  .split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean);
+const ORIGENES = [
+  /^https:\/\/dafne\.ejehumano\.com$/,
+  /^https:\/\/pruebas-paciente\.netlify\.app$/,
+  /^http:\/\/localhost(:\d+)?$/,
+  /^http:\/\/127\.0\.0\.1(:\d+)?$/,
+];
+const origenOk = (o: string) =>
+  LISTA_PACIENTE.length ? LISTA_PACIENTE.includes(o) : ORIGENES.some((r) => r.test(o));
+
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
 };
 const responder = (cuerpo: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -192,6 +206,14 @@ function contexto(c: Record<string, unknown> | undefined): string {
 const cliente = CLAVE ? new Anthropic({ apiKey: CLAVE, timeout: 25_000, maxRetries: 1 }) : null;
 
 Deno.serve(async (req) => {
+  const origen = req.headers.get("origin") ?? "";
+  if (!origenOk(origen)) return new Response(JSON.stringify({ error: "origen no permitido" }), { status: 403, headers: { ...CORS, "Content-Type": "application/json" } });
+  const res = await atender(req);
+  res.headers.set("Access-Control-Allow-Origin", origen);
+  return res;
+});
+
+async function atender(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return responder({ error: "solo POST" }, 405);
 
@@ -259,4 +281,4 @@ Deno.serve(async (req) => {
     console.log("dafne-entender: respuesta ilegible o sin conexión");
     return ninguna("ia_no_disponible");
   }
-});
+}

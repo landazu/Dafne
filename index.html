@@ -8,6 +8,9 @@
 <meta name="description" content="Formulación clínica basada en procesos · Método EJE (Entramado Jerárquico Evolutivo)">
 <!-- No indexar: acceso solo por URL directa, no debe aparecer en buscadores -->
 <meta name="robots" content="noindex, nofollow, noarchive">
+<!-- Candado de contenido: solo código y archivos propios; los datos solo viajan a Supabase.
+     'unsafe-inline' sigue porque la app usa onclick en el HTML; aun así nada puede salir a otro sitio. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <!-- iOS: Añadir a pantalla de inicio -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">

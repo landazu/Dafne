@@ -94,6 +94,11 @@ EOF
   Header set X-Robots-Tag "noindex, nofollow"
   Header set Referrer-Policy "no-referrer"
   Header set X-Content-Type-Options "nosniff"
+  # Siempre por conexión segura, también la próxima vez (un año).
+  Header always set Strict-Transport-Security "max-age=31536000"
+  # Ninguna otra página puede meter la app dentro de la suya.
+  Header always set X-Frame-Options "DENY"
+  Header always set Content-Security-Policy "frame-ancestors 'none'; upgrade-insecure-requests"
   # El navegador pregunta siempre si hay versión nueva del código.
   <FilesMatch "\.(html|js|css|json)$">
     Header set Cache-Control "no-cache"
