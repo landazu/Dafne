@@ -115,6 +115,10 @@ for s in "$T" "$P"; do
 done
 grep -rIl "netlify.app" "$T/dafne-config.js" "$P/paciente/config.js" | grep -q . && falla "La configuración apunta a Netlify."
 
+# Permisos normales para el servidor web (15 dic: algunos archivos de Google
+# Drive salían con 600 y Hostinger respondía 403 a manifest.json e íconos).
+find "$T" "$P" -type d -exec chmod 755 {} +
+find "$T" "$P" -type f -exec chmod 644 {} +
 (cd "$T" && zip -qr ../dafneterapeuta.zip . -x '.DS_Store')
 (cd "$P" && zip -qr ../dafne.zip . -x '.DS_Store')
 
