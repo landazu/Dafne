@@ -809,4 +809,21 @@ window.addEventListener('hashchange', () => {
   arrancar().catch((err) => pantallaError(mensajeDe(err)));
 });
 sb.auth.onAuthStateChange((evento) => { if (evento === 'SIGNED_OUT' && estado.paciente) pantallaCorreo(); });
+
+// Teclado del teléfono: la pantalla útil es la que queda por encima. Android
+// ya la achica (interactive-widget en index.html); en iPhone se calcula aquí.
+// El chat usa esta altura para que la caja de escribir nunca quede tapada.
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const ajustar = () => {
+    document.documentElement.style.setProperty('--alto-visible', `${Math.round(vv.height)}px`);
+    const hilo = document.getElementById('hilo');
+    if (hilo && document.activeElement?.id === 'mensaje') {
+      window.scrollTo(0, 0);
+      hilo.scrollTop = hilo.scrollHeight;
+    }
+  };
+  vv.addEventListener('resize', ajustar);
+  ajustar();
+}
 arrancar().catch((err) => pantallaError(mensajeDe(err)));

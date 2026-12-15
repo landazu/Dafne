@@ -171,7 +171,8 @@ a.boton { display: flex; align-items: center; justify-content: center; gap: 8px;
 .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 body.en-chat { padding-bottom: 0; background: var(--fondo-chat); }
-.chat { display: flex; flex-direction: column; height: 100dvh; margin: 0 -16px; }
+/* --alto-visible: lo que queda de pantalla sobre el teclado (lo pone app.js). */
+.chat { display: flex; flex-direction: column; height: var(--alto-visible, 100dvh); margin: 0 -16px; }
 .chat-cabecera {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px;
   padding-top: calc(10px + env(safe-area-inset-top));
