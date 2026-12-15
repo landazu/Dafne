@@ -178,14 +178,21 @@ export function crearDiario(ctx) {
     });
     document.getElementById('perdi').addEventListener('click', async () => {
       if (!confirm('Sin tu código, las entradas que escribiste no se pueden leer, ni por ti ni por nadie. Puedes empezar un diario nuevo: las entradas anteriores se borrarán. ¿Empezar de nuevo?')) return;
-      const r1 = await sb.from('diario_entradas').delete().eq('paciente_id', estado.paciente.id);
-      const r2 = await sb.from('diario_claves').delete().eq('paciente_id', estado.paciente.id);
-      if (r1.error || r2.error) return aviso(mensajeDe(r1.error || r2.error));
-      almacen.removeItem(CLAVE_CODIGO);
-      almacen.removeItem(CLAVE_BORRADOR);
-      clave = null; entradas = [];
-      try { await crearClaveNueva(); pantallaLista(); } catch (err) { aviso(mensajeDe(err)); }
+      try { await empezarDeNuevo(); pantallaLista(); } catch (err) { aviso(mensajeDe(err)); }
     });
+  }
+
+  // Sin el código, lo escrito no se puede leer: se borra y se empieza un
+  // diario nuevo, con un código nuevo guardado en este teléfono.
+  async function empezarDeNuevo() {
+    const r1 = await sb.from('diario_entradas').delete().eq('paciente_id', estado.paciente.id);
+    if (r1.error) throw r1.error;
+    const r2 = await sb.from('diario_claves').delete().eq('paciente_id', estado.paciente.id);
+    if (r2.error) throw r2.error;
+    almacen.removeItem(CLAVE_CODIGO);
+    almacen.removeItem(CLAVE_BORRADOR);
+    clave = null; entradas = [];
+    await crearClaveNueva();
   }
 
   async function cargarEntradas() {
@@ -542,7 +549,7 @@ export function crearDiario(ctx) {
   return {
     abrir, exportar, pantallaCodigo,
     // Para la conversación con Dafne:
-    prepararClave, insertarEntrada, leerBorrador, guardarBorrador, descartarBorrador,
+    prepararClave, empezarDeNuevo, insertarEntrada, leerBorrador, guardarBorrador, descartarBorrador,
     // Las entradas ya descifradas (después de prepararClave): para el historial.
     entradas: () => entradas,
     codigoPendiente: () => !codigoConfirmado() && !!almacen.getItem(CLAVE_CODIGO) && entradas.length > 0,

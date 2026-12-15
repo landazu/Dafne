@@ -706,11 +706,25 @@ export function crearChat(ctx) {
   async function asegurarDiario() {
     const estadoClave = await diario.prepararClave();
     if (estadoClave === 'lista') return true;
-    await dafne('Tu diario está cifrado. Para abrirlo en este teléfono necesito tu código de recuperación, el que guardaste al empezar.');
-    if ((await opciones([{ etiqueta: 'Escribir mi código', valor: 'si' }, { etiqueta: 'Después', valor: 'no' }])) === 'si') {
-      ocupada = false; diario.abrir(); throw SALIR;
-    }
-    return false;
+    await dafne('Tu diario está cifrado: para abrirlo aquí necesito tu código de recuperación. Es un código de 32 letras y números que te mostré la primera vez que escribiste en tu diario, en otro teléfono o navegador.');
+    const eleccion = await opciones([
+      { etiqueta: 'Escribir mi código', valor: 'si' },
+      { etiqueta: 'No lo tengo', valor: 'sin' },
+      { etiqueta: 'Después', valor: 'no' },
+    ]);
+    if (eleccion === 'si') { ocupada = false; diario.abrir(); throw SALIR; }
+    if (eleccion !== 'sin') return false;
+    await dafne('Si todavía tienes ese teléfono, abre ahí tu diario y toca «Ver mi código de recuperación». Luego lo escribes aquí.');
+    await dafne('Si no lo tienes, podemos empezar un diario nuevo. Lo que escribiste antes se borra: sin el código nadie puede leerlo, tampoco yo ni tu terapeuta.', { clase: 'suave' });
+    const nuevo = await opciones([
+      { etiqueta: 'Empezar un diario nuevo', valor: 'nuevo' },
+      { etiqueta: 'Buscaré mi código', valor: 'no' },
+    ]);
+    if (nuevo !== 'nuevo') return false;
+    try { await diario.empezarDeNuevo(); }
+    catch (err) { await dafne(`No pude empezar el diario nuevo: ${mensajeDe(err)}`); return false; }
+    await dafne('Listo, tu diario nuevo está abierto. Cuando termines de escribir te muestro tu código nuevo para que lo guardes.', { clase: 'suave' });
+    return true;
   }
 
   async function elegirDiario() {
