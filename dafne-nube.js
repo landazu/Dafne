@@ -533,6 +533,7 @@
     el.textContent = TEXTOS[S.estado]();
     el.title = S.detalle || '';
     pintarSinCaso();
+    if (typeof window.pintarEstadoSesion === 'function') window.pintarEstadoSesion();
   }
 
   // Con sesión abierta y sin paciente, nada se guarda: se avisa en la cabecera

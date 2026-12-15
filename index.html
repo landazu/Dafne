@@ -2572,78 +2572,78 @@
 
   <!-- ─── VISTA NOTAS DE SESIÓN ─── -->
   <div id="view-notes" class="view">
-    <div id="notes-toolbar">
-      <div id="notes-session-picker">
-        <select id="notes-session-select" onchange="switchNoteSession(Number(this.value))" title="Elegir sesión"></select>
-        <button class="btn small ghost" onclick="addNoteSession()" title="Añadir una sesión (puede quedar en blanco)">+ Sesión</button>
-      </div>
-      <div id="notes-toolbar-right">
-        <button class="btn small ghost" onclick="document.getElementById('notes-file-input').click()" title="Cargar .txt">📄 Cargar .txt</button>
-        <input type="file" id="notes-file-input" accept=".txt,.md,text/plain,text/markdown,*/*"
-          style="position:fixed; top:-100px; left:-100px; width:1px; height:1px; opacity:0;"
-          onchange="onNotesFileLoaded(event)">
-        <button class="btn small primary" id="btn-save-session" onclick="saveSessionNow()">💾 Guardar</button>
-      </div>
-    </div>
+    <!-- Lista de sesiones (la más reciente arriba). En el teléfono, fila deslizable. -->
+    <aside id="ses-lista" aria-label="Sesiones del caso">
+      <button type="button" id="ses-nueva" onclick="addNoteSession()">+ Nueva sesión</button>
+      <div id="ses-items"></div>
+    </aside>
 
     <div id="notes-main">
-      <!-- 0 · Encabezado: fecha, nº de sesión, tipo -->
+      <!-- Encabezado: nº, fecha, modalidad, estado de guardado y menú ⋯ -->
       <div id="notes-session-header"></div>
 
       <!-- Guía para empezar con IA: solo mientras el mapa está vacío (pintarGuiaIA) -->
       <div id="notes-ia-guia" style="display:none"></div>
 
-      <!-- 1 · Notas de sesión, en grande (apto para Scribble en iPad) -->
+      <!-- Notas, en grande (apto para Scribble en iPad). Acepta archivos arrastrados. -->
       <div id="notes-editor-pane">
-        <div id="notes-editor-head">
-          <div id="notes-session-label"></div>
-          <button class="btn small ghost" onclick="openFullscreenEditor()" title="Editar a pantalla completa">⛶ Pantalla completa</button>
-        </div>
         <textarea id="notes-textarea"
-          placeholder="Escribe aquí tus notas de sesión — a mano con el Apple Pencil (Scribble), dictando, o pegando la transcripción.
-
-Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formulación) o darte recomendaciones para la sesión."
+          placeholder="Escribe aquí tus notas: a mano con el Apple Pencil, dictando o pegando la transcripción."
           oninput="onNotesInput(this.value)"></textarea>
+        <div id="notes-editor-pie">
+          <span id="notes-session-label"></span>
+          <span class="nep-acciones">
+            <button type="button" class="ses-link" onclick="loadNotesFromFile()" title="Archivos .txt, .docx o subtítulos de Zoom, Meet o Teams (.vtt, .srt). También puedes arrastrarlos sobre las notas.">Subir transcripción</button>
+            <button type="button" class="ses-link" onclick="openFullscreenEditor()">Pantalla completa</button>
+          </span>
+        </div>
+        <input type="file" id="notes-file-input" accept=".txt,.md,.docx,.vtt,.srt,text/plain,text/markdown,text/vtt"
+          style="position:fixed; top:-100px; left:-100px; width:1px; height:1px; opacity:0;"
+          onchange="onNotesFileLoaded(event)">
       </div>
 
-      <!-- 2 · Registro clínico de la sesión -->
       <div id="notes-below">
+        <!-- Al cerrar la sesión: asistencia, tarea, valoración; lo demás plegado -->
         <div id="notes-session-meta"></div>
-        <div id="notes-ai-summary" style="display:none"></div>
-        <div id="notes-supervision" style="display:none"></div>
-        <div id="notes-objectives" style="display:none"></div>
 
-        <!-- 3 · IA, a lo ancho: dos modos -->
+        <!-- Dafne: una franja con las acciones de IA -->
         <div id="notes-ai-pane">
-          <div class="ai-pane-head" style="align-items:flex-start;">
-            <div style="flex:1; min-width:200px;">
-              <strong>✨ Asesoría clínica IA</strong>
-              <div style="font-size:10.5px; color:var(--ink-3); margin-top:2px;">Lee todo el caso (red ARF, formulación, medidas, historia) + las notas, y devuelve recomendaciones. <strong>No modifica nada</strong> — quedan escritas en esta sesión.</div>
+          <div id="ses-dafne">
+            <img class="sd-cara" src="dafne-img/serena.png" alt="" width="44" height="44">
+            <div class="sd-txt">
+              <strong>Dafne</strong>
+              <span id="sd-sub">Lee esta sesión junto con todo el caso.</span>
             </div>
-            <button class="btn small secondary" id="btn-advice" onclick="getSessionAdvice()">💡 Pedir recomendaciones</button>
-          </div>
-          <div class="ai-pane-head" style="align-items:flex-start; margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
-            <div style="flex:1; min-width:200px;">
-              <strong id="ia-armar-titulo">🔄 Rehacer el mapa desde cero</strong>
-              <div id="ia-armar-desc" style="font-size:10.5px; color:var(--ink-3); margin-top:2px;">Arma de nuevo la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. <strong>Reemplaza</strong> el mapa actual: es para la formulación inicial, no para cada sesión.</div>
+            <div class="sd-botones">
+              <button class="btn small secondary" id="btn-advice" onclick="getSessionAdvice()">Ideas para la próxima sesión</button>
+              <button class="btn small secondary" id="btn-actualizar" onclick="actualizarMapaIA()">Actualizar el mapa</button>
+              <button class="btn small primary" id="btn-analyze" onclick="analyzeWithAI()">Armar el mapa</button>
+              <details class="ses-mas" id="sd-mas">
+                <summary aria-label="Más acciones de Dafne" title="Más">⋯</summary>
+                <div class="ses-mas-menu">
+                  <button type="button" onclick="this.closest('details').open=false; analyzeWithAI()">Rehacer el mapa desde cero…</button>
+                  <span class="ses-mas-nota">Lee todas las sesiones y reemplaza el mapa actual. Es para la formulación inicial.</span>
+                </div>
+              </details>
             </div>
-            <button class="btn small ghost" id="btn-analyze" onclick="analyzeWithAI()">Rehacer el mapa</button>
           </div>
-          <div id="notes-advice-thinking" style="display:none; text-align:center; padding:14px;">
+
+          <div id="notes-advice-thinking" class="sd-espera" style="display:none;">
             <div class="ai-spinner"></div>
-            <div style="font-size:12px; color:#555; margin-top:10px;">Revisando el caso completo y preparando recomendaciones…</div>
+            <div>Dafne está leyendo el caso completo y preparando ideas…</div>
           </div>
+          <div id="notes-upd" style="display:none"></div>
           <div id="notes-advice"></div>
           <div id="notes-ai-status" class="ai-status-idle" style="display:none;"></div>
-          <div id="notes-ai-thinking" style="display:none">
+          <div id="notes-ai-thinking" class="sd-espera" style="display:none">
             <div class="ai-spinner"></div>
-            <div style="font-size:12px; color:#555; margin-top:12px;" id="notes-ai-progress">Enviando a Claude...</div>
-            <div style="font-size:10px; color:#888; margin-top:6px;">Esto puede tardar entre 15 y 40 segundos según el largo de las notas.</div>
+            <div id="notes-ai-progress">Enviando a Dafne…</div>
+            <div class="sd-espera-nota">Puede tardar entre 15 y 60 segundos según el largo de las notas.</div>
           </div>
           <div id="notes-ai-result" style="display:none">
             <div class="ai-result-header">
-              <span class="ai-result-badge">✓ Análisis completado</span>
-              <span id="notes-ai-result-meta" style="font-size:10px; color:#888; margin-left:8px;"></span>
+              <span class="ai-result-badge">✓ Mapa propuesto</span>
+              <span id="notes-ai-result-meta" style="font-size:12px; color:var(--ink-3); margin-left:8px;"></span>
             </div>
             <div id="notes-ai-result-preview"></div>
             <div class="ai-result-actions">
@@ -2653,10 +2653,14 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
           </div>
           <div id="notes-ai-error" style="display:none">
             <div class="ai-error-icon">⚠</div>
-            <div id="notes-ai-error-msg" style="font-size:11px; color:#b94a3d; margin-top:8px; line-height:1.5;"></div>
-            <button class="btn small ghost" onclick="resetAIResult()" style="margin-top:10px;">Reintentar</button>
+            <div id="notes-ai-error-msg" style="font-size:13px; color:#b94a3d; margin-top:8px; line-height:1.5;"></div>
+            <button class="btn small ghost" onclick="resetAIResult()" style="margin-top:10px;">Cerrar</button>
           </div>
         </div>
+
+        <div id="notes-ai-summary" style="display:none"></div>
+        <div id="notes-supervision" style="display:none"></div>
+        <div id="notes-objectives" style="display:none"></div>
       </div>
     </div>
 
@@ -2672,194 +2676,133 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
 
   <!-- ─── VISTA DIAGRAMA ARF ─── -->
   <div id="view-dafne" class="view">
-    <div id="dafne-left">
-      <div class="panel-section">
-        <h3>Nodos <span class="count" id="count-nodes">0</span>
-          <span class="tip-icon" style="font-weight:400;" data-tip="Cada nodo es una variable funcional del caso: pensamiento, emoción, sensación, conducta, contexto. No son síntomas del DSM — son procesos psicológicos observables que interactúan entre sí.">i</span>
-        </h3>
-        <button class="btn small" style="width:100%;" onclick="openNodeEditor()">+ Nuevo nodo</button>
+    <!-- Barra del mapa: modo (dibujo/lista), bucle, ordenar y + proceso -->
+    <div id="mapa-barra">
+      <div class="mapa-seg" role="group" aria-label="Cómo ver el mapa">
+        <button type="button" data-modo="dibujo" onclick="setModoMapa('dibujo')">Dibujo</button>
+        <button type="button" data-modo="lista" onclick="setModoMapa('lista')">Lista</button>
       </div>
-      <div class="scroll-section" id="node-list" style="padding:6px 10px;"></div>
-
-      <div class="panel-section" style="border-top:1px solid #eee;">
-        <h3>Relaciones <span class="count" id="count-edges">0</span></h3>
-      </div>
-      <div class="scroll-section" id="edge-list" style="padding:6px 10px; max-height:30%;"></div>
+      <label class="mapa-bucle" title="Resalta el bucle mantenedor principal en el dibujo y en la lista">
+        <input type="checkbox" id="mapa-bucle" onchange="setResaltarBucle(this.checked)"> <span class="mb-largo">Resaltar el bucle principal</span><span class="mb-corto">Bucle</span>
+      </label>
+      <button type="button" class="ses-link" onclick="switchTab('cycles')" title="Ver los bucles detectados y elegir el principal">Elegir bucle</button>
+      <span class="mapa-espacio"></span>
+      <button type="button" class="btn small secondary mapa-solo-dibujo" onclick="ordenarMapa()" title="Acomoda los procesos para que se lean mejor (se puede deshacer)">Ordenar</button>
+      <button type="button" class="btn small secondary mapa-solo-dibujo" id="btn-deshacer-orden" style="display:none" onclick="deshacerOrden()">Deshacer orden</button>
+      <button type="button" class="btn small primary" onclick="openNodeEditor()">+ Proceso</button>
     </div>
 
-    <div id="dafne-canvas-wrap">
-      <canvas id="net"></canvas>
-      <details id="arf-leyenda" open>
-        <summary>Cómo leer las flechas</summary>
-        <ul>
-          <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="33" y2="6" stroke="#3F5146" stroke-width="2.2"/><path d="M42 6 L32 1.5 L32 10.5Z" fill="#3F5146"/></svg>Influye</li>
-          <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="33" y2="6" stroke="#3F5146" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 6"/><path d="M41 6 L32 1.8 L32 10.2Z" fill="#FBF9F4" stroke="#3F5146" stroke-width="1.4"/></svg>Mi hipótesis</li>
-          <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="38" y2="6" stroke="#b94a3d" stroke-width="2.2" stroke-dasharray="7 4"/><line x1="40" y1="1" x2="40" y2="11" stroke="#b94a3d" stroke-width="2.6"/></svg>Frena o inhibe</li>
-          <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="3.5" x2="34" y2="3.5" stroke="#5F8296" stroke-width="1.8"/><path d="M42 3.5 L34 0.5 L34 6.5Z" fill="#5F8296"/><line x1="10" y1="9" x2="42" y2="9" stroke="#5F8296" stroke-width="1.8"/><path d="M2 9 L10 6 L10 12Z" fill="#5F8296"/></svg>Se alimentan (bucle)</li>
-          <li class="ley-fuerza">Más gruesa y con punta más grande = más fuerza</li>
-        </ul>
-      </details>
-      <div id="connect-overlay">
-        <span>🔗 Toca el otro nodo, en el mapa o en la lista</span>
-        <button onclick="cancelConnecting()">Cancelar (Esc)</button>
+    <div id="mapa-cuerpo">
+      <!-- Lista de nodos y relaciones antigua: oculta, se conserva porque otras partes la refrescan -->
+      <div id="dafne-left" hidden>
+        <span id="count-nodes">0</span><div id="node-list"></div>
+        <span id="count-edges">0</span><div id="edge-list"></div>
       </div>
-      <!-- Canvas toolbar: zoom + fullscreen -->
-      <div id="canvas-toolbar">
-        <button class="canvas-btn" onclick="canvasZoomIn()" title="Acercar">+</button>
-        <button class="canvas-btn" onclick="canvasZoomReset()" title="Restablecer zoom" style="font-size:13px;">1:1</button>
-        <button class="canvas-btn" onclick="canvasZoomOut()" title="Alejar">−</button>
-        <button class="canvas-btn" id="btn-fullscreen" onclick="toggleFullscreen()" title="Pantalla completa" style="font-size:16px;">⛶</button>
-        <button class="canvas-btn" id="btn-panel-left" onclick="togglePanel('left')" title="Mostrar u ocultar la lista de nodos (panel izquierdo)" style="font-size:15px;">☰</button>
-        <button class="canvas-btn" id="btn-panel-right" onclick="togglePanel('right')" title="Mostrar u ocultar el editor de nodo (panel derecho)" style="font-size:15px;">✎</button>
-      </div>
-      <!-- Node info bottom sheet (touch devices) -->
-      <div id="node-info-sheet">
-        <div class="nis-handle"></div>
-        <div class="nis-header">
-          <span class="nis-label" id="nis-label"></span>
-          <span class="nis-dim" id="nis-dim"></span>
-          <button class="nis-close" onclick="closeNodeSheet()">✕</button>
-        </div>
-        <div class="nis-desc" id="nis-desc"></div>
-        <div class="nis-kernels" id="nis-kernels"></div>
-        <button class="nis-edit-btn" onclick="closeNodeSheet(); revealPanel('right'); showNodeDetail(state.nodes.find(n=>n.id===state.selectedNodeId))">Editar nodo →</button>
-      </div>
-    </div>
 
-    <div id="dafne-right">
-      <div id="node-detail-empty">
-        <div style="font-size:28px; margin-bottom:10px;">🔲</div>
-        <strong style="display:block; font-size:12px; color:#555; margin-bottom:8px;">Sin nodo seleccionado</strong>
-        Selecciona un nodo del grafo o de la lista izquierda para editar sus propiedades aquí.<br><br>
-        Crea uno nuevo con el botón <strong>+ Nuevo nodo</strong>.
-<span style="font-size:10px; color:#aaa;">ARF = Análisis de Red Funcional</span><br><br>
-        <span style="font-size:10px; color:#aaa; line-height:1.6;">Cada nodo representa un <em>proceso psicológico</em> relevante para el caso: un pensamiento recurrente, una emoción funcional, una conducta de evitación, un moderador contextual. Los ⓘ junto a cada campo explican para qué sirve cada dato.</span>
+      <!-- Vista lista: un proceso por fila, con a qué lleva -->
+      <div id="dafne-lista"></div>
+
+      <div id="dafne-canvas-wrap">
+        <canvas id="net"></canvas>
+        <details id="arf-leyenda">
+          <summary>Cómo leer las flechas</summary>
+          <ul>
+            <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="33" y2="6" stroke="#3F5146" stroke-width="2.2"/><path d="M42 6 L32 1.5 L32 10.5Z" fill="#3F5146"/></svg>Influye</li>
+            <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="33" y2="6" stroke="#3F5146" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 6"/><path d="M41 6 L32 1.8 L32 10.2Z" fill="#FBF9F4" stroke="#3F5146" stroke-width="1.4"/></svg>Mi hipótesis</li>
+            <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="6" x2="38" y2="6" stroke="#b94a3d" stroke-width="2.2" stroke-dasharray="7 4"/><line x1="40" y1="1" x2="40" y2="11" stroke="#b94a3d" stroke-width="2.6"/></svg>Frena o inhibe</li>
+            <li><svg viewBox="0 0 44 12" aria-hidden="true"><line x1="2" y1="3.5" x2="34" y2="3.5" stroke="#5F8296" stroke-width="1.8"/><path d="M42 3.5 L34 0.5 L34 6.5Z" fill="#5F8296"/><line x1="10" y1="9" x2="42" y2="9" stroke="#5F8296" stroke-width="1.8"/><path d="M2 9 L10 6 L10 12Z" fill="#5F8296"/></svg>Se alimentan (bucle)</li>
+            <li class="ley-fuerza">Más gruesa y con punta más grande = más fuerza</li>
+            <li class="ley-fuerza">Esquinas muy redondeadas y borde punteado = contexto o moderador</li>
+          </ul>
+        </details>
+        <div id="connect-overlay">
+          <span>🔗 Toca el otro proceso, en el dibujo o en la lista</span>
+          <button onclick="cancelConnecting()">Cancelar (Esc)</button>
+        </div>
+        <div id="canvas-toolbar">
+          <button class="canvas-btn" onclick="canvasZoomIn()" title="Acercar" aria-label="Acercar">+</button>
+          <button class="canvas-btn" onclick="canvasZoomReset()" title="Ver todo" aria-label="Ver todo" style="font-size:13px;">1:1</button>
+          <button class="canvas-btn" onclick="canvasZoomOut()" title="Alejar" aria-label="Alejar">−</button>
+          <button class="canvas-btn" id="btn-fullscreen" onclick="toggleFullscreen()" title="Pantalla completa" aria-label="Pantalla completa" style="font-size:16px;">⛶</button>
+        </div>
+        <!-- Restos de la hoja inferior táctil (ya no se usa: el editor se abre directo) -->
+        <div id="node-info-sheet" hidden><span id="nis-label"></span><span id="nis-dim"></span><div id="nis-desc"></div><div id="nis-kernels"></div></div>
       </div>
-      <div id="node-detail" style="display:none; flex-direction:column; flex:1; overflow:hidden;">
-        <div style="padding:14px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:flex-start;">
-          <h3 style="font-size:13px; color:#4A5C52;">Editor de nodo</h3>
-          <button class="btn small ghost" onclick="closeNodeDetail()">✕ Cerrar</button>
-        </div>
-        <div style="flex:1; overflow-y:auto; padding:14px;">
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Etiqueta
-              <span class="tip-icon" data-tip="Nombre corto y reconocible del nodo. Idealmente en el lenguaje del paciente (lo que él dice, no la etiqueta técnica). Máx. 25 caracteres por línea.">i</span>
-            </label>
-            <input type="text" id="nd-label" oninput="updateSelectedNode()">
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Dimensión EEMM
-              <span class="tip-icon" data-tip="Las 6 dimensiones psicológicas (Afecto, Cognición, Atención, Self, Motivación, Conducta) más 2 niveles de encajamiento (Biofisiológico, Sociocultural). Determina la fila del nodo en la tabla EEMM.">i</span>
-            </label>
-            <select id="nd-dim" onchange="updateSelectedNode(); renderKernelsForSelected();"></select>
-          </div>
-          <div class="form-row" style="margin-bottom:10px;">
-            <div>
-              <label class="field-with-tip">Tipo de nodo
-                <span class="tip-icon" data-tip="Qué clase de fenómeno psicológico representa este nodo. Los moderadores (historia, contexto inmutable) se dibujan con esquinas redondeadas — convención del FACCD.">i</span>
-              </label>
-              <select id="nd-type" onchange="updateSelectedNode()"></select>
-            </div>
-            <div>
-              <label class="field-with-tip">Rol funcional
-                <span class="tip-icon" data-tip="Función de este nodo en la red: disparador (inicia), mantenedor (sostiene el ciclo), amplificador (lo intensifica), protector (amortigua), objetivo (blanco de intervención), resultado (cambio esperado).">i</span>
-              </label>
-              <select id="nd-role" onchange="updateSelectedNode()"></select>
-            </div>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Proceso meta-evolutivo (EEMM)
-              <span class="tip-icon" data-tip="Variación: ¿hay diversidad de respuestas o es rígido? · Selección: ¿bajo qué criterio se elige esta respuesta? · Retención: ¿qué persiste en el tiempo? · Contexto: ¿qué condiciones lo regulan? Determina la columna del nodo en la tabla EEMM.">i</span>
-            </label>
-            <div class="process-group" id="nd-process-group"></div>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Descripción clínica
-              <span class="tip-icon" data-tip="Describe el contenido específico de este proceso en este paciente. ¿Qué piensa, siente, siente en el cuerpo o hace exactamente? Usa detalles concretos del caso.">i</span>
-            </label>
-            <textarea id="nd-desc" oninput="updateSelectedNode()" style="min-height:60px;"></textarea>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Función en la red
-              <span class="tip-icon" data-tip="¿Qué hace este nodo en la red? ¿Qué activa, mantiene, inhibe o protege? ¿Cómo conecta con otros procesos? Esta es la clave del análisis funcional — más importante que el contenido.">i</span>
-            </label>
-            <textarea id="nd-fn" oninput="updateSelectedNode()" style="min-height:50px;"></textarea>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Evidencia clínica / datos que lo sostienen
-              <span class="tip-icon" data-tip="¿Qué del reporte del paciente, la observación en sesión o las medidas justifica este nodo y sus relaciones? Sin evidencia, el nodo es hipotético — anótalo para recordar qué confirmar.">i</span>
-            </label>
-            <textarea id="nd-evidence" oninput="updateSelectedNode()" style="min-height:48px;"></textarea>
-          </div>
-          <div style="margin-bottom:10px;">
-            <label class="field-with-tip">Medidas de proceso / resultado asociadas
-              <span class="tip-icon" data-tip="Paso 4 del PBT: ¿cómo medirías si este proceso cambia? Escala específica (PHQ-9, SUDS, ACQ), frecuencia de registro, observable conductual. Sin medición no puedes saber si la red se está modificando.">i</span>
-            </label>
-            <textarea id="nd-measures" oninput="updateSelectedNode()" style="min-height:48px;" placeholder="Escalas, registros diarios, frecuencia, intensidad, SUDS, observables..."></textarea>
-          </div>
-          <div class="form-row" style="margin-bottom:10px;">
-            <div>
-              <label class="field-with-tip">Confianza 1-5
-                <span class="tip-icon" data-tip="¿Cuánta confianza tienes en que este nodo y sus relaciones son correctos? 1 = hipótesis tentativa, 5 = bien confirmado por datos clínicos o medidas. Afecta el cálculo de perturbación.">i</span>
-              </label>
-              <input type="number" id="nd-confidence" min="1" max="5" onchange="updateSelectedNode()">
-            </div>
-            <div>
-              <label class="field-with-tip">Impacto 1-5
-                <span class="tip-icon" data-tip="Si perturbaras este nodo con un kernel efectivo, ¿cuánto impacto tendría en la red global? 1 = nodo periférico, 5 = nodo central cuyo cambio desestabilizaría todo el sistema desadaptativo.">i</span>
-              </label>
-              <input type="number" id="nd-impact" min="1" max="5" onchange="updateSelectedNode()">
-            </div>
-          </div>
-          <div class="form-row" style="margin-bottom:10px;">
-            <div>
-              <label class="field-with-tip">Accesibilidad 1-5
-                <span class="tip-icon" data-tip="¿Qué tan accesible es este nodo para intervenir terapéuticamente con este paciente ahora? 1 = muy difícil (alta resistencia, baja alianza, riesgo), 5 = muy accesible (motivado, malleable, seguro).">i</span>
-              </label>
-              <input type="number" id="nd-accessibility" min="1" max="5" onchange="updateSelectedNode()">
-            </div>
-            <div>
-              <label class="field-with-tip">Riesgo/costo 1-5
-                <span class="tip-icon" data-tip="¿Qué riesgo o costo tendría intervenir sobre este nodo? 1 = sin riesgo, 5 = alto riesgo (ideación suicida, fragilidad, posible desestabilización). Reduce el score de perturbación.">i</span>
-              </label>
-              <input type="number" id="nd-risk" min="1" max="5" onchange="updateSelectedNode()">
-            </div>
-          </div>
-          <div style="margin-bottom:12px; display:flex; gap:14px; align-items:center;">
-            <label style="display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-size:11px; cursor:pointer;">
-              <input type="checkbox" id="nd-central" onchange="updateSelectedNode()"> Nodo central de intervención
-              <span class="tip-icon" style="margin-left:2px;" data-tip="Marca los 3-6 nodos más importantes para la intervención: los que están en el bucle principal, tienen alto impacto o representan el mayor riesgo clínico. Aparecerán destacados en el Plan de tratamiento.">i</span>
-            </label>
-          </div>
 
-          <div style="padding:10px 0; border-top:1px solid #eee;">
-            <label class="field-with-tip" style="margin-bottom:8px;">Kernels sugeridos
-              <span class="tip-icon" data-tip="Kernels son técnicas de intervención con base empírica en mecanismo de cambio. Se filtran por dimensión EEMM del nodo. Los que selecciones aparecerán en el Plan de tratamiento con su protocolo paso a paso.">i</span>
-            </label>
-            <div id="nd-kernels"></div>
+      <!-- Editor de un proceso: lo esencial arriba; el resto en "Más detalles clínicos" -->
+      <div id="dafne-right">
+        <div id="node-detail-empty" style="display:none"></div>
+        <div id="node-detail" style="display:none;">
+          <div class="ed-cabeza">
+            <span class="ed-titulo">Proceso</span>
+            <span id="node-saved-hint">✓ Guardado</span>
+            <button type="button" class="ed-cerrar" onclick="closeNodeDetail()" aria-label="Cerrar">✕</button>
           </div>
-        </div>
+          <div class="ed-cuerpo">
+            <label class="ed-lbl" for="nd-label">Nombre, en palabras del paciente</label>
+            <input type="text" id="nd-label" oninput="updateSelectedNode()" autocomplete="off">
 
-        <div style="padding:10px 14px; border-top:1px solid #eee; display:flex; gap:6px; flex-wrap:wrap; background:#F8F5F1;">
-          <button class="btn small secondary" onclick="startConnecting()">→ Conectar con...</button>
-          <button class="btn small danger" onclick="deleteSelectedNode()">Eliminar</button>
+            <span class="ed-lbl">Qué es</span>
+            <div id="nd-tipos" class="ed-chips"></div>
+            <input type="hidden" id="nd-type">
+
+            <label class="ed-lbl" for="nd-desc">Cómo se da en este paciente</label>
+            <textarea id="nd-desc" oninput="updateSelectedNode()" rows="3" placeholder="Qué piensa, siente, hace o le pasa, con detalles del caso."></textarea>
+
+            <label class="ed-central"><input type="checkbox" id="nd-central" onchange="updateSelectedNode()"> <span>★ Central para intervenir</span></label>
+
+            <div class="ed-relaciones">
+              <span class="ed-lbl">Lleva a</span>
+              <div id="nd-salidas"></div>
+              <select id="nd-conectar" aria-label="Conectar con otro proceso" onchange="conectarDesdeEditor(this.value)"></select>
+              <div id="nd-entradas-bloque">
+                <span class="ed-lbl">Viene de</span>
+                <div id="nd-entradas"></div>
+              </div>
+            </div>
+
+            <details class="ed-mas" id="nd-mas">
+              <summary>Más detalles clínicos</summary>
+              <div class="ed-mas-cuerpo">
+                <label class="ed-lbl" for="nd-dim">Dimensión EEMM</label>
+                <select id="nd-dim" onchange="updateSelectedNode(); renderKernelsForSelected();"></select>
+                <span class="ed-nota">Se elige sola según “Qué es”. Cámbiala si hace falta (por ejemplo, Atención).</span>
+
+                <label class="ed-lbl" for="nd-role">Rol funcional</label>
+                <select id="nd-role" onchange="updateSelectedNode()"></select>
+
+                <span class="ed-lbl">Proceso meta-evolutivo</span>
+                <div class="process-group" id="nd-process-group"></div>
+
+                <label class="ed-lbl" for="nd-fn">Función en la red</label>
+                <textarea id="nd-fn" oninput="updateSelectedNode()" rows="2" placeholder="Qué activa, mantiene, inhibe o protege."></textarea>
+
+                <label class="ed-lbl" for="nd-evidence">Evidencia clínica</label>
+                <textarea id="nd-evidence" oninput="updateSelectedNode()" rows="2" placeholder="Qué del relato, la sesión o las medidas lo sostiene."></textarea>
+
+                <label class="ed-lbl" for="nd-measures">Cómo medirlo</label>
+                <textarea id="nd-measures" oninput="updateSelectedNode()" rows="2" placeholder="Escalas, registros, frecuencia, intensidad…"></textarea>
+
+                <span class="ed-lbl">Para elegir dónde intervenir (1 a 5)</span>
+                <div class="ed-puntajes">
+                  <label>Confianza<input type="number" id="nd-confidence" min="1" max="5" onchange="updateSelectedNode()"></label>
+                  <label>Impacto<input type="number" id="nd-impact" min="1" max="5" onchange="updateSelectedNode()"></label>
+                  <label>Accesibilidad<input type="number" id="nd-accessibility" min="1" max="5" onchange="updateSelectedNode()"></label>
+                  <label>Riesgo<input type="number" id="nd-risk" min="1" max="5" onchange="updateSelectedNode()"></label>
+                </div>
+
+                <span class="ed-lbl">Kernels sugeridos</span>
+                <div id="nd-kernels"></div>
+              </div>
+            </details>
+
+            <button type="button" class="ed-borrar" onclick="deleteSelectedNode()">Eliminar este proceso…</button>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Canvas hint — inside view-dafne so position:absolute is relative to it -->
-    <div id="canvas-mobile-hint">
-      <div style="text-align:center; padding:24px 20px; max-width:320px;">
-        <div style="font-size:40px; margin-bottom:12px;">🔲</div>
-        <strong style="display:block; font-size:14px; color:#4A5C52; margin-bottom:8px;">Mapa ARF</strong>
-        <p style="font-size:12px; color:#666; line-height:1.6; margin-bottom:16px;">
-          Esta vista está optimizada para pantalla grande.<br>
-          En el teléfono puedes ver y tocar el grafo, pero para editar nodos con detalle usa tablet o computadora.
-        </p>
-        <button class="btn small" onclick="closeMobileHint()" style="margin-right:8px;">Ver el grafo de todos modos</button>
-        <button class="btn small ghost" onclick="switchTab('formulation')">Ir a Formulación →</button>
-      </div>
-    </div>
+    <div id="canvas-mobile-hint" hidden></div>
   </div>
 
   <!-- ─── VISTA EEMM ─── -->
@@ -2904,7 +2847,7 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
     </div>
     <div style="background:#fff4e0; border-bottom:1px solid #e8d5a0; padding:8px 14px; font-size:11px; color:#7a5c1e; flex-shrink:0;">
       📚 <strong>Biblioteca de kernels:</strong> Esta pestaña administra las intervenciones disponibles globalmente.
-      Para asignar kernels a un nodo específico del caso, ve a <strong>DAFNE → selecciona el nodo → sección Kernels sugeridos</strong>.
+      Para asignar kernels a un proceso del caso: <strong>Mapa → toca el proceso → Más detalles clínicos → Kernels sugeridos</strong>.
     </div>
     <div id="kernels-main">
       <div id="kernels-list">
@@ -2953,68 +2896,104 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
 
   <!-- ─── VISTA MÉTODO EJE (GPS · PBAT · MAPA · compuertas) ─── -->
   <div id="view-eje" class="view">
-    <div id="eje-toolbar">
-      <span id="eje-title">Evaluaciones · GPS · RUMBO · MAPA (Método EJE)</span>
-      <span class="toolbar-info" id="eje-info">—</span>
-      <button class="btn small ghost" onclick="renderEJE()">↻ Actualizar</button>
-    </div>
     <div id="eje-content">
-      <div class="banner" style="margin-bottom:12px;">El paciente responde GPS, RUMBO, MAPA y los tests de tres formas: aquí en consulta, con un enlace por WhatsApp o en su app. Todo llega a este caso. <button class="btn small primary" style="margin-left:6px;" onclick="enviarEnlaceEvaluacion()">📲 Evaluar por enlace o en consulta</button></div>
-      <section class="evo-section" id="eje-ritmo-section">
-        <h2 class="evo-h2">Ritmo del ciclo</h2>
-        <p class="evo-sub">GPS cada sesión · RUMBO cada 4 · MAPA cada 8. El checkpoint no es un cronómetro: lo fijo es la costumbre de detenerse a mirar juntos.</p>
-        <div id="eje-ritmo"></div>
-      </section>
-      <section class="evo-section" id="eje-gps-section">
-        <h2 class="evo-h2">GPS — el pulso
-          <span class="eje-escribe" style="float:right; display:flex; gap:6px;">
-            <button class="btn small primary" onclick="startTestRunner('gps')">🖥 Aplicar en consulta</button>
-            <button class="btn small secondary" onclick="enviarEnlaceEvaluacion('gps')">📲 Enlace</button>
-          </span>
-        </h2>
-        <p class="evo-sub">Al cierre de cada sesión, el paciente responde en la tablet: 4 escalas (alianza y progreso, 0-100) + "¿qué me llevo?" y "esta semana yo…". Se guarda en la sesión seleccionada en Notas (<span id="eje-gps-current">—</span>). Dos GPS seguidos con alianza baja no son un dato del paciente: son un tema para tu supervisión.</p>
-        <div id="eje-gps-chart"></div>
-      </section>
-      <section class="evo-section" id="eje-pbat-section">
-        <h2 class="evo-h2">RUMBO — la curva (PBAT)
-          <span class="eje-escribe" style="float:right; display:flex; gap:6px;">
-            <button class="btn small primary" onclick="startTestRunner('rumbo')">🖥 Aplicar en consulta</button>
-            <button class="btn small secondary" onclick="enviarEnlaceEvaluacion('rumbo')">📲 Enlace</button>
-            <button class="btn small ghost" onclick="openPBATForm()">+ Ingreso manual</button>
-          </span>
-        </h2>
-        <p class="evo-sub">Medición de procesos cada 4 sesiones. El paciente responde en la tablet o el teléfono del terapeuta, ahí mismo en consulta.</p>
-        <div id="eje-pbat-form" style="display:none;"></div>
-        <div id="eje-pbat-chart"></div>
-        <div id="eje-pbat-list"></div>
-      </section>
-      <section class="evo-section" id="eje-mapa-section">
-        <h2 class="evo-h2">MAPA — el mapa
-          <span class="eje-escribe" style="float:right; display:flex; gap:6px;">
-            <button class="btn small primary" onclick="startTestRunner('mapa')">🖥 Aplicar batería en consulta</button>
-            <button class="btn small secondary" onclick="enviarEnlaceEvaluacion('mapa')">📲 Enlace</button>
-            <button class="btn small secondary" onclick="openMapaSheetPaste()">📊 Pegar respuestas (Sheets)</button>
-            <button class="btn small ghost" onclick="openMapaPaste()">📋 Informe</button>
-            <button class="btn small ghost" onclick="document.getElementById('mapa-docx-input').click()">📄 .docx</button>
-          </span>
-        </h2>
-        <input type="file" id="mapa-docx-input" accept=".docx" style="position:fixed; top:-100px; left:-100px; width:1px; height:1px; opacity:0;" onchange="onMapaDocx(event)">
-        <p class="evo-sub">Batería profunda: MPFI-24 + CFQ-7 + VQ + WHO-5. Basal tras la sesión 1 y en cada compuerta. Importa el informe generado por el sistema MAPA.</p>
-        <div id="eje-mapa-paste" style="display:none;"></div>
-        <div id="eje-mapa-records"></div>
-        <div id="eje-mapa-compare"></div>
-      </section>
-      <section class="evo-section" id="eje-compuerta-section">
-        <h2 class="evo-h2">Compuerta MAPA <button class="btn small secondary" style="float:right;" onclick="openCompuertaForm()">+ Registrar compuerta</button></h2>
-        <p class="evo-sub">Cerrar · Ciclo nuevo con formulación ajustada · Cambiar de estrategia. "Un ciclo más para ver qué pasa" sin formulación ajustada no es una opción.</p>
-        <div id="eje-compuerta-form" style="display:none;"></div>
-        <div id="eje-compuerta-list"></div>
-      </section>
-      <section class="evo-section" id="eje-versions-section">
-        <h2 class="evo-h2">Versiones del ARF</h2>
-        <p class="evo-sub">La red se versiona en cada MAPA. Nunca se edita la historia: la gracia es poner el mapa de la sesión 1 junto al de la 16 y ver qué se movió.</p>
-        <div id="eje-versions"></div>
-      </section>
+      <div id="ev-hoja">
+        <header class="fm-cabeza">
+          <h1 class="fm-titulo">Evaluaciones</h1>
+          <p class="fm-sub">GPS en cada sesión, RUMBO cada 4 y MAPA cada 8. El paciente responde aquí en consulta, por un enlace de WhatsApp o en su app; todo llega a este caso.</p>
+          <span class="toolbar-info" id="eje-info" hidden></span>
+        </header>
+
+        <section id="ev-hoy" class="ev-hoy">
+          <div id="ev-hoy-cuerpo"></div>
+          <details class="ev-ritmo" id="eje-ritmo-section">
+            <summary>Ver el ritmo del ciclo</summary>
+            <p class="fm-ayuda">El checkpoint no es un cronómetro: lo fijo es la costumbre de detenerse a mirar juntos.</p>
+            <div id="eje-ritmo"></div>
+          </details>
+        </section>
+
+        <section class="ev-card" id="eje-gps-section">
+          <div class="ev-cab">
+            <div class="ev-nombre"><strong>GPS</strong><span>El pulso · al cierre de cada sesión</span></div>
+            <div class="ev-ultimo" id="ev-gps-ultimo"></div>
+            <details class="ses-mas ev-aplicar eje-escribe">
+              <summary class="btn small primary">Aplicar ▾</summary>
+              <div class="ses-mas-menu">
+                <button type="button" onclick="this.closest('details').open=false; startTestRunner('gps')">En consulta (tablet o teléfono)</button>
+                <button type="button" onclick="this.closest('details').open=false; enviarEnlaceEvaluacion('gps')">Enviar un enlace</button>
+              </div>
+            </details>
+          </div>
+          <div class="ev-mini" id="ev-gps-mini"></div>
+          <details class="ev-detalle">
+            <summary>Ver detalle</summary>
+            <p class="fm-ayuda">4 escalas de alianza y progreso (0–100) más "¿qué me llevo?" y "esta semana yo…". Se guarda en la sesión elegida en Sesiones (<span id="eje-gps-current">—</span>). Dos GPS seguidos con alianza baja no son un dato del paciente: son un tema para tu supervisión.</p>
+            <div id="eje-gps-chart"></div>
+          </details>
+        </section>
+
+        <section class="ev-card" id="eje-pbat-section">
+          <div class="ev-cab">
+            <div class="ev-nombre"><strong>RUMBO</strong><span>La curva de procesos · cada 4 sesiones</span></div>
+            <div class="ev-ultimo" id="ev-rumbo-ultimo"></div>
+            <details class="ses-mas ev-aplicar eje-escribe">
+              <summary class="btn small primary">Aplicar ▾</summary>
+              <div class="ses-mas-menu">
+                <button type="button" onclick="this.closest('details').open=false; startTestRunner('rumbo')">En consulta (tablet o teléfono)</button>
+                <button type="button" onclick="this.closest('details').open=false; enviarEnlaceEvaluacion('rumbo')">Enviar un enlace</button>
+                <button type="button" onclick="this.closest('details').open=false; openPBATForm()">Ingresar resultados a mano</button>
+              </div>
+            </details>
+          </div>
+          <div class="ev-mini" id="ev-rumbo-mini"></div>
+          <div id="eje-pbat-form" style="display:none;"></div>
+          <details class="ev-detalle">
+            <summary>Ver detalle</summary>
+            <div id="eje-pbat-chart"></div>
+            <div id="eje-pbat-list"></div>
+          </details>
+        </section>
+
+        <section class="ev-card" id="eje-mapa-section">
+          <div class="ev-cab">
+            <div class="ev-nombre"><strong>MAPA</strong><span>La batería profunda · basal y cada 8 sesiones</span></div>
+            <div class="ev-ultimo" id="ev-mapa-ultimo"></div>
+            <details class="ses-mas ev-aplicar eje-escribe">
+              <summary class="btn small primary">Aplicar ▾</summary>
+              <div class="ses-mas-menu">
+                <button type="button" onclick="this.closest('details').open=false; startTestRunner('mapa')">Batería en consulta</button>
+                <button type="button" onclick="this.closest('details').open=false; enviarEnlaceEvaluacion('mapa')">Enviar un enlace</button>
+                <button type="button" onclick="this.closest('details').open=false; openMapaSheetPaste()">Pegar respuestas de Sheets</button>
+                <button type="button" onclick="this.closest('details').open=false; openMapaPaste()">Pegar el informe MAPA</button>
+                <button type="button" onclick="this.closest('details').open=false; document.getElementById('mapa-docx-input').click()">Subir el informe (.docx)</button>
+              </div>
+            </details>
+          </div>
+          <input type="file" id="mapa-docx-input" accept=".docx" style="position:fixed; top:-100px; left:-100px; width:1px; height:1px; opacity:0;" onchange="onMapaDocx(event)">
+          <div class="ev-mini" id="ev-mapa-mini"></div>
+          <div id="eje-mapa-paste" style="display:none;"></div>
+          <details class="ev-detalle">
+            <summary>Ver detalle</summary>
+            <p class="fm-ayuda">MPFI-24 + CFQ-7 + VQ + WHO-5. Basal tras la sesión 1 y en cada compuerta.</p>
+            <div id="eje-mapa-records"></div>
+            <div id="eje-mapa-compare"></div>
+          </details>
+        </section>
+
+        <details class="ev-card ev-plegable" id="eje-compuerta-section">
+          <summary><span class="ev-nombre"><strong>Compuerta y versiones del mapa</strong><span id="ev-comp-resumen">La decisión de cada 8 sesiones</span></span></summary>
+          <div class="ev-plegable-cuerpo">
+            <p class="fm-ayuda">Cerrar · ciclo nuevo con formulación ajustada · cambiar de estrategia. "Un ciclo más para ver qué pasa" sin formulación ajustada no es una opción.</p>
+            <button type="button" class="btn small secondary eje-escribe" onclick="openCompuertaForm()">+ Registrar compuerta</button>
+            <div id="eje-compuerta-form" style="display:none;"></div>
+            <div id="eje-compuerta-list"></div>
+            <h3 class="ev-h3" id="eje-versions-section">Versiones del mapa</h3>
+            <p class="fm-ayuda">El mapa se guarda en cada MAPA. La historia no se edita: la gracia es poner el de la sesión 1 junto al de la 16 y ver qué se movió.</p>
+            <div id="eje-versions"></div>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 
@@ -3023,15 +3002,14 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
     <div id="evolution-toolbar">
       <span id="evolution-title">Evolución del caso</span>
       <span class="toolbar-info" id="evolution-info">—</span>
-      <button class="btn small ghost" onclick="renderEvolution()">↻ Recalcular</button>
-      <button class="btn small ghost" onclick="printEvolution()">🖨 Imprimir / PDF</button>
-      <button class="btn small primary" id="btn-evo-ai" onclick="generateEvolutionNarrative()">✨ Análisis IA</button>
+      <button class="btn small ghost" onclick="printEvolution()">Imprimir o PDF</button>
+      <button class="btn small primary" id="btn-evo-ai" onclick="generateEvolutionNarrative()">Análisis de Dafne</button>
     </div>
     <div id="evolution-content">
       <div class="evo-empty" id="evolution-empty" style="display:none;"></div>
       <section class="evo-section" id="evo-narrative-section" style="display:none;">
-        <h2 class="evo-h2">Análisis clínico IA</h2>
-        <p class="evo-sub">Generado por Claude a partir de las sesiones, medidas y formulación. Revisa y ajusta según tu criterio clínico.</p>
+        <h2 class="evo-h2">Análisis de Dafne</h2>
+        <p class="evo-sub">Escrito por Dafne a partir de las sesiones, las medidas y la formulación. Revísalo con tu criterio clínico.</p>
         <div id="evo-narrative-content"></div>
       </section>
       <section class="evo-section" id="evo-risk-section">
@@ -3043,11 +3021,6 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
         <h2 class="evo-h2">Progreso de objetivos</h2>
         <p class="evo-sub">Estado de los objetivos de tratamiento definidos en la formulación.</p>
         <div id="evo-objectives"></div>
-      </section>
-      <section class="evo-section" id="evo-eje-section">
-        <h2 class="evo-h2">Medición Método EJE</h2>
-        <p class="evo-sub">GPS · RUMBO · MAPA — la lectura combinada proceso × síntoma con la que se decide en la compuerta. Detalle completo en la pestaña <strong>Método EJE</strong>.</p>
-        <div id="evo-eje"></div>
       </section>
       <section class="evo-section" id="evo-trend-section">
         <h2 class="evo-h2">Tendencia de medidas</h2>
@@ -3061,102 +3034,116 @@ Con este texto, Dafne puede armar el mapa (red de procesos, tabla EEMM y formula
     </div>
   </div>
 
-  <!-- ─── VISTA FORMULACION ─── -->
+  <!-- ─── VISTA FORMULACION (rediseño dic 2026: un documento con seis preguntas) ─── -->
   <div id="view-formulation" class="view">
-    <div id="formulation-toolbar">
-      <button class="btn small" onclick="renderFormulation()">↻ Actualizar análisis</button>
-      <button class="btn small secondary" onclick="draftFormulationFromNetwork()">Borrador desde red</button>
-      <span class="toolbar-info" id="formulation-info">—</span>
-    </div>
     <div id="formulation-content">
-      <div class="formulation-panel">
-        <h2>Diagnóstico basado en procesos</h2>
-        <p style="font-size:11px; color:#555; line-height:1.6; margin-bottom:14px;">
-          Este es el <strong>paso 5 del PBT</strong>: construir el relato integrador del caso. No es un diagnóstico categorial — es una hipótesis funcional de cómo se organizó y se mantiene el sufrimiento de este paciente. Puedes dejar que la IA genere un borrador inicial o escribirlo manualmente.
-        </p>
+      <div id="fm-hoja">
+        <header class="fm-cabeza">
+          <h1 class="fm-titulo">Formulación del caso</h1>
+          <p class="fm-sub">La hipótesis de cómo se formó y qué mantiene hoy el sufrimiento. No es un diagnóstico: es un mapa de trabajo que cambia con el caso.</p>
+          <span class="toolbar-info" id="formulation-info" hidden></span>
+        </header>
 
-        <label class="field-with-tip">Modelo / marco PBT elegido
-          <span class="tip-icon" data-tip="Paso 1 del PBT. ¿Qué modelo teórico guía la lectura de este caso? ACT, CFT, DBT, sistémico, RFT. Esto orienta qué kernels priorizarás y cómo conceptualizas los mecanismos de cambio.">i</span>
-        </label>
-        <select id="f-model-template" onchange="applyModelTemplate(this.value)" style="margin-bottom:8px;"></select>
-        <textarea id="f-model" placeholder="Describe el marco elegido y por qué encaja con este caso. Ej: 'ACT porque el patrón dominante es evitación experiencial sostenida por fusión cognitiva y valores poco claros...'" oninput="updateFormulationField('model', this.value)"></textarea>
+        <section id="fm-dafne" class="ses-dafne-like">
+          <img class="sd-cara" src="dafne-img/serena.png" alt="" width="46" height="46">
+          <div class="sd-txt">
+            <strong>Dafne</strong>
+            <span>Puede escribir un borrador a partir del mapa y las sesiones. Tú eliges qué usar; no reemplaza nada sin que lo decidas.</span>
+          </div>
+          <div class="sd-botones">
+            <button type="button" class="btn small primary" id="btn-fm-dafne" onclick="formulacionConDafne()">Escribir un borrador</button>
+            <details class="ses-mas" id="fm-mas">
+              <summary class="ses-link" aria-label="Más opciones">⋯</summary>
+              <div class="ses-mas-menu">
+                <button type="button" onclick="this.closest('details').open=false; draftFormulationFromNetwork()">Borrador rápido sin IA (solo rellena lo vacío)</button>
+              </div>
+            </details>
+          </div>
+        </section>
+        <div id="fm-espera" class="sd-espera" style="display:none;"><div class="ai-spinner"></div><div>Dafne está leyendo el mapa y las sesiones…</div></div>
+        <div id="fm-prop-resumen"></div>
 
-        <label class="field-with-tip">Hipótesis de desarrollo
-          <span class="tip-icon" data-tip="¿Cómo se fue organizando esta red a lo largo de la historia del paciente? Incluye eventos biográficos clave, aprendizajes tempranos, moderadores históricos. Esta es la explicación del por qué se formó la vulnerabilidad.">i</span>
-          <button type="button" class="field-insert-btn" onclick="openNodeInsertPicker('development')">+ nodo</button>
-        </label>
-        <textarea id="f-development" placeholder="¿Cómo aprendió el paciente a relacionarse con su experiencia de esta manera? ¿Qué eventos, contextos o vínculos fueron organizando esta red? Incluye historia de trauma, aprendizajes familiares, eventos vitales críticos..." oninput="updateFormulationField('development', this.value)"></textarea>
+        <section class="fm-card" data-campo="model">
+          <h2 class="fm-pregunta"><span class="fm-num">1</span> ¿Desde qué marco lo miro?</h2>
+          <p class="fm-ayuda">El modelo que guía la lectura del caso y qué kernels vas a priorizar.</p>
+          <select id="f-model-template" onchange="applyModelTemplate(this.value)"></select>
+          <textarea id="f-model" class="fm-texto" placeholder="Por qué este marco encaja con este caso…" oninput="updateFormulationField('model', this.value); crecerTexto(this)"></textarea>
+          <div class="fm-prop" id="fm-prop-model"></div>
+        </section>
 
-        <label class="field-with-tip">Hipótesis de mantenimiento actual
-          <span class="tip-icon" data-tip="¿Qué ciclos, moderadores y consecuencias sostienen el problema HOY, independientemente de su origen? Esta es la parte más importante para la intervención: si cambias el origen pero no el mantenedor, el problema persiste. Referencia el bucle principal.">i</span>
-          <button type="button" class="field-insert-btn" onclick="openNodeInsertPicker('maintenance')">+ nodo</button>
-        </label>
-        <textarea id="f-maintenance" placeholder="¿Qué ciclos están activos hoy? ¿Qué refuerzos sostienen los patrones problemáticos? ¿Qué moderadores (historia, contexto, biología) condicionan la red? Menciona el bucle principal y cómo se autoamplifica..." oninput="updateFormulationField('maintenance', this.value)"></textarea>
+        <section class="fm-card" data-campo="development">
+          <h2 class="fm-pregunta"><span class="fm-num">2</span> ¿Cómo se formó?</h2>
+          <p class="fm-ayuda">Historia, aprendizajes, vínculos y contextos que fueron armando esta red.</p>
+          <textarea id="f-development" class="fm-texto" placeholder="Qué fue organizando esta manera de relacionarse con su experiencia…" oninput="updateFormulationField('development', this.value); crecerTexto(this)"></textarea>
+          <div class="fm-pie"><button type="button" class="ses-link" onclick="openNodeInsertPicker('development')">+ Traer un proceso del mapa</button></div>
+          <div class="fm-prop" id="fm-prop-development"></div>
+        </section>
 
-        <label class="field-with-tip">Fortalezas / procesos protectores
-          <span class="tip-icon" data-tip="La red no es solo patología. ¿Qué valores, recursos, vínculos, repertorios adaptativos o procesos protectores están disponibles? Estos son los puntos de entrada positivos — la nueva red adaptativa que quieres amplificar.">i</span>
-          <button type="button" class="field-insert-btn" onclick="openNodeInsertPicker('strengths')">+ nodo</button>
-        </label>
-        <textarea id="f-strengths" placeholder="Recursos internos, valores activos, vínculos de apoyo, capacidades del paciente, episodios de apertura o flexibilidad. ¿Qué ya funciona, aunque sea parcialmente?" oninput="updateFormulationField('strengths', this.value)"></textarea>
+        <section class="fm-card" data-campo="maintenance">
+          <h2 class="fm-pregunta"><span class="fm-num">3</span> ¿Qué lo mantiene hoy?</h2>
+          <p class="fm-ayuda">Los ciclos y consecuencias que sostienen el problema ahora. Es lo que más importa para intervenir.</p>
+          <div id="fm-bucle"></div>
+          <textarea id="f-maintenance" class="fm-texto" placeholder="Qué ciclo se repite, qué lo refuerza y cómo se autoamplifica…" oninput="updateFormulationField('maintenance', this.value); crecerTexto(this)"></textarea>
+          <div class="fm-pie"><button type="button" class="ses-link" onclick="openNodeInsertPicker('maintenance')">+ Traer un proceso del mapa</button></div>
+          <div class="fm-prop" id="fm-prop-maintenance"></div>
+        </section>
 
-        <label class="field-with-tip">Objetivos clínicos derivados de la red
-          <span class="tip-icon" data-tip="Paso 6 del PBT: ¿qué cambios específicos en la red desestabilizarían el sistema desadaptativo? Los objetivos no son síntomas a eliminar — son procesos a modificar. Cada objetivo queda vinculado a su nodo; los marcados con rol 'Objetivo de cambio' se generan automáticamente.">i</span>
-        </label>
-        <div class="obj-toolbar">
-          <button type="button" class="btn small" onclick="generateObjectivesFromNodes()">⚙ Generar desde nodos</button>
-          <button type="button" class="btn small ghost" onclick="addManualObjective()">+ Objetivo manual</button>
-        </div>
-        <div id="objectives-editor"></div>
+        <section class="fm-card" data-campo="strengths">
+          <h2 class="fm-pregunta"><span class="fm-num">4</span> ¿Qué ya funciona?</h2>
+          <p class="fm-ayuda">Valores, recursos, vínculos y momentos de flexibilidad: la red que quieres amplificar.</p>
+          <textarea id="f-strengths" class="fm-texto" placeholder="Lo que ya funciona, aunque sea a medias…" oninput="updateFormulationField('strengths', this.value); crecerTexto(this)"></textarea>
+          <div class="fm-pie"><button type="button" class="ses-link" onclick="openNodeInsertPicker('strengths')">+ Traer un proceso del mapa</button></div>
+          <div class="fm-prop" id="fm-prop-strengths"></div>
+        </section>
 
-        <label class="field-with-tip" style="margin-top:14px;">Objetivo integrador (narrativa, opcional)
-          <span class="tip-icon" data-tip="Texto libre opcional para una síntesis narrativa de los objetivos del tratamiento, más allá de la lista vinculada a nodos.">i</span>
-        </label>
-        <textarea id="f-goals" placeholder="Síntesis narrativa de los objetivos del tratamiento, si la necesitas además de la lista vinculada de arriba..." oninput="updateFormulationField('goals', this.value)"></textarea>
+        <section class="fm-card fm-intervenir">
+          <h2 class="fm-pregunta">Dónde intervenir</h2>
+          <p class="fm-ayuda">Los procesos con más potencial de cambio según el mapa. Tócalos para verlos.</p>
+          <div id="perturbation-list"></div>
+          <details class="fm-calculo">
+            <summary>Ver todos y cómo se calcula</summary>
+            <div id="formulation-metrics"></div>
+            <div id="fm-ranking"></div>
+            <p class="fm-formula">Puntaje = impacto × 2 + accesibilidad + confianza + 2 si es central + 2 si está en el bucle principal − riesgo (máximo 23). Alto: 17 o más · Medio: 12 a 16. Los valores se ajustan en cada proceso, en "Más detalles clínicos".</p>
+          </details>
+        </section>
 
-        <label class="field-with-tip">Preguntas clínicas pendientes
-          <span class="tip-icon" data-tip="Paso 4 del PBT: ¿qué necesitas confirmar, medir o contrastar para refinar la red? Las hipótesis no confirmadas son puntos ciegos — anótalos para no perderlos de vista entre sesiones.">i</span>
-        </label>
-        <textarea id="f-questions" placeholder="¿Qué hipótesis de la red aún no tienen evidencia suficiente? ¿Qué quieres medir en las próximas sesiones? ¿Qué preguntas clínicas quedan abiertas?" oninput="updateFormulationField('questions', this.value)"></textarea>
-      </div>
+        <section class="fm-card" data-campo="goals">
+          <h2 class="fm-pregunta"><span class="fm-num">5</span> Objetivos</h2>
+          <p class="fm-ayuda">Procesos que buscas cambiar, cada uno vinculado al mapa y con un indicador de cambio.</p>
+          <div id="objectives-editor"></div>
+          <div class="fm-pie">
+            <button type="button" class="ses-link" onclick="generateObjectivesFromNodes()">Proponer desde el mapa</button>
+            <button type="button" class="ses-link" onclick="addManualObjective()">+ Añadir un objetivo</button>
+          </div>
+          <details class="fm-sintesis" id="fm-sintesis">
+            <summary>Síntesis narrativa (opcional)</summary>
+            <textarea id="f-goals" class="fm-texto" placeholder="Una síntesis de los objetivos en tus palabras…" oninput="updateFormulationField('goals', this.value); crecerTexto(this)"></textarea>
+          </details>
+          <div class="fm-prop" id="fm-prop-goals"></div>
+        </section>
 
-      <div class="formulation-panel">
-        <h2>Análisis de red</h2>
-        <div id="formulation-metrics"></div>
-        <h3 style="margin-top:14px;">⚡ Puntos de perturbación candidatos</h3>
-        <p style="font-size:10px; color:#666; line-height:1.5; margin-bottom:6px;">
-          Nodos ordenados por su potencial de perturbación. Los de mayor score son los candidatos prioritarios (paso 7 del PBT).
-        </p>
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:10px; align-items:center;">
-          <span style="background:#2E7D32; color:#fff; padding:2px 9px; border-radius:10px; font-weight:600;">17–23 Alta</span>
-          <span style="background:#8D6E3A; color:#fff; padding:2px 9px; border-radius:10px; font-weight:600;">12–16 Media</span>
-          <span style="background:#777; color:#fff; padding:2px 9px; border-radius:10px; font-weight:600;">0–11 Baja</span>
-          <span style="color:#999; font-style:italic; font-size:9px;">impacto×2 + accesibilidad + confianza + bono_central + bono_bucle − riesgo (máx. 23)</span>
-        </div>
-        <div id="perturbation-list"></div>
-        <h3 style="margin-top:18px;">🛡 Procesos adaptativos / protectores</h3>
-        <p style="font-size:10px; color:#666; line-height:1.5; margin-bottom:8px;">
-          Nodos con rol protector, tipo fortaleza o valor. Son los puntos de entrada positivos: la nueva red adaptativa que el tratamiento busca amplificar.
-        </p>
-        <div id="adaptive-list"></div>
-        <h3 style="margin-top:18px;">Preguntas clínicas pendientes</h3>
-        <textarea id="f-questions-side" style="display:none;"></textarea>
+        <section class="fm-card" data-campo="questions">
+          <h2 class="fm-pregunta"><span class="fm-num">6</span> Lo que todavía no sé</h2>
+          <p class="fm-ayuda">Hipótesis por confirmar y lo que quieres medir o explorar en las próximas sesiones.</p>
+          <textarea id="f-questions" class="fm-texto" placeholder="Qué falta confirmar…" oninput="updateFormulationField('questions', this.value); crecerTexto(this)"></textarea>
+          <div class="fm-prop" id="fm-prop-questions"></div>
+        </section>
       </div>
     </div>
   </div>
 
   <!-- ─── VISTA PLAN ─── -->
   <div id="view-plan" class="view">
-    <div id="plan-toolbar">
-      <button class="btn small secondary" onclick="generateAllProtocols()">⚙ Generar protocolos base</button>
-      <button class="btn small ghost" onclick="rebuildPlan()">↻ Regenerar</button>
-      <button class="btn small ghost" onclick="window.print()">🖨 Imprimir / PDF</button>
-      <span class="toolbar-info" id="plan-info">—</span>
-    </div>
-    <div style="padding:8px 16px; background:#f0f8f2; border-bottom:1px solid #c8dfd0; font-size:11px; color:#4A5C52; line-height:1.5; flex-shrink:0;">
-      <strong>Cómo usar el plan:</strong>
-      1. Toca <strong>Generar protocolos base</strong> para cargar los pasos clínicos de cada kernel desde la biblioteca.
-      2. Edita cada protocolo para adaptarlo a este caso específico — lo que escribas aquí se guarda en el archivo .json del caso.
-      3. Una vez editado, toca <strong>Imprimir / PDF</strong> para generar el documento clínico. Activa "Gráficos de fondo" en el diálogo de impresión para conservar los colores.
+    <div id="plan-toolbar" class="plan-pasos">
+      <button type="button" class="plan-paso" onclick="generateAllProtocols()"><span class="pp-num">1</span><span class="pp-txt"><strong>Generar</strong><small>Trae los pasos de cada kernel elegido en el mapa</small></span></button>
+      <span class="pp-flecha" aria-hidden="true">→</span>
+      <div class="plan-paso estatico"><span class="pp-num">2</span><span class="pp-txt"><strong>Ajustar</strong><small>Edita cada protocolo abajo para este caso</small></span></div>
+      <span class="pp-flecha" aria-hidden="true">→</span>
+      <button type="button" class="plan-paso" onclick="window.print()"><span class="pp-num">3</span><span class="pp-txt"><strong>Imprimir o PDF</strong><small>Activa "Gráficos de fondo" para ver los colores</small></span></button>
+      <span class="mapa-espacio"></span>
+      <button type="button" class="ses-link" onclick="rebuildPlan()" title="Vuelve a armar el documento con los datos actuales">↻ Rehacer el documento</button>
+      <span class="toolbar-info" id="plan-info" hidden>—</span>
     </div>
     <div id="plan-content">
       <div id="plan-paper"></div>
@@ -3820,6 +3807,7 @@ const SESSION_STATUS = [
   { key: 'cancelada_terapeuta', label: 'Cancelada por terapeuta',short: '⊘',  color: '#9E8E7A', counts: false, missed: false },
 ];
 const SESSION_STATUS_BY_KEY = Object.fromEntries(SESSION_STATUS.map(s => [s.key, s]));
+const ASISTENCIA_CORTA = { realizada: 'Asistió', programada: 'Programada', no_show: 'No asistió', cancelada_paciente: 'Canceló el paciente', cancelada_terapeuta: 'Cancelé yo' };
 
 // Adherencia a tareas entre sesiones
 const TASK_COMPLIANCE = [
@@ -3873,6 +3861,15 @@ const MODEL_TEMPLATES = [
 const DIM_BY_KEY = Object.fromEntries(DIMS.map(d => [d.key, d]));
 const LEVEL_BY_KEY = Object.fromEntries(LEVELS.map(l => [l.key, l]));
 const NODE_TYPE_BY_KEY = Object.fromEntries(NODE_TYPES.map(t => [t.key, t]));
+// El tipo de proceso decide la dimensión EEMM (decisión de David, 14 dic 2026).
+// Se puede cambiar a mano en "Más detalles clínicos" (p. ej. para Atención).
+const TIPO_A_DIM = {
+  pensamiento: 'cognicion', emocion: 'afecto', sensacion: 'biofisio', conducta: 'conducta',
+  contexto: 'sociocultural', consecuencia: 'conducta', valor: 'motivacion', fortaleza: 'self',
+  moderador: 'sociocultural',
+};
+function dimDeTipo(tipo) { return TIPO_A_DIM[tipo] || null; }
+const FUERZA_TXT = { 1: 'débil', 2: 'media', 3: 'fuerte' };
 const NODE_ROLE_BY_KEY = Object.fromEntries(NODE_ROLES.map(r => [r.key, r]));
 const EDGE_TYPE_BY_KEY = Object.fromEntries(EDGE_TYPES.map(t => [t.key, t]));
 const MODEL_TEMPLATE_BY_KEY = Object.fromEntries(MODEL_TEMPLATES.map(t => [t.key, t]));
@@ -4597,11 +4594,11 @@ initSessions();
 const TAB_GROUPS = [
   { key: 'caso',        label: 'Caso',        icono: 'caso',        tabs: [['caso', 'Portada'], ['patient', 'Datos'], ['historia', 'Historia clínica'], ['enviar', 'Enviar al paciente']] },
   { key: 'sesiones',    label: 'Sesiones',    icono: 'sesiones',    tabs: [['notes', 'Notas de sesión']] },
-  { key: 'mapa',        label: 'Mapa',        icono: 'mapa',        tabs: [['dafne', 'Diagrama ARF'], ['cycles', 'Bucles'], ['eemm', 'Tabla EEMM']] },
-  { key: 'formulacion', label: 'Formulación', icono: 'formulacion', tabs: [['formulation', 'Formulación'], ['plan', 'Plan de tratamiento'], ['kernels', 'Kernels']] },
+  { key: 'mapa',        label: 'Mapa',        icono: 'mapa',        tabs: [['dafne', 'Mapa'], ['eemm', 'Tabla EEMM'], ['cycles', 'Bucles', true]] },
+  { key: 'formulacion', label: 'Formulación', icono: 'formulacion', tabs: [['formulation', 'Formulación'], ['plan', 'Plan de tratamiento']] },
   { key: 'evaluar',     label: 'Evaluar',     icono: 'evaluar',     tabs: [['eje', 'Evaluaciones'], ['evolution', 'Evolución']] },
   // Fuera de la navegación principal: se llega desde el menú "Más"
-  { key: 'sistema',     label: 'Sistema',     oculto: true,         tabs: [['config', 'Configuración'], ['io', 'Archivos'], ['help', 'Ayuda']] },
+  { key: 'sistema',     label: 'Sistema',     oculto: true,         tabs: [['config', 'Configuración'], ['kernels', 'Biblioteca de kernels'], ['io', 'Archivos'], ['help', 'Ayuda']] },
 ];
 const GROUP_OF_TAB = {};
 TAB_GROUPS.forEach(g => g.tabs.forEach(([t]) => { GROUP_OF_TAB[t] = g.key; }));
@@ -4621,6 +4618,7 @@ const ICONOS = {
   descargar:   '<path d="M4 15.5V19.5h16v-4"/><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/>',
   ajustes:     '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   archivos:    '<path d="M3.5 7.5V18.5h17V9H11.5L9.5 6h-6z"/>',
+  kernels:     '<path d="M5 4.5h5.5v15H5z"/><path d="M13.5 4.5H19v15h-5.5z"/><path d="M7.5 8h1M16 8h1"/>',
   ayuda:       '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4c.3-1.4 1.3-2.2 2.6-2.2 1.5 0 2.6 1 2.6 2.3 0 1.9-2.6 2.1-2.6 4"/><circle cx="12.2" cy="16.9" r=".6"/>',
   equipo:      '<circle cx="12" cy="8.5" r="3"/><path d="M6.5 19c.5-3 2.7-4.7 5.5-4.7s5 1.7 5.5 4.7"/><circle cx="5" cy="10" r="2"/><circle cx="19" cy="10" r="2"/>',
   llave:       '<circle cx="8" cy="12" r="3.6"/><path d="M11.6 12H20.5M17.5 12v3M20.5 12v2.5"/>',
@@ -4918,7 +4916,7 @@ function renderGroupNav(activeTab) {
   if (subEl) {
     const group = TAB_GROUPS.find(g => g.key === groupKey);
     subEl.innerHTML = (group && group.tabs.length > 1)
-      ? group.tabs.map(([t, lb]) =>
+      ? group.tabs.filter(x => !x[2] || x[0] === activeTab).map(([t, lb]) =>
           `<button class="subtab ${t === activeTab ? 'active' : ''}" data-tab="${t}" onclick="switchTab('${t}')">${lb}</button>`).join('')
       : '';
     subEl.style.display = (group && group.tabs.length > 1) ? 'flex' : 'none';
@@ -5000,28 +4998,6 @@ renderPortada();
   try { guardado = localStorage.getItem('dafne_leyenda'); } catch (e) {}
   ley.open = guardado ? guardado === 'abierta' : window.innerWidth >= 769;
   ley.addEventListener('toggle', () => { try { localStorage.setItem('dafne_leyenda', ley.open ? 'abierta' : 'cerrada'); } catch (e) {} });
-})();
-// TEMPORAL — comparador de tipografías del rediseño. Solo aparece en localhost
-// (nunca en dafneterapeuta.ejehumano.com). Quitar cuando David elija.
-(function comparadorTipografia() {
-  if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
-  const OPC = { a: 'A · Fraunces + Figtree', b: 'B · Solo Figtree' };
-  let tipo = 'a';
-  try { tipo = localStorage.getItem('dafne_tipo_prueba') || 'a'; } catch (e) {}
-  document.documentElement.dataset.tipo = tipo;
-  document.addEventListener('DOMContentLoaded', () => {
-    const caja = document.createElement('div');
-    caja.id = 'comparador-tipo';
-    caja.innerHTML = '<span>Tipografía (prueba):</span>' + Object.entries(OPC).map(([k, v]) =>
-      `<button data-k="${k}" class="${k === tipo ? 'activo' : ''}">${v}</button>`).join('');
-    caja.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b) return;
-      document.documentElement.dataset.tipo = b.dataset.k;
-      try { localStorage.setItem('dafne_tipo_prueba', b.dataset.k); } catch (e2) {}
-      caja.querySelectorAll('button').forEach(x => x.classList.toggle('activo', x === b));
-    });
-    document.body.appendChild(caja);
-  });
 })();
 // La barra inferior y el menú están al final del documento: pintarlos cuando existan
 document.addEventListener('DOMContentLoaded', () => pintarIconos());
@@ -5289,8 +5265,8 @@ function openNodeEditor() {
   const id = state.nextNodeId++;
   const lugar = lugarLibreNodo();
   const newNode = {
-    id, label: 'Nuevo nodo', dim: 'afecto', process: '',
-    type: 'emocion', role: '', evidence: '', measures: '',
+    id, label: 'Nuevo proceso', dim: 'cognicion', process: '',
+    type: 'pensamiento', role: '', evidence: '', measures: '',
     confidence: 3, impact: 3, accessibility: 3, risk: 2,
     xp: lugar.xp, yp: lugar.yp,
     desc: '', fn: '', central: false, kernels: []
@@ -5300,42 +5276,124 @@ function openNodeEditor() {
   markDirty();
   renderAll();
   showNodeDetail(newNode);
-  setTimeout(() => { const i = document.getElementById('nd-label'); i.focus(); i.select(); }, 50);
+  setTimeout(() => { const i = document.getElementById('nd-label'); if (i) { i.focus(); i.select(); } }, 60);
 }
 
+// Tipos que se ofrecen como botones. "Medida" e "Intervención" solo aparecen
+// si un proceso ya los tiene (vienen de casos antiguos).
+const TIPOS_VISIBLES = ['pensamiento', 'emocion', 'sensacion', 'conducta', 'contexto', 'consecuencia', 'valor', 'fortaleza', 'moderador'];
+const TIPO_CORTO = { sensacion: 'Sensación', fortaleza: 'Recurso', moderador: 'Moderador', valor: 'Valor' };
+
 function showNodeDetail(n) {
-  // Con el panel derecho oculto, el editor sería invisible. En dispositivos
-  // táctiles la hoja inferior cubre la consulta rápida y el panel se abre solo
-  // al pulsar "Editar nodo"; con ratón no hay hoja, así que se revela aquí.
-  const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-  if (!isTouch) revealPanel('right');
+  if (!n) return;
+  const view = document.getElementById('view-dafne');
+  const yaAbierto = view.classList.contains('con-proceso');
+  view.classList.add('con-proceso');
   document.getElementById('node-detail-empty').style.display = 'none';
-  const det = document.getElementById('node-detail');
-  det.style.display = 'flex';
-  document.getElementById('nd-label').value = n.label.replace(/\n/g, '\\n');
-  document.getElementById('nd-dim').value = n.dim;
+  document.getElementById('node-detail').style.display = 'flex';
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v; };
+  setVal('nd-label', (n.label || '').replace(/\n/g, ' '));
+  setVal('nd-dim', n.dim);
   document.getElementById('nd-type').value = n.type || 'pensamiento';
-  document.getElementById('nd-role').value = n.role || '';
-  document.getElementById('nd-desc').value = n.desc || '';
-  document.getElementById('nd-fn').value = n.fn || '';
-  document.getElementById('nd-evidence').value = n.evidence || '';
-  document.getElementById('nd-measures').value = n.measures || '';
-  document.getElementById('nd-confidence').value = n.confidence || 3;
-  document.getElementById('nd-impact').value = n.impact || 3;
-  document.getElementById('nd-accessibility').value = n.accessibility || 3;
-  document.getElementById('nd-risk').value = n.risk || 2;
+  setVal('nd-role', n.role || '');
+  setVal('nd-desc', n.desc || '');
+  setVal('nd-fn', n.fn || '');
+  setVal('nd-evidence', n.evidence || '');
+  setVal('nd-measures', n.measures || '');
+  setVal('nd-confidence', n.confidence || 3);
+  setVal('nd-impact', n.impact || 3);
+  setVal('nd-accessibility', n.accessibility || 3);
+  setVal('nd-risk', n.risk || 2);
   document.getElementById('nd-central').checked = !!n.central;
-  // Process radio
   document.querySelectorAll('input[name="nd-process"]').forEach(r => r.checked = (r.value === (n.process || '')));
   document.querySelectorAll('.process-pick').forEach(p => p.classList.toggle('selected', p.dataset.p === (n.process || '')));
+  pintarTiposNodo(n);
+  pintarRelacionesNodo(n);
   renderKernelsForSelected();
+  // Abrir o cerrar el panel cambia el ancho del dibujo
+  if (!yaAbierto) setTimeout(() => { if (modoMapa() === 'dibujo') { resizeCanvas(); drawNet(); } }, 0);
+}
+
+function pintarTiposNodo(n) {
+  const cont = document.getElementById('nd-tipos');
+  if (!cont) return;
+  const tipos = TIPOS_VISIBLES.includes(n.type) || !n.type ? TIPOS_VISIBLES : [...TIPOS_VISIBLES, n.type];
+  cont.innerHTML = tipos.map(k => {
+    const t = NODE_TYPE_BY_KEY[k]; if (!t) return '';
+    return `<button type="button" class="ed-chip${n.type === k ? ' activo' : ''}" onclick="setTipoNodo('${k}')">${escapeHTML(TIPO_CORTO[k] || t.label)}</button>`;
+  }).join('');
+}
+
+// Elegir "Qué es" fija también la dimensión EEMM (se puede cambiar en Más detalles).
+function setTipoNodo(tipo) {
+  const n = state.nodes.find(x => x.id === state.selectedNodeId);
+  if (!n) return;
+  document.getElementById('nd-type').value = tipo;
+  const dim = dimDeTipo(tipo);
+  if (dim) document.getElementById('nd-dim').value = dim;
+  updateSelectedNode();
+  pintarTiposNodo(n);
+  renderKernelsForSelected();
+}
+
+// "Lleva a" (con fuerza a un toque) y "Viene de"; conectar eligiendo de una lista.
+function pintarRelacionesNodo(n) {
+  const sal = document.getElementById('nd-salidas');
+  const ent = document.getElementById('nd-entradas');
+  const sel = document.getElementById('nd-conectar');
+  if (!sal || !ent || !sel) return;
+  const nombre = id => { const x = state.nodes.find(k => k.id === id); return x ? nodePlain(x) : '?'; };
+  const fila = (e, otro, sentido) => {
+    const et = EDGE_TYPE_BY_KEY[e.type || 'aumenta'] || EDGE_TYPE_BY_KEY.aumenta;
+    const frena = et.sign === 'negative';
+    const flecha = e.bidir ? '⇄' : (sentido === 'sale' ? (frena ? '⊣' : '→') : '←');
+    const fuerza = [1, 2, 3].map(w => `<button type="button" class="${(e.w || 2) === w ? 'activo' : ''}" onclick="setFuerzaRelacion(${e.s},${e.t},${w})" title="Fuerza ${FUERZA_TXT[w]}">${FUERZA_TXT[w]}</button>`).join('');
+    return `<div class="ed-rel${frena ? ' frena' : ''}">
+      <span class="er-flecha" aria-hidden="true">${flecha}</span>
+      <span class="er-txt"><button type="button" class="er-nombre" onclick="selectNode(${otro})">${escapeHTML(nombre(otro))}</button>
+        <button type="button" class="er-tipo" onclick="openEdgeEditor(${e.s}, ${e.t}, state.edges.find(x=>x.s===${e.s}&&x.t===${e.t}))" title="Cambiar tipo, hipótesis o evidencia">${escapeHTML(et.label.toLowerCase())}${e.hipotesis ? ' · hipótesis' : ''} ✎</button></span>
+      ${sentido === 'sale' ? `<span class="er-fuerza" role="group" aria-label="Fuerza">${fuerza}</span>` : `<span class="er-fuerza-txt">${FUERZA_TXT[e.w || 2]}</span>`}
+    </div>`;
+  };
+  const salen = state.edges.filter(e => e.s === n.id || (e.bidir && e.t === n.id));
+  const entran = state.edges.filter(e => e.t === n.id && !e.bidir);
+  sal.innerHTML = salen.length ? salen.map(e => fila(e, e.s === n.id ? e.t : e.s, 'sale')).join('') : '<div class="ed-vacio">Todavía no lleva a ningún proceso.</div>';
+  ent.innerHTML = entran.map(e => fila(e, e.s, 'entra')).join('');
+  document.getElementById('nd-entradas-bloque').style.display = entran.length ? '' : 'none';
+  const conectados = new Set(state.edges.filter(e => e.s === n.id || e.t === n.id).map(e => e.s === n.id ? e.t : e.s));
+  const otros = state.nodes.filter(x => x.id !== n.id && !conectados.has(x.id))
+    .sort((a, b) => nodePlain(a).localeCompare(nodePlain(b), 'es'));
+  sel.innerHTML = `<option value="">+ Conectar con…</option>` +
+    otros.map(x => `<option value="${x.id}">${escapeHTML(nodePlain(x))}</option>`).join('');
+  sel.style.display = otros.length ? '' : 'none';
+}
+
+function conectarDesdeEditor(valor) {
+  const a = state.selectedNodeId, b = Number(valor);
+  if (!a || !b) return;
+  if (state.edges.some(e => (e.s === a && e.t === b) || (e.s === b && e.t === a))) { toast('Ya hay una relación entre esos dos'); return; }
+  state.edges.push({ s: a, t: b, w: 2, bidir: false, hipotesis: false, type: 'aumenta', evidence: '', confidence: 3 });
+  markDirty();
+  renderAll();
+  toast('Conectado. Ajusta la fuerza o toca ✎ para el tipo.');
+}
+
+function setFuerzaRelacion(s, t, w) {
+  const e = state.edges.find(x => x.s === s && x.t === t);
+  if (!e) return;
+  e.w = w;
+  markDirty();
+  renderAll();
 }
 
 function closeNodeDetail() {
   state.selectedNodeId = null;
-  document.getElementById('node-detail-empty').style.display = 'block';
+  const view = document.getElementById('view-dafne');
+  const estaba = view.classList.contains('con-proceso');
+  view.classList.remove('con-proceso');
   document.getElementById('node-detail').style.display = 'none';
   renderNodeList();
+  if (estaba && modoMapa() === 'dibujo') resizeCanvas();
   drawNet();
 }
 
@@ -5521,7 +5579,9 @@ function closeModal() { document.getElementById('modal').classList.remove('activ
 // ═══════════════════════════════════════════════════════════════════════════
 
 function renderNodeList() {
+  renderMapaLista();
   const c = document.getElementById('node-list');
+  if (!c) return;
   document.getElementById('count-nodes').textContent = state.nodes.length;
   if (!state.nodes.length) {
     c.innerHTML = `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:16px; padding:40px 20px; color:#888; text-align:center;">
@@ -5574,6 +5634,167 @@ function renderEdgeList() {
   }).join('');
 }
 
+// ── Mapa: modo dibujo / lista, bucle resaltado, ordenar ────────────────────
+function modoMapa() {
+  const v = document.getElementById('view-dafne');
+  return v && v.classList.contains('modo-lista') ? 'lista' : 'dibujo';
+}
+function setModoMapa(modo, sinGuardar) {
+  const v = document.getElementById('view-dafne');
+  if (!v) return;
+  v.classList.toggle('modo-lista', modo === 'lista');
+  document.querySelectorAll('.mapa-seg button').forEach(b => {
+    const on = b.dataset.modo === modo;
+    b.classList.toggle('activo', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (!sinGuardar) { try { localStorage.setItem('dafne_mapa_modo', modo); } catch (e) {} }
+  if (modo === 'lista') renderMapaLista();
+  else setTimeout(() => { resizeCanvas(); drawNet(); }, 0);
+}
+(function modoInicialMapa() {
+  let m = null;
+  try { m = localStorage.getItem('dafne_mapa_modo'); } catch (e) {}
+  if (window.innerWidth <= 768) m = 'lista';        // en el teléfono abre siempre en lista
+  setModoMapa(m === 'lista' ? 'lista' : 'dibujo', true);
+  const v = document.getElementById('view-dafne');
+  if (v) v.classList.remove('hide-left', 'hide-right');
+  const ck = document.getElementById('mapa-bucle');
+  if (ck) ck.checked = resaltarBucle();
+})();
+
+function resaltarBucle() {
+  try { return localStorage.getItem('dafne_resaltar_bucle') !== '0'; } catch (e) { return true; }
+}
+function setResaltarBucle(on) {
+  try { localStorage.setItem('dafne_resaltar_bucle', on ? '1' : '0'); } catch (e) {}
+  drawNet();
+  renderMapaLista();
+}
+
+// Lista: centrales primero; cada proceso con qué es, su rol y a qué lleva.
+function renderMapaLista() {
+  const cont = document.getElementById('dafne-lista');
+  if (!cont || modoMapa() !== 'lista') return;
+  if (!state.nodes.length) {
+    cont.innerHTML = `<div class="ml-vacio">
+      <img src="dafne-img/pensativa.png" alt="" width="84" height="84">
+      <strong>Todavía no hay procesos en el mapa</strong>
+      <span>Dafne puede armarlo desde las notas o la transcripción de una sesión, o puedes añadir el primero tú.</span>
+      <div class="ml-vacio-botones">
+        <button type="button" class="btn small primary" onclick="switchTab('notes')">Armarlo con Dafne</button>
+        <button type="button" class="btn small secondary" onclick="openNodeEditor()">+ Añadir un proceso</button>
+      </div></div>`;
+    return;
+  }
+  const nombre = id => { const x = state.nodes.find(k => k.id === id); return x ? nodePlain(x) : '?'; };
+  const bucle = resaltarBucle() ? (state.mainCycle || []).filter(id => state.nodes.some(n => n.id === id)) : [];
+  const item = n => {
+    const dim = DIM_BY_KEY[n.dim] || DIMS[0];
+    const t = NODE_TYPE_BY_KEY[n.type];
+    const rol = n.role && NODE_ROLE_BY_KEY[n.role] ? NODE_ROLE_BY_KEY[n.role].label.split(' / ')[0].toLowerCase() : '';
+    const sale = state.edges.filter(e => e.s === n.id || (e.bidir && e.t === n.id));
+    const lleva = sale.map(e => {
+      const otro = e.s === n.id ? e.t : e.s;
+      const et = EDGE_TYPE_BY_KEY[e.type || 'aumenta'] || EDGE_TYPE_BY_KEY.aumenta;
+      const signo = e.bidir ? '⇄' : (et.sign === 'negative' ? '⊣' : '→');
+      return `<span class="ml-rel${et.sign === 'negative' ? ' frena' : ''}${e.w === 3 ? ' fuerte' : ''}${e.hipotesis ? ' hipo' : ''}">${signo} ${escapeHTML(nombre(otro))}</span>`;
+    }).join('');
+    const enBucle = bucle.includes(n.id);
+    return `<button type="button" class="ml-item${n.id === state.selectedNodeId ? ' sel' : ''}${enBucle ? ' bucle' : ''}" onclick="selectNode(${n.id})">
+      <span class="ml-color" style="background:${dim.color}"></span>
+      <span class="ml-cuerpo">
+        <span class="ml-nombre">${escapeHTML(nodePlain(n))}${n.central ? ' <span class="ml-star" title="Central">★</span>' : ''}</span>
+        <span class="ml-meta">${escapeHTML(t ? (TIPO_CORTO[n.type] || t.label) : '')}${rol ? ' · ' + escapeHTML(rol) : ''}${enBucle ? ' · <span class="ml-en-bucle">en el bucle principal</span>' : ''}</span>
+        ${lleva ? `<span class="ml-lleva">${lleva}</span>` : ''}
+      </span>
+    </button>`;
+  };
+  const centrales = state.nodes.filter(n => n.central);
+  const otros = state.nodes.filter(n => !n.central);
+  const bucleTxt = bucle.length >= 2
+    ? `<div class="ml-bucle"><span class="ml-bucle-lbl">Bucle principal</span> ${bucle.map(id => escapeHTML(nombre(id))).join(' → ')} → <em>vuelve a empezar</em></div>` : '';
+  cont.innerHTML = `<div class="ml-hoja">
+    ${bucleTxt}
+    ${centrales.length ? `<div class="ml-titulo">Centrales para intervenir</div>${centrales.map(item).join('')}` : ''}
+    ${otros.length ? `<div class="ml-titulo">${centrales.length ? 'Otros procesos' : 'Procesos'}</div>${otros.map(item).join('')}` : ''}
+    <button type="button" class="ml-nuevo" onclick="openNodeEditor()">+ Añadir un proceso</button>
+  </div>`;
+}
+
+// Ordenar: distribución por fuerzas a partir de las posiciones actuales
+// (los conectados se acercan, los demás se separan), luego se encaja en el
+// lienzo y se quitan los solapes. Se puede deshacer.
+let _ordenAntes = null, _ordenTimer = null;
+function ordenarMapa() {
+  const ns = state.nodes;
+  if (ns.length < 2) { toast('Hace falta más de un proceso para ordenar'); return; }
+  if (!W) resizeCanvas();
+  _ordenAntes = ns.map(n => ({ id: n.id, xp: n.xp, yp: n.yp }));
+  const P = new Map(ns.map(n => [n.id, { x: n.xp * W, y: n.yp * H, dx: 0, dy: 0 }]));
+  const k = Math.sqrt((W * H) / ns.length) * 0.62;
+  const iters = 320;
+  for (let it = 0; it < iters; it++) {
+    const temp = Math.max(2, (W / 8) * (1 - it / iters));
+    P.forEach(p => { p.dx = 0; p.dy = 0; });
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+      const a = P.get(ns[i].id), b = P.get(ns[j].id);
+      let dx = a.x - b.x, dy = a.y - b.y; let dist = Math.hypot(dx, dy);
+      if (dist < 0.01) { dx = (i - j) || 1; dy = 1; dist = Math.hypot(dx, dy); }
+      const f = (k * k) / dist;
+      a.dx += dx / dist * f; a.dy += dy / dist * f; b.dx -= dx / dist * f; b.dy -= dy / dist * f;
+    }
+    state.edges.forEach(e => {
+      const a = P.get(e.s), b = P.get(e.t); if (!a || !b) return;
+      const dx = a.x - b.x, dy = a.y - b.y, dist = Math.max(0.01, Math.hypot(dx, dy));
+      const f = (dist * dist) / k * (0.6 + 0.2 * (e.w || 2));
+      a.dx -= dx / dist * f; a.dy -= dy / dist * f; b.dx += dx / dist * f; b.dy += dy / dist * f;
+    });
+    P.forEach(p => {
+      p.dx += (W / 2 - p.x) * 0.04 * k / 100; p.dy += (H / 2 - p.y) * 0.04 * k / 100;
+      const d = Math.max(0.01, Math.hypot(p.dx, p.dy));
+      p.x += p.dx / d * Math.min(d, temp); p.y += p.dy / d * Math.min(d, temp);
+    });
+  }
+  // Encajar en el lienzo con márgenes para las tarjetas
+  const xs = [...P.values()].map(p => p.x), ys = [...P.values()].map(p => p.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  const mx = 100, my = 50;
+  const sx = (W - 2 * mx) / Math.max(1, maxX - minX), sy = (H - 2 * my) / Math.max(1, maxY - minY);
+  P.forEach(p => { p.x = mx + (p.x - minX) * sx; p.y = my + (p.y - minY) * sy; });
+  // Quitar solapes entre tarjetas
+  for (let pasada = 0; pasada < 60; pasada++) {
+    let movio = false;
+    for (let i = 0; i < ns.length; i++) for (let j = i + 1; j < ns.length; j++) {
+      const a = P.get(ns[i].id), b = P.get(ns[j].id), sa = nodeSize(ns[i]), sb = nodeSize(ns[j]);
+      const ox = (sa.w + sb.w) / 2 + 24 - Math.abs(a.x - b.x), oy = (sa.h + sb.h) / 2 + 22 - Math.abs(a.y - b.y);
+      if (ox > 0 && oy > 0) {
+        movio = true;
+        if (ox / (sa.w + sb.w) < oy / (sa.h + sb.h)) { const s = (a.x < b.x ? -1 : 1) * ox / 2; a.x += s; b.x -= s; }
+        else { const s = (a.y < b.y ? -1 : 1) * oy / 2; a.y += s; b.y -= s; }
+      }
+    }
+    if (!movio) break;
+  }
+  ns.forEach(n => {
+    const p = P.get(n.id);
+    n.xp = Math.max(0.04, Math.min(0.96, p.x / W));
+    n.yp = Math.max(0.06, Math.min(0.94, p.y / H));
+  });
+  zoom = 1; panX = 0; panY = 0; ajustarVista();
+  markDirty(); drawNet();
+  const b = document.getElementById('btn-deshacer-orden');
+  if (b) { b.style.display = ''; clearTimeout(_ordenTimer); _ordenTimer = setTimeout(() => { b.style.display = 'none'; _ordenAntes = null; }, 20000); }
+  toast('Mapa ordenado. Si no te gusta, toca “Deshacer orden”.', 3500);
+}
+function deshacerOrden() {
+  if (!_ordenAntes) return;
+  _ordenAntes.forEach(o => { const n = state.nodes.find(x => x.id === o.id); if (n) { n.xp = o.xp; n.yp = o.yp; } });
+  _ordenAntes = null;
+  const b = document.getElementById('btn-deshacer-orden'); if (b) b.style.display = 'none';
+  markDirty(); drawNet();
+}
+
 function selectNode(id) {
   // En modo conectar, tocar un nodo (también en la lista) lo conecta.
   if (state.connectingFrom !== null) { finishConnecting(id); return; }
@@ -5596,18 +5817,66 @@ let panX = 0, panY = 0, panning = false, panStart = {x:0,y:0,mx:0,my:0};
 let zoom = 1.0;
 const ZOOM_MIN = 0.25, ZOOM_MAX = 4.0;
 
+// W y H son el espacio del mapa (las posiciones se guardan como fracción de él).
+// En pantallas chicas el espacio no baja de 860×600: el dibujo se ve completo,
+// alejado, y se acerca con zoom, en vez de amontonar las tarjetas.
+const MAPA_MIN_W = 860, MAPA_MIN_H = 600;
+let _vistaAjustada = false;
 function resizeCanvas() {
   const wrap = document.getElementById('dafne-canvas-wrap');
-  W = wrap.clientWidth; H = wrap.clientHeight;
-  canvas.width = W; canvas.height = H;
+  const cw = wrap.clientWidth, ch = wrap.clientHeight;
+  W = Math.max(cw, MAPA_MIN_W); H = Math.max(ch, MAPA_MIN_H);
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+  canvas.style.width = cw + 'px'; canvas.style.height = ch + 'px';
+  if (cw && (W > cw || H > ch)) { if (!_vistaAjustada) { ajustarVista(); _vistaAjustada = true; } }
+  else if (_vistaAjustada) { _vistaAjustada = false; zoom = 1; panX = 0; panY = 0; }
+}
+function ajustarVista() {
+  const wrap = document.getElementById('dafne-canvas-wrap');
+  const cw = wrap.clientWidth, ch = wrap.clientHeight;
+  if (!cw || !W) return;
+  zoom = Math.min(1, cw / W, ch / H);
+  panX = (cw - W * zoom) / 2; panY = (ch - H * zoom) / 2;
 }
 
+// Tamaño de la tarjeta: ancho fijo; alto según las líneas del nombre (con salto
+// automático) más la línea de "qué es".
+function fuenteNodo(n) {
+  return (n.central ? '600 13px' : '600 12.5px') + ' Figtree, -apple-system, "Segoe UI", sans-serif';
+}
+const _lineasCache = new Map();
+function lineasNodo(n) {
+  const ancho = (n.central ? 168 : 144) - 22;
+  const clave = (n.central ? 'c' : 'n') + '|' + (n.label || '');
+  if (_lineasCache.has(clave)) return _lineasCache.get(clave);
+  const c = ctx || document.createElement('canvas').getContext('2d');
+  c.save(); c.font = fuenteNodo(n);
+  const out = [];
+  // Los saltos manuales del nombre se ignoran: el texto se acomoda solo al ancho.
+  [(n.label || '').replace(/\n/g, ' ')].forEach(parrafo => {
+    let linea = '';
+    parrafo.split(/\s+/).filter(Boolean).forEach(pal => {
+      const prueba = linea ? linea + ' ' + pal : pal;
+      if (c.measureText(prueba).width <= ancho || !linea) linea = prueba;
+      else { out.push(linea); linea = pal; }
+    });
+    if (linea) out.push(linea);
+  });
+  c.restore();
+  const res = (out.length ? out : ['']).slice(0, 4);
+  if (out.length > 4) res[3] = res[3].replace(/\s*\S*$/, '') + '…';
+  if (_lineasCache.size > 500) _lineasCache.clear();
+  _lineasCache.set(clave, res);
+  return res;
+}
 function nodeSize(n) {
-  const lines = (n.label || '').split('\n').length;
-  const w = n.central ? 158 : 128;
-  const h = n.central ? Math.max(58, 26 + lines * 17) : Math.max(44, 22 + lines * 15);
+  const w = n.central ? 168 : 144;
+  const lineas = lineasNodo(n).length;
+  const h = Math.max(n.central ? 56 : 50, 22 + lineas * (n.central ? 16 : 15) + 13);
   return { w, h };
 }
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { _lineasCache.clear(); if (typeof drawNet === 'function' && W) drawNet(); });
 function nodePos(n) { return { x: n.xp * W, y: n.yp * H }; }
 
 function lighten(hex, amt) {
@@ -5641,13 +5910,9 @@ function rectExit(cx, cy, w, h, angle) {
 
 function drawNet() {
   if (!W) resizeCanvas();
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  // Grid
-  ctx.save();
-  ctx.strokeStyle = 'rgba(0,0,0,0.04)'; ctx.lineWidth = 1;
-  for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  ctx.restore();
 
   ctx.save();
   ctx.translate(panX, panY);
@@ -5678,7 +5943,7 @@ function drawEdge(e) {
   const ex2 = tgtEntry.x - Math.cos(angle) * 6;
   const ey2 = tgtEntry.y - Math.sin(angle) * 6;
 
-  const inMainCycle = isEdgeInMainCycle(e);
+  const inMainCycle = resaltarBucle() && isEdgeInMainCycle(e);
   const edgeType = EDGE_TYPE_BY_KEY[e.type || 'aumenta'] || EDGE_TYPE_BY_KEY.aumenta;
   // Notación de flechas (decisión de David, 12 dic 2026):
   //   · línea de PUNTOS  = hipótesis del terapeuta (el paciente no lo ha dicho)
@@ -5766,125 +6031,63 @@ function drawNode(n) {
   const dim = DIM_BY_KEY[n.dim] || DIMS[0];
   const type = NODE_TYPE_BY_KEY[n.type || 'pensamiento'];
   const isSel = n.id === state.selectedNodeId;
-  const inCycle = state.mainCycle.includes(n.id);
+  const inCycle = resaltarBucle() && state.mainCycle.includes(n.id);
   const isConnectingSource = state.connectingFrom === n.id;
   const x = p.x - s.w/2, y = p.y - s.h/2;
 
-  // FACCD convention: right-angled = manipulable, rounded = immutable moderator
+  // Convención FACCD: esquinas casi rectas = proceso modificable;
+  // muy redondeadas y borde punteado = moderador o contexto.
   const isModerator = (n.type === 'moderador' || n.type === 'contexto');
-  const nodeRadius = isModerator ? 14 : 2;
-  const haloRadiusOuter = isModerator ? 18 : 5;
-  const haloRadiusInner = isModerator ? 16 : 4;
+  const r = isModerator ? Math.min(22, s.h / 2) : 10;
 
-  const fill = n.central ? dim.color : lighten(dim.color, 0.55);
-  const border = n.central ? darken(dim.color, 0.2) : dim.color;
-  const textColor = n.central ? '#fff' : darken(dim.color, 0.5);
+  const fill = n.central ? dim.color : lighten(dim.color, 0.84);
+  const border = n.central ? darken(dim.color, 0.12) : lighten(dim.color, 0.25);
+  const textColor = n.central ? '#fff' : darken(dim.color, 0.62);
+  const subColor = n.central ? 'rgba(255,255,255,0.82)' : darken(dim.color, 0.3);
 
   ctx.save();
-  if (isSel || isConnectingSource) {
-    ctx.shadowColor = isConnectingSource ? '#7A9BAD' : dim.color;
-    ctx.shadowBlur = 14;
-  }
-
-  // Protector node: green dashed halo (outermost, drawn first)
-  if (n.role === 'protector') {
-    roundRect(ctx, x - 8, y - 8, s.w + 16, s.h + 16, haloRadiusOuter + 2);
-    ctx.strokeStyle = '#5aab8a'; ctx.lineWidth = 2;
-    ctx.setLineDash([5, 3]); ctx.globalAlpha = 0.85; ctx.stroke();
-    ctx.setLineDash([]); ctx.globalAlpha = 1;
-  }
-  // Objetivo node: solid blue halo (target ring)
-  if (n.role === 'objetivo') {
-    roundRect(ctx, x - 6, y - 6, s.w + 12, s.h + 12, haloRadiusOuter);
-    ctx.strokeStyle = '#5B8FCE'; ctx.lineWidth = 1.5;
-    ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
-  }
-  // Cycle outer dashed halo
+  // Halos con significado clínico: bucle principal, protector, objetivo
   if (inCycle) {
-    roundRect(ctx, x - 7, y - 7, s.w + 14, s.h + 14, haloRadiusOuter);
-    ctx.strokeStyle = '#7A9BAD'; ctx.lineWidth = 2;
-    ctx.setLineDash([3,3]); ctx.globalAlpha = 0.7; ctx.stroke();
-    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    roundRect(ctx, x - 6, y - 6, s.w + 12, s.h + 12, r + 6);
+    ctx.strokeStyle = '#7A9BAD'; ctx.lineWidth = 3; ctx.globalAlpha = 0.45; ctx.stroke(); ctx.globalAlpha = 1;
   }
-  // Central node soft halo
-  if (n.central) {
-    roundRect(ctx, x - 3, y - 3, s.w + 6, s.h + 6, haloRadiusInner);
-    ctx.strokeStyle = dim.color; ctx.lineWidth = 1;
-    ctx.globalAlpha = 0.3; ctx.stroke(); ctx.globalAlpha = 1;
+  if (n.role === 'protector') {
+    roundRect(ctx, x - 10, y - 10, s.w + 20, s.h + 20, r + 10);
+    ctx.strokeStyle = '#5aab8a'; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.globalAlpha = 0.8; ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  } else if (n.role === 'objetivo') {
+    roundRect(ctx, x - 10, y - 10, s.w + 20, s.h + 20, r + 10);
+    ctx.strokeStyle = '#5B8FCE'; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
   }
 
-  // Main rectangle — sharp corners for manipulable, rounded for moderators
-  roundRect(ctx, x, y, s.w, s.h, nodeRadius);
+  // Tarjeta con sombra suave
+  ctx.shadowColor = isConnectingSource ? 'rgba(122,155,173,0.7)' : isSel ? 'rgba(35,42,49,0.22)' : 'rgba(35,42,49,0.09)';
+  ctx.shadowBlur = isSel || isConnectingSource ? 16 : 8;
+  ctx.shadowOffsetY = isSel ? 3 : 2;
+  roundRect(ctx, x, y, s.w, s.h, r);
   ctx.fillStyle = fill; ctx.fill();
-  ctx.strokeStyle = isConnectingSource ? '#7A9BAD' : (isSel ? darken(dim.color, 0.3) : border);
-  ctx.lineWidth = isSel || isConnectingSource ? 2.5 : (n.central ? 2 : 1.4);
-  if (isModerator) ctx.setLineDash([4,3]);
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = isConnectingSource ? '#7A9BAD' : (isSel ? darken(dim.color, 0.35) : border);
+  ctx.lineWidth = isSel || isConnectingSource ? 2.4 : 1.2;
+  if (isModerator) ctx.setLineDash([4, 3]);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.shadowBlur = 0;
 
-  // Process badge top-right (V / S / R / C)
-  if (LEVEL_BY_KEY[n.process]) {
-    const tag = LEVEL_BY_KEY[n.process].short;
-    const bx = x + s.w - 13, by = y + 3;
-    ctx.beginPath();
-    roundRect(ctx, bx, by, 16, 14, 3);
-    ctx.fillStyle = darken(dim.color, 0.35);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 9px Arial';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(tag, bx + 8, by + 7);
-  }
-  // Node type badge bottom-left
-  if (type) {
-    const bx = x + 5, by = y + s.h - 17;
-    roundRect(ctx, bx, by, 24, 13, 3);
-    ctx.fillStyle = n.central ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.75)';
-    ctx.fill();
-    ctx.fillStyle = n.central ? '#fff' : darken(dim.color, 0.45);
-    ctx.font = 'bold 8px Arial';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(type.short, bx + 12, by + 6.5);
-  }
-  // Role badge bottom-right
-  const roleData = NODE_ROLE_BY_KEY[n.role || ''];
-  if (roleData && roleData.short) {
-    const rbw = 30, rbh = 13;
-    const bx = x + s.w - rbw - 4, by = y + s.h - rbh - 4;
-    roundRect(ctx, bx, by, rbw, rbh, 3);
-    ctx.fillStyle = roleData.color;
-    ctx.globalAlpha = 0.92;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 8px Arial';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(roleData.short, bx + rbw / 2, by + rbh / 2);
-  }
-  // Moderator indicator top-left
-  if (isModerator) {
-    ctx.fillStyle = n.central ? 'rgba(255,255,255,0.7)' : darken(dim.color, 0.3);
-    ctx.font = 'bold 9px Arial';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('◆', x + 4, y + 2);
-  }
-  // Central marker (star) top-left (shifted if moderator)
-  if (n.central) {
-    ctx.fillStyle = '#7A9BAD';
-    ctx.font = 'bold 11px Arial';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillText('★', x + (isModerator ? 16 : 4), y + 2);
-  }
-
-  // Label
+  // Nombre (con salto automático) y, debajo, qué es
+  const lineas = lineasNodo(n);
+  const lh = n.central ? 16 : 15;
+  const sub = type ? (TIPO_CORTO[n.type] || type.label) + (n.central ? '  ★' : '') : (n.central ? '★' : '');
+  const altoTexto = lineas.length * lh + (sub ? 13 : 0);
+  let ty = p.y - altoTexto / 2 + lh / 2;
   ctx.fillStyle = textColor;
-  ctx.font = `${n.central ? 'bold ' : ''}${n.central ? 12 : 11}px Arial`;
+  ctx.font = fuenteNodo(n);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const lines = (n.label || '').split('\n');
-  const lh = 14;
-  const totalH = (lines.length - 1) * lh;
-  lines.forEach((line, i) => ctx.fillText(line, p.x, p.y - totalH/2 + i*lh));
+  lineas.forEach((line, i) => ctx.fillText(line, p.x, ty + i * lh));
+  if (sub) {
+    ctx.fillStyle = subColor;
+    ctx.font = '500 10.5px Figtree, -apple-system, "Segoe UI", sans-serif';
+    ctx.fillText(sub, p.x, ty + lineas.length * lh - 1);
+  }
   ctx.restore();
 }
 
@@ -6286,6 +6489,9 @@ function syncFormulationForm() {
   });
   const modelSel = document.getElementById('f-model-template');
   if (modelSel) modelSel.value = f.modelTemplate || '';
+  const sint = document.getElementById('fm-sintesis');
+  if (sint && (f.goals || '').trim()) sint.open = true;
+  requestAnimationFrame(() => document.querySelectorAll('#view-formulation .fm-texto').forEach(crecerTexto));
 }
 
 function updateFormulationField(field, value) {
@@ -6313,10 +6519,10 @@ function applyModelTemplate(key) {
 // ═══════════════════════════════════════════════════════════════════════════
 
 const FORMULATION_FIELDS = [
-  { key: 'development', label: 'Hipótesis de desarrollo' },
-  { key: 'maintenance', label: 'Hipótesis de mantenimiento' },
-  { key: 'strengths',   label: 'Fortalezas / protectores' },
-  { key: 'model',       label: 'Modelo / marco' },
+  { key: 'development', label: '¿Cómo se formó?' },
+  { key: 'maintenance', label: '¿Qué lo mantiene hoy?' },
+  { key: 'strengths',   label: '¿Qué ya funciona?' },
+  { key: 'questions',   label: 'Lo que todavía no sé' },
 ];
 
 // Resaltado breve de feedback (qué cambió). Respeta reduced-motion vía CSS.
@@ -6439,7 +6645,7 @@ function renderNotesAISummary() {
   const dateStr = ai.date ? new Date(ai.date).toLocaleDateString('es', { day:'numeric', month:'short', year:'numeric' }) : '';
   cont.innerHTML = `
     <div class="nais-header" onclick="this.parentElement.classList.toggle('nais-open')">
-      <span class="nais-title">✨ Resumen de sesión · ${ai.nodesCount} nodos · ${ai.edgesCount} relaciones</span>
+      <span class="nais-title">Resumen de la sesión</span>
       <span style="display:flex;align-items:center;gap:8px;">
         <span class="nais-date">${dateStr}</span>
         <button class="nais-clear" onclick="event.stopPropagation();clearNotesAISummary()" title="Borrar resumen">✕</button>
@@ -6476,7 +6682,7 @@ function renderNotesSupervision() {
 
   cont.innerHTML = `
     <div class="nsup-header" onclick="this.parentElement.classList.toggle('nsup-open')">
-      <span class="nsup-title">🔍 Notas de supervisión${dateStr ? ' · ' + dateStr : ''}</span>
+      <span class="nsup-title">Notas para supervisión${dateStr ? ' · ' + dateStr : ''}</span>
       <span class="nsup-chevron">▾</span>
     </div>
     <div class="nsup-body">
@@ -6931,7 +7137,9 @@ function renderRiskCards() {
   const cont = document.getElementById('evo-risk-cards');
   if (!cont) return;
   const r = computeRiskAssessment();
-  cont.innerHTML = ['abandono', 'deterioro', 'recaida', 'estancamiento'].map(key => {
+  const claves = ['abandono', 'deterioro', 'recaida', 'estancamiento'];
+  const activas = claves.filter(k => r[k] && r[k].level !== 'ok');
+  const tarjeta = key => {
     const a = r[key], meta = RISK_META[key], lv = RISK_LEVEL[a.level];
     return `<div class="evo-risk-card" style="background:${lv.bg}; border-color:${lv.color};">
       <div class="evo-risk-head">
@@ -6941,7 +7149,14 @@ function renderRiskCards() {
       </div>
       <ul class="evo-risk-reasons">${a.reasons.map(x => `<li>${escapeHTML(x)}</li>`).join('')}</ul>
     </div>`;
-  }).join('');
+  };
+  // Rediseño dic 2026: solo se muestran las alertas activas; lo demás, en una línea.
+  const corto = { abandono: 'abandono', deterioro: 'deterioro', recaida: 'recaída', estancamiento: 'estancamiento' };
+  const enVerde = claves.filter(k => !activas.includes(k)).map(k => corto[k]);
+  cont.classList.remove('evo-risk-grid');
+  cont.innerHTML = (activas.length ? `<div class="evo-risk-grid">${activas.map(tarjeta).join('')}</div>` : '') +
+    (enVerde.length ? `<div class="evo-verde"><span class="evo-verde-dot"></span>${activas.length ? 'Sin señales en' : 'Sin señales de riesgo:'} ${enVerde.join(', ')}.</div>` : '') +
+    `<details class="evo-reglas"><summary>Ver cómo se calcula cada regla</summary><div class="evo-risk-grid">${claves.map(tarjeta).join('')}</div></details>`;
 }
 
 function renderTrendCharts() {
@@ -7103,46 +7318,221 @@ function renderFormulation() {
   renderObjectives();
   const stats = getNetworkStats();
   const info = document.getElementById('formulation-info');
-  if (info) info.textContent = `${stats.nodes} nodos · ${stats.edges} vínculos · ${stats.cycles} bucles detectados`;
+  if (info) info.textContent = `${stats.nodes} procesos · ${stats.edges} relaciones · ${stats.cycles} bucles`;
+
+  // Bucle principal, como recordatorio junto a "¿Qué lo mantiene hoy?"
+  const bucle = document.getElementById('fm-bucle');
+  if (bucle) {
+    const ns = (state.mainCycle || []).map(id => state.nodes.find(n => n.id === id)).filter(Boolean);
+    bucle.innerHTML = ns.length >= 2
+      ? `<div class="fm-bucle"><span>Bucle principal del mapa</span>${ns.map(n => escapeHTML(nodePlain(n))).join(' → ')} → <em>vuelve a empezar</em></div>` : '';
+  }
 
   const metrics = document.getElementById('formulation-metrics');
   if (metrics) {
     metrics.innerHTML = `
-      <div class="insight-card"><strong>Lectura rápida:</strong> ${renderNetworkReading(stats)}</div>
-      <div class="metric-row"><span>Nodos clínicos</span><span>${stats.nodes}</span></div>
-      <div class="metric-row"><span>Relaciones funcionales</span><span>${stats.edges}</span></div>
-      <div class="metric-row"><span>Bucles detectados</span><span>${stats.cycles}</span></div>
-      <div class="metric-row"><span>Nodos centrales</span><span>${stats.central}</span></div>
-      <div class="metric-row"><span>Moderadores</span><span>${stats.moderators}</span></div>
-      <div class="metric-row"><span>Relaciones inhibitorias/protectoras</span><span>${stats.inhibitory}</span></div>
-      <div class="metric-row"><span>Nodos con medidas</span><span>${stats.measured}</span></div>
-      <div class="metric-row"><span>Vínculos con evidencia</span><span>${stats.evidencedEdges}</span></div>
-    `;
+      <div class="fm-lectura"><strong>Lectura rápida:</strong> ${renderNetworkReading(stats)}</div>
+      <div class="fm-metricas">
+        <span><b>${stats.nodes}</b> procesos</span><span><b>${stats.edges}</b> relaciones</span>
+        <span><b>${stats.cycles}</b> bucles</span><span><b>${stats.central}</b> centrales</span>
+        <span><b>${stats.moderators}</b> moderadores</span><span><b>${stats.inhibitory}</b> que frenan o protegen</span>
+        <span><b>${stats.measured}</b> con medidas</span><span><b>${stats.evidencedEdges}</b> relaciones con evidencia</span>
+      </div>`;
   }
 
-  const ranked = [...state.nodes]
-    .sort((a, b) => scorePerturbationNode(b) - scorePerturbationNode(a))
-    .slice(0, 8);
+  const ranked = [...state.nodes].sort((a, b) => scorePerturbationNode(b) - scorePerturbationNode(a));
+  const nivel = s => s >= 17 ? ['alto', 'Alto'] : s >= 12 ? ['medio', 'Medio'] : ['bajo', 'Bajo'];
   const list = document.getElementById('perturbation-list');
   if (list) {
-    list.innerHTML = ranked.length ? ranked.map(n => {
+    list.innerHTML = ranked.length ? ranked.slice(0, 3).map(n => {
       const dim = DIM_BY_KEY[n.dim] || DIMS[0];
-      const role = NODE_ROLE_BY_KEY[n.role || ''];
-      const type = NODE_TYPE_BY_KEY[n.type || 'pensamiento'];
-      const s = scorePerturbationNode(n);
-      const scoreColor = s >= 17 ? '#4A5C52' : s >= 12 ? '#7A8C6E' : '#9aada6';
-      const scoreLabel = s >= 17 ? 'Alta' : s >= 12 ? 'Media' : 'Baja';
-      return `<div class="insight-card">
-        <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-          <strong style="color:${dim.color}; flex:1; cursor:pointer;" onclick="selectNode(${n.id}); switchTab('dafne');">${escapeHTML(n.label).replace(/\n/g, ' ')}</strong>
-          <span style="background:${scoreColor}; color:#fff; font-size:9px; font-weight:700; padding:2px 7px; border-radius:10px;" title="Score de perturbación: ${s}/23. Fórmula: impacto×2 + accesibilidad + confianza + bonus_central + bonus_bucle − riesgo">${s}/23 · ${scoreLabel}</span>
-        </div>
-        <div style="font-size:10px; color:#666;">${escapeHTML(type ? type.label : 'Nodo')} · ${escapeHTML(role && n.role ? role.label : 'Sin rol asignado')}</div>
-        <div style="font-size:10px; color:#888; margin-top:3px;">Impacto ${n.impact || 3} · Accesibilidad ${n.accessibility || 3} · Confianza ${n.confidence || 3} · Riesgo ${n.risk || 2}</div>
-        <button type="button" class="insert-node-btn" onclick="openFieldPickerForNode(${n.id})">↳ Insertar en hipótesis</button>
+      const [cls, txt] = nivel(scorePerturbationNode(n));
+      return `<div class="fm-proc">
+        <span class="fm-proc-color" style="background:${dim.color}"></span>
+        <button type="button" class="fm-proc-nombre" onclick="goToNode(${n.id})">${escapeHTML(nodePlain(n))}</button>
+        <span class="fm-nivel ${cls}">${txt}</span>
+        <span class="fm-porque">${escapeHTML(razonesIntervenir(n))}</span>
+        <button type="button" class="ses-link fm-llevar" onclick="openFieldPickerForNode(${n.id})">Llevar a la formulación</button>
       </div>`;
-    }).join('') : '<div class="empty-state">Crea nodos para estimar puntos de perturbación.</div>';
+    }).join('') : '<div class="fm-vacio">Cuando el mapa tenga procesos, aquí aparecerán los mejores puntos para intervenir.</div>';
   }
+  const todos = document.getElementById('fm-ranking');
+  if (todos) {
+    todos.innerHTML = ranked.map(n => {
+      const s = scorePerturbationNode(n);
+      return `<div class="fm-rank">
+        <button type="button" class="fm-proc-nombre" onclick="goToNode(${n.id})">${escapeHTML(nodePlain(n))}</button>
+        <span class="fm-rank-val">${s}/23 · ${nivel(s)[1].toLowerCase()}</span>
+        <span class="fm-rank-det">impacto ${n.impact || 3} · accesibilidad ${n.accessibility || 3} · confianza ${n.confidence || 3} · riesgo ${n.risk || 2}</span>
+      </div>`;
+    }).join('');
+  }
+  pintarPropuestasFormulacion();
+}
+
+// El porqué de cada candidato, en palabras.
+function razonesIntervenir(n) {
+  const r = [];
+  if (n.central) r.push('central');
+  if ((state.mainCycle || []).includes(n.id)) r.push('en el bucle principal');
+  if ((n.impact || 3) >= 4) r.push('mucho impacto en la red');
+  if ((n.accessibility || 3) >= 4) r.push('accesible en sesión');
+  else if ((n.accessibility || 3) <= 2) r.push('poco accesible todavía');
+  if ((n.confidence || 3) <= 2) r.push('hipótesis poco confirmada');
+  if ((n.risk || 2) >= 4) r.push('riesgo alto: ir con cuidado');
+  const rol = n.role && NODE_ROLE_BY_KEY[n.role] ? NODE_ROLE_BY_KEY[n.role].label.split(' / ')[0].toLowerCase() : '';
+  if (rol && !r.length) r.push(rol);
+  return r.length ? r.join(' · ') : 'puntaje medio en todo';
+}
+
+// Las cajas de texto crecen con lo escrito.
+function crecerTexto(el) {
+  if (!el || !el.offsetParent) return;
+  el.style.height = 'auto';
+  el.style.height = Math.max(96, el.scrollHeight + 2) + 'px';
+}
+
+// ── Borrador de Dafne: propone un texto por sección; el terapeuta decide ──
+let _propFormulacion = null;
+const CAMPOS_FORMULACION = [
+  ['model', '¿Desde qué marco lo miro?'], ['development', '¿Cómo se formó?'], ['maintenance', '¿Qué lo mantiene hoy?'],
+  ['strengths', '¿Qué ya funciona?'], ['goals', 'Síntesis de los objetivos'], ['questions', 'Lo que todavía no sé'],
+];
+
+async function formulacionConDafne() {
+  if (!state.nodes.length && !state.sessions.some(s => (s.notes || '').trim())) {
+    toast('Primero arma el mapa o escribe notas de alguna sesión'); return;
+  }
+  const btn = document.getElementById('btn-fm-dafne');
+  const espera = document.getElementById('fm-espera');
+  if (btn) btn.disabled = true;
+  if (espera) espera.style.display = 'block';
+  try {
+    const p = state.patient || {};
+    const f = state.formulation || {};
+    const byId = new Map(state.nodes.map(n => [n.id, nodePlain(n)]));
+    const nodos = state.nodes.map(n => {
+      const t = (NODE_TYPE_BY_KEY[n.type] || {}).label || n.type || '';
+      const rol = n.role && NODE_ROLE_BY_KEY[n.role] ? NODE_ROLE_BY_KEY[n.role].label : '';
+      return `- «${nodePlain(n)}» · ${t}${rol ? ' · ' + rol : ''}${n.central ? ' · CENTRAL' : ''}${n.desc ? ': ' + n.desc.replace(/\s+/g, ' ').slice(0, 220) : ''}${n.fn ? ' | Función: ' + n.fn.replace(/\s+/g, ' ').slice(0, 160) : ''}`;
+    }).join('\n');
+    const flechas = state.edges.map(e => `- ${byId.get(e.s)} ${e.bidir ? '⇄' : '→'} ${byId.get(e.t)} (${(EDGE_TYPE_BY_KEY[e.type || 'aumenta'] || {}).label || e.type}, ${FUERZA_TXT[e.w || 2]}${e.hipotesis ? ', hipótesis' : ''})`).join('\n');
+    const bucle = (state.mainCycle || []).map(id => byId.get(id)).filter(Boolean).join(' → ');
+    // Sesiones: las más recientes primero, hasta ~14.000 caracteres
+    let presupuesto = 14000;
+    const sesiones = [];
+    for (let i = state.sessions.length - 1; i >= 0 && presupuesto > 0; i--) {
+      const s = state.sessions[i];
+      const txt = (s.notes || '').trim();
+      if (!txt) continue;
+      const corte = txt.slice(0, Math.min(2500, presupuesto));
+      presupuesto -= corte.length;
+      sesiones.unshift(`--- Sesión ${i + 1}${s.date ? ' (' + s.date + ')' : ''} ---\n${corte}${corte.length < txt.length ? '…' : ''}`);
+    }
+    const actual = CAMPOS_FORMULACION.map(([k, lbl]) => `## ${lbl} [${k}]\n${(f[k] || '').trim() || '(vacío)'}`).join('\n\n');
+    const objetivos = (f.objectives || []).map(o => `- ${o.text || ''}${o.indicator ? ' (indicador: ' + o.indicator + ')' : ''}`).join('\n');
+    const prompt = `Eres Dafne, asistente clínica de EJE — Procesos de Cambio Humano, experta en Process-Based Therapy (PBT), el modelo EEMM y análisis de red funcional.
+
+Escribe un borrador de la formulación de este caso, sección por sección. El terapeuta revisará cada sección y decidirá si la usa. Reglas:
+- Español clínico claro, en prosa (no listas largas), 1 a 3 párrafos breves por sección.
+- Basa todo en el mapa y las notas. No inventes datos biográficos que no aparezcan.
+- Usa los nombres de los procesos del mapa entre comillas cuando los menciones.
+- Si una sección ya tiene un texto bueno y el material no aporta nada nuevo, devuelve "" en esa sección. Si la mejoras, devuelve la versión completa mejorada.
+- "model": el marco que mejor encaja y por qué. "development": cómo se formó la red. "maintenance": qué la mantiene hoy, empezando por el bucle principal. "strengths": lo que ya funciona. "goals": síntesis narrativa de los objetivos (procesos a cambiar, no síntomas a eliminar). "questions": lo que falta confirmar o medir.
+
+Responde ÚNICAMENTE con un objeto JSON:
+{"resumen":"1 oración sobre el borrador","model":"","development":"","maintenance":"","strengths":"","goals":"","questions":""}
+
+=== PACIENTE ===
+Edad: ${p.age || '—'} · Modalidad: ${p.modality || '—'}
+Motivo de consulta: ${(p.reason || '—').slice(0, 1200)}
+Antecedentes: ${(p.notes || '—').slice(0, 800)}
+
+=== MAPA: PROCESOS ===
+${nodos || '(sin procesos)'}
+
+=== MAPA: RELACIONES ===
+${flechas || '(sin relaciones)'}
+
+Bucle principal: ${bucle || '(no marcado)'}
+
+=== OBJETIVOS YA DEFINIDOS ===
+${objetivos || '(ninguno)'}
+
+=== FORMULACIÓN ACTUAL ===
+${actual}
+
+=== NOTAS DE SESIÓN (de la más antigua a la más reciente) ===
+${sesiones.join('\n\n') || '(sin notas)'}`;
+
+    const raw = await callClaudeAPI({ max_tokens: 6000, messages: [{ role: 'user', content: prompt }] });
+    const rawJSON = extractFirstBalancedJSON(raw);
+    if (!rawJSON) throw new Error('Dafne no devolvió una respuesta con formato válido. Intenta de nuevo.');
+    const parsed = JSON.parse(sanitizeJSONString(rawJSON));
+    const campos = {};
+    CAMPOS_FORMULACION.forEach(([k]) => {
+      const t = String(parsed[k] || '').trim();
+      if (t && t !== (f[k] || '').trim()) campos[k] = t;
+    });
+    _propFormulacion = { date: new Date().toISOString(), resumen: String(parsed.resumen || '').trim(), campos };
+    pintarPropuestasFormulacion();
+    const n = Object.keys(campos).length;
+    toast(n ? `Dafne propuso texto para ${n} sección${n > 1 ? 'es' : ''}. Revísalo en cada una.` : 'Dafne no ve nada que cambiar en la formulación');
+    const primero = document.querySelector('.fm-prop.con-propuesta');
+    if (primero) primero.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (err) {
+    if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
+    else toast('No se pudo escribir el borrador: ' + err.message, 6000);
+  } finally {
+    if (btn) btn.disabled = false;
+    if (espera) espera.style.display = 'none';
+  }
+}
+
+function pintarPropuestasFormulacion() {
+  const campos = (_propFormulacion && _propFormulacion.campos) || {};
+  CAMPOS_FORMULACION.forEach(([k]) => {
+    const caja = document.getElementById('fm-prop-' + k);
+    if (!caja) return;
+    const t = campos[k];
+    caja.classList.toggle('con-propuesta', !!t);
+    if (!t) { caja.innerHTML = ''; return; }
+    const hay = ((state.formulation || {})[k] || '').trim();
+    caja.innerHTML = `<div class="fm-prop-cab"><img src="dafne-img/serena.png" alt="" width="22" height="22"> Propuesta de Dafne</div>
+      <div class="fm-prop-texto">${escapeHTML(t)}</div>
+      <div class="fm-prop-botones">
+        <button type="button" class="btn small primary" onclick="usarPropuestaFormulacion('${k}','reemplazar')">${hay ? 'Usar en lugar de lo actual' : 'Usar este texto'}</button>
+        ${hay ? `<button type="button" class="btn small secondary" onclick="usarPropuestaFormulacion('${k}','anadir')">Añadir al final</button>` : ''}
+        <button type="button" class="ses-link" onclick="usarPropuestaFormulacion('${k}','descartar')">Descartar</button>
+      </div>`;
+  });
+  const res = document.getElementById('fm-prop-resumen');
+  if (res) {
+    const n = Object.keys(campos).length;
+    res.innerHTML = n ? `<div class="fm-prop-aviso"><span>${_propFormulacion.resumen ? escapeHTML(_propFormulacion.resumen) + ' ' : ''}Hay ${n} propuesta${n > 1 ? 's' : ''} de Dafne esperando en las secciones.</span>
+      <button type="button" class="ses-link" onclick="descartarPropuestasFormulacion()">Descartar todas</button></div>` : '';
+  }
+}
+
+function usarPropuestaFormulacion(k, modo) {
+  if (!_propFormulacion || !_propFormulacion.campos[k]) return;
+  if (modo !== 'descartar') {
+    if (!state.formulation) state.formulation = {};
+    const t = _propFormulacion.campos[k];
+    const cur = (state.formulation[k] || '').replace(/\s+$/, '');
+    state.formulation[k] = modo === 'anadir' && cur ? cur + '\n\n' + t : t;
+    markDirty();
+    if (k === 'goals') { const d = document.getElementById('fm-sintesis'); if (d) d.open = true; }
+  }
+  delete _propFormulacion.campos[k];
+  syncFormulationForm();
+  pintarPropuestasFormulacion();
+  if (modo !== 'descartar') flashEl(document.getElementById('f-' + k));
+}
+
+function descartarPropuestasFormulacion() {
+  _propFormulacion = null;
+  pintarPropuestasFormulacion();
 }
 
 function renderNetworkReading(stats) {
@@ -8343,6 +8733,108 @@ function renderEJE() {
   renderMapaCompare();
   renderCompuertaList();
   renderArfVersions();
+  renderEvHoy();
+  renderEvResumenes();
+}
+
+// ── Evaluar (rediseño dic 2026): qué toca hoy + resumen de cada medición ──
+function evQueToca() {
+  const r = ejeRitmoInfo();
+  const s = currentSession();
+  const gpsHoy = s && gpsAnswered(s.gps);
+  if (r.basalPending) return { kind: 'mapa', titulo: 'Falta el MAPA basal', texto: 'Se aplica tras la sesión 1. Sin basal, la primera compuerta no tiene contra qué compararse.', urgente: true };
+  if (r.mapaOverdue) return { kind: 'mapa', titulo: 'Toca MAPA y compuerta', texto: `Ya van ${r.n} sesiones: es momento de la batería profunda y de decidir en la compuerta.`, urgente: true };
+  if (r.pbatOverdue) return { kind: 'rumbo', titulo: 'Toca RUMBO', texto: `Ya van ${r.n} sesiones y el RUMBO va cada 4.`, urgente: true };
+  if (!gpsHoy && s) return { kind: 'gps', titulo: `GPS de la sesión ${state.currentSessionIdx + 1}`, texto: 'Al cierre, el paciente responde en 1 minuto cómo va la alianza y el progreso.' };
+  return null;
+}
+
+function renderEvHoy() {
+  const cont = document.getElementById('ev-hoy-cuerpo');
+  if (!cont) return;
+  const r = ejeRitmoInfo();
+  const t = evQueToca();
+  const proximo = [];
+  proximo.push(`RUMBO en la sesión ${r.nextPBAT}`);
+  proximo.push(`MAPA y compuerta en la ${r.nextMAPA}`);
+  const lectura = (typeof mapaLecturaCombinada === 'function') ? mapaLecturaCombinada() : null;
+  const alerta = ejeAlianzaAlert();
+  cont.innerHTML = `
+    <div class="ev-hoy-fila">
+      <div class="ev-hoy-txt">
+        <span class="ev-hoy-lbl">Qué toca hoy</span>
+        <strong class="ev-hoy-tit">${t ? escapeHTML(t.titulo) : 'Todo al día ✓'}</strong>
+        <span class="ev-hoy-sub">${t ? escapeHTML(t.texto) + ' ' : ''}Lo próximo: ${proximo.join(' · ')}.</span>
+      </div>
+      ${t ? `<div class="ev-hoy-botones eje-escribe">
+        <button type="button" class="btn primary" onclick="startTestRunner('${t.kind}')">Evaluar en consulta</button>
+        <button type="button" class="btn secondary" onclick="enviarEnlaceEvaluacion('${t.kind}')">Enviar enlace</button>
+      </div>` : `<div class="ev-hoy-botones eje-escribe"><button type="button" class="btn secondary" onclick="enviarEnlaceEvaluacion()">Evaluar otra cosa…</button></div>`}
+    </div>
+    ${alerta ? `<div class="ev-alerta"><strong>Alianza baja:</strong> ${escapeHTML(alerta)} Llévalo a supervisión.</div>` : ''}
+    ${lectura ? `<div class="ev-lectura"><strong>Lectura combinada:</strong> ${lectura.lectura}. ${lectura.accion}</div>` : ''}`;
+  const det = document.getElementById('eje-ritmo-section');
+  if (det && t && t.urgente) det.open = true;
+}
+
+// Gráfico mínimo: una o dos líneas, sin ejes.
+function evMini(series, maxY) {
+  const W = 300, H = 46, pad = 4;
+  const n = Math.max(...series.map(s => s.vals.length), 0);
+  if (n < 2) return '';
+  const x = i => pad + i * (W - 2 * pad) / (n - 1);
+  const y = v => H - pad - (H - 2 * pad) * (v / (maxY || 100));
+  const lineas = series.map(s => {
+    const pts = s.vals.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean);
+    if (pts.length < 2) return '';
+    const ult = pts[pts.length - 1].split(',');
+    return `<polyline points="${pts.join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+      <circle cx="${ult[0]}" cy="${ult[1]}" r="3" fill="${s.color}"/>`;
+  }).join('');
+  const ley = series.map(s => `<span><i style="background:${s.color}"></i>${escapeHTML(s.label)}</span>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="ev-mini-svg" aria-hidden="true">${lineas}</svg><div class="ev-mini-ley">${ley}</div>`;
+}
+
+function renderEvResumenes() {
+  const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const num = (v, suf) => v == null || isNaN(v) ? '—' : Math.round(v) + (suf || '');
+  // GPS
+  const sess = realizedSessions();
+  const conGPS = sess.filter(s => gpsAnswered(s.gps));
+  const ultG = conGPS[conGPS.length - 1];
+  set('ev-gps-ultimo', ultG
+    ? `<span class="ev-val"><b>${num(gpsAlianza(ultG.gps))}</b> alianza</span><span class="ev-val"><b>${num(gpsProgreso(ultG.gps))}</b> progreso</span>`
+    : '<span class="ev-sin">Sin registros todavía</span>');
+  set('ev-gps-mini', evMini([
+    { label: 'Alianza', color: '#4A5C52', vals: sess.map(s => gpsAlianza(s.gps)) },
+    { label: 'Progreso', color: '#C89B5A', vals: sess.map(s => gpsProgreso(s.gps)) },
+  ], 100));
+  // RUMBO
+  const recs = state.pbat || [];
+  const ultR = recs[recs.length - 1];
+  if (ultR) {
+    const bal = pbatBalance(ultR);
+    set('ev-rumbo-ultimo', `<span class="ev-val"><b>${num(pbatFlex(ultR))}</b> adaptativos</span><span class="ev-val"><b>${num(pbatInflex(ultR))}</b> maladaptativos</span><span class="ev-val ${bal > 0 ? 'bien' : bal < 0 ? 'mal' : ''}"><b>${bal == null ? '—' : (bal > 0 ? '+' : '') + Math.round(bal)}</b> balance</span>`);
+  } else set('ev-rumbo-ultimo', '<span class="ev-sin">Sin registros todavía</span>');
+  set('ev-rumbo-mini', evMini([
+    { label: 'Adaptativos', color: '#4A5C52', vals: recs.map(pbatFlex) },
+    { label: 'Maladaptativos', color: '#b94a3d', vals: recs.map(pbatInflex) },
+  ], 100));
+  // MAPA
+  const ms = state.mapa || [];
+  const ultM = ms[ms.length - 1];
+  set('ev-mapa-ultimo', ultM
+    ? `<span class="ev-val"><b>${ultM.scores?.flexGlobal ?? '—'}/6</b> flexibilidad</span><span class="ev-val"><b>${ultM.scores?.who5 ?? '—'}%</b> bienestar</span>`
+    : '<span class="ev-sin">Sin registros todavía</span>');
+  set('ev-mapa-mini', evMini([
+    { label: 'Flexibilidad', color: '#4A5C52', vals: ms.map(m => m.scores && m.scores.flexGlobal != null ? Number(m.scores.flexGlobal) / 6 * 100 : null) },
+    { label: 'Bienestar (WHO-5)', color: '#7A9BAD', vals: ms.map(m => m.scores && m.scores.who5 != null ? Number(m.scores.who5) : null) },
+  ], 100));
+  // Compuertas
+  const nc = (state.compuertas || []).length, nv = (state.arfVersions || []).length;
+  set('ev-comp-resumen', `${nc} compuerta${nc === 1 ? '' : 's'} registrada${nc === 1 ? '' : 's'} · ${nv} versi${nv === 1 ? 'ón' : 'ones'} del mapa`);
+  const comp = document.getElementById('eje-compuerta-section');
+  if (comp && ejeRitmoInfo().mapaOverdue) comp.open = true;
 }
 
 function renderEjeRitmo() {
@@ -9678,7 +10170,7 @@ function loadCaseFromJSON(jsonStr, fileName, fileHandle) {
   state.caseProtocols = data.caseProtocols || {};
   state.sessions = migrateSessions(data);
   applyTopLevelSupervision(data, state.sessions);
-  state.currentSessionIdx = 0;
+  state.currentSessionIdx = state.sessions.length - 1; // se abre en la sesión más reciente
   const idsNodos = new Set(state.nodes.map(n => n.id));
   state.measureLinks = (Array.isArray(data.measureLinks) ? data.measureLinks : []).filter(l => idsNodos.has(l.nodeId));
   state.historia = (data.historia && typeof data.historia === 'object') ? data.historia : {};
@@ -10146,31 +10638,18 @@ function sessionTabLabel(s, i) {
 function renderNotesView() {
   const s = currentSession();
   const ta = document.getElementById('notes-textarea');
-  if (ta) ta.value = s.notes || '';
+  if (ta && ta.value !== (s.notes || '')) ta.value = s.notes || '';
 
-  const sel = document.getElementById('notes-session-select');
-  if (sel) {
-    sel.innerHTML = state.sessions.map((sess, i) => {
-      const { num, dateTxt, st } = sessionTabLabel(sess, i);
-      const blank = !(sess.notes || '').trim();
-      const parts = [`Sesión ${num}`];
-      if (dateTxt) parts.push(dateTxt);
-      parts.push(blank ? 'en blanco' : st.label);
-      return `<option value="${i}" ${i === state.currentSessionIdx ? 'selected' : ''}>${escapeHTML(parts.join(' · '))}</option>`;
-    }).join('');
-  }
-
+  renderSesLista();
   renderSessionHeader();
   pintarGuiaIA();
+  pintarContadorNotas();
   renderSessionMeta();
   renderNotesAISummary();
   renderNotesAdvice();
+  renderNotesUpd();
   renderNotesSupervision();
   renderNotesObjectives();
-
-  const label = document.getElementById('notes-session-label');
-  const charCount = (s.notes || '').length;
-  if (label) label.textContent = 'Notas de sesión · ' + charCount.toLocaleString() + ' caracteres';
 
   if (state.pendingAIResult) {
     showAIResult(state.pendingAIResult);
@@ -10179,27 +10658,63 @@ function renderNotesView() {
   }
 }
 
-// Cómo empezar con IA. Con el mapa vacío, la acción principal de Sesiones es
-// armarlo: se ofrece arriba, junto a las notas. Con mapa, el botón de abajo
-// pasa a "Rehacer el mapa" (reemplaza) y lo de cada sesión es "Pedir recomendaciones".
+function pintarContadorNotas() {
+  const label = document.getElementById('notes-session-label');
+  if (!label) return;
+  const n = (currentSession().notes || '').length;
+  label.textContent = n ? n.toLocaleString() + ' caracteres' : '';
+}
+
+// Lista de sesiones: la más reciente arriba; cada una con fecha y una línea de lo trabajado.
+function renderSesLista() {
+  const cont = document.getElementById('ses-items');
+  if (!cont) return;
+  const items = state.sessions.map((sess, i) => {
+    const { num, st } = sessionTabLabel(sess, i);
+    const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+    const f = /^(\d{4})-(\d\d)-(\d\d)$/.exec(sess.date || '');
+    const dateTxt = f ? Number(f[3]) + ' ' + MESES[Number(f[2]) - 1] + (f[1] !== String(new Date().getFullYear()) ? ' ' + f[1].slice(2) : '') : '';
+    const notas = (sess.notes || '').replace(/\s+/g, ' ').trim();
+    const ausente = sess.status && sess.status !== 'realizada';
+    const riesgo = (sess.flags || []).some(k => (SESSION_FLAG_BY_KEY[k] || {}).risk);
+    let linea;
+    if (ausente) linea = `<span style="color:${st.color}">${escapeHTML(ASISTENCIA_CORTA[sess.status] || st.label)}</span>`;
+    else if (notas) linea = escapeHTML(notas.slice(0, 70));
+    else linea = '<em>Sin notas</em>';
+    const activa = i === state.currentSessionIdx;
+    return `<button type="button" class="ses-item${activa ? ' activa' : ''}" onclick="switchNoteSession(${i})"${activa ? ' aria-current="true"' : ''}>
+      <span class="si-cabeza"><span class="si-num">Sesión ${num}</span>${riesgo ? '<span class="si-riesgo" title="Tiene marcadores de riesgo">●</span>' : ''}<span class="si-fecha">${escapeHTML(dateTxt)}</span></span>
+      <span class="si-linea">${linea}</span>
+    </button>`;
+  });
+  cont.innerHTML = items.reverse().join('');
+  const act = cont.querySelector('.ses-item.activa');
+  if (act && act.scrollIntoView) {
+    const r = act.getBoundingClientRect(), rc = cont.getBoundingClientRect();
+    if (r.top < rc.top || r.bottom > rc.bottom || r.left < rc.left || r.right > rc.right) act.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+}
+
+// Con el mapa vacío, lo principal es armarlo: se ofrece arriba de las notas y
+// el botón "Armar el mapa" aparece en la franja de Dafne. Con mapa, ese botón
+// se esconde: lo de cada sesión es "Actualizar el mapa" (propone cambios puntuales)
+// y "Rehacer desde cero" queda en el menú ⋯.
 function pintarGuiaIA() {
   const vacio = !(state.nodes || []).length;
   const guia = document.getElementById('notes-ia-guia');
   if (guia) {
     guia.style.display = vacio ? '' : 'none';
     guia.innerHTML = vacio ? `
-      <div class="nig-txt"><strong>Arma el primer mapa con IA</strong>
-        <span>Pega abajo la transcripción o tus notas (o carga un .txt) y toca el botón. Dafne propone la red de procesos, la tabla EEMM y la formulación; tú la revisas antes de cargarla en el caso.</span></div>
-      <button class="btn small primary" onclick="armarMapaIA()">✨ Armar el mapa con IA</button>` : '';
+      <div class="nig-txt"><strong>Arma el primer mapa con Dafne</strong>
+        <span>Pega abajo la transcripción o tus notas (o sube el archivo) y toca el botón. Dafne propone la red de procesos, la tabla EEMM y la formulación; tú la revisas antes de cargarla en el caso.</span></div>
+      <button class="btn small primary" onclick="armarMapaIA()">Armar el mapa</button>` : '';
   }
-  const t = document.getElementById('ia-armar-titulo');
-  const d = document.getElementById('ia-armar-desc');
   const b = document.getElementById('btn-analyze');
-  if (t) t.textContent = vacio ? '✨ Armar el mapa con IA' : '🔄 Rehacer el mapa desde cero';
-  if (d) d.innerHTML = vacio
-    ? 'Propone la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. La revisas antes de cargarla.'
-    : 'Arma de nuevo la red de procesos, la tabla EEMM y la formulación con las notas de todas las sesiones. <strong>Reemplaza</strong> el mapa actual: es para la formulación inicial, no para cada sesión.';
-  if (b) { b.textContent = vacio ? 'Armar el mapa' : 'Rehacer el mapa'; b.className = 'btn small ' + (vacio ? 'primary' : 'ghost'); }
+  const u = document.getElementById('btn-actualizar');
+  const m = document.getElementById('sd-mas');
+  if (b) b.style.display = vacio ? '' : 'none';
+  if (u) u.style.display = vacio ? 'none' : '';
+  if (m) m.style.display = vacio ? 'none' : '';
 }
 function armarMapaIA() {
   const pane = document.getElementById('notes-ai-pane');
@@ -10207,20 +10722,40 @@ function armarMapaIA() {
   analyzeWithAI();
 }
 
-// Encabezado de sesión: número, fecha, tipo
+// Encabezado: número, fecha y modalidad; estado del guardado; menú ⋯ con lo peligroso.
 function renderSessionHeader() {
   const cont = document.getElementById('notes-session-header');
   if (!cont) return;
   const s = currentSession();
   cont.innerHTML = `
-    <span class="nsh-num">Sesión ${state.currentSessionIdx + 1} de ${state.sessions.length}</span>
-    <span><label>Fecha</label><input type="date" value="${s.date || ''}" onchange="setSessionField('date', this.value)"></span>
-    <span><label>Tipo</label><select onchange="setSessionField('tipo', this.value)">
-      <option value="" ${!s.tipo ? 'selected' : ''}>—</option>
+    <div class="nsh-titulo">Sesión ${state.currentSessionIdx + 1}<span class="nsh-de"> de ${state.sessions.length}</span></div>
+    <input type="date" class="nsh-fecha" aria-label="Fecha de la sesión" value="${s.date || ''}" onchange="setSessionField('date', this.value)">
+    <select class="nsh-tipo" aria-label="Modalidad" onchange="setSessionField('tipo', this.value)">
+      <option value="" ${!s.tipo ? 'selected' : ''}>Modalidad…</option>
       <option ${s.tipo === 'Presencial' ? 'selected' : ''}>Presencial</option>
       <option ${s.tipo === 'Virtual' ? 'selected' : ''}>Virtual</option>
-    </select></span>
-    <span id="notes-saved-at" style="font-size:10.5px; color:var(--ink-3); margin-left:auto;"></span>`;
+    </select>
+    <span id="notes-saved-at" class="nsh-estado" role="status"></span>
+    <details class="ses-mas nsh-mas">
+      <summary aria-label="Más opciones de la sesión" title="Más">⋯</summary>
+      <div class="ses-mas-menu">
+        <button type="button" onclick="this.closest('details').open=false; openFullscreenEditor()">Escribir a pantalla completa</button>
+        <button type="button" onclick="this.closest('details').open=false; loadNotesFromFile()">Subir transcripción…</button>
+        <button type="button" class="peligro" onclick="this.closest('details').open=false; deleteSession()">Eliminar esta sesión…</button>
+      </div>
+    </details>`;
+  pintarEstadoSesion();
+}
+
+// Refleja en el encabezado de la sesión el estado del autoguardado (lo pinta dafne-nube.js).
+function pintarEstadoSesion() {
+  const el = document.getElementById('notes-saved-at');
+  const src = document.getElementById('save-status');
+  if (!el) return;
+  const enNube = typeof Nube !== 'undefined' && Nube.enNube && Nube.enNube();
+  if (!enNube) { el.textContent = ''; el.className = 'nsh-estado'; return; }
+  el.textContent = src ? src.textContent : '';
+  el.className = 'nsh-estado ' + (src ? src.className : '');
 }
 
 // Guardar explícito de la sesión (además del autoguardado)
@@ -10277,23 +10812,22 @@ function closeFullscreenEditor() {
   renderNotesView();
 }
 
-// Panel de metadatos clínicos de la sesión actual
+// "Al cerrar la sesión": asistencia, tarea y valoración a la vista;
+// medidas, marcadores, GPS y supervisión plegados (se abren solos si tienen algo).
 function renderSessionMeta() {
   const cont = document.getElementById('notes-session-meta');
   if (!cont) return;
   const s = currentSession();
 
-  const statusOpts = SESSION_STATUS.map(o =>
-    `<option value="${o.key}" ${s.status === o.key ? 'selected' : ''}>${o.label}</option>`).join('');
+  const chip = (activo, color, onclick, txt, title) =>
+    `<button type="button" class="cierre-chip ${activo ? 'activo' : ''}" ${activo && color ? `style="--chip:${color}"` : ''} onclick="${onclick}"${title ? ` title="${escapeHTML(title)}"` : ''}>${txt}</button>`;
 
-  const taskBtns = TASK_COMPLIANCE.map(t =>
-    `<button type="button" class="meta-pill ${s.taskCompliance === t.key ? 'active' : ''}"
-      style="${s.taskCompliance === t.key ? `background:${t.color};border-color:${t.color};color:#fff;` : ''}"
-      onclick="setSessionTask(${t.key})">${t.short}</button>`).join('');
-
-  const ratingBtns = [1,2,3,4,5].map(r =>
-    `<button type="button" class="meta-rating ${s.sessionRating === r ? 'active' : ''}"
-      onclick="setSessionRating(${r})" title="Valoración de la sesión: ${r}/5">${r}</button>`).join('');
+  const asistencia = SESSION_STATUS.map(o =>
+    chip(s.status === o.key, o.color, `setSessionField('status','${o.key}')`, ASISTENCIA_CORTA[o.key] || o.label, o.label)).join('');
+  const tareas = TASK_COMPLIANCE.map(t =>
+    chip(s.taskCompliance === t.key, t.color, `setSessionTask(${t.key})`, t.label)).join('');
+  const valor = [1,2,3,4,5].map(r =>
+    `<button type="button" class="cierre-num ${s.sessionRating === r ? 'activo' : ''}" onclick="setSessionRating(${r})" title="Valoración de la sesión: ${r} de 5">${r}</button>`).join('');
 
   const flagBtns = SESSION_FLAGS.map(f => {
     const on = (s.flags || []).includes(f.key);
@@ -10304,80 +10838,64 @@ function renderSessionMeta() {
 
   const measureRows = (s.measures || []).map((m, i) => `
     <div class="meta-measure-row">
-      <input type="text" list="measure-names" placeholder="Medida (p.ej. PHQ-9)" value="${escapeHTML(m.name || '')}"
+      <input type="text" list="measure-names" placeholder="Medida (p. ej. PHQ-9)" value="${escapeHTML(m.name || '')}"
         oninput="updateMeasure(${i}, 'name', this.value)">
       <input type="number" step="any" placeholder="valor" value="${m.value ?? ''}"
         oninput="updateMeasure(${i}, 'value', this.value)">
       <button type="button" class="meta-measure-del" onclick="removeMeasure(${i})" title="Quitar">✕</button>
     </div>`).join('');
 
-  const collapsed = localStorage.getItem('dafne_meta_collapsed') === '1';
-  if (collapsed) cont.classList.add('collapsed'); else cont.classList.remove('collapsed');
-
-  // Build summary line for collapsed state
-  const stObj = SESSION_STATUS_BY_KEY[s.status] || SESSION_STATUS[0];
-  const dateTxt = s.date ? new Date(s.date + 'T00:00:00').toLocaleDateString('es-EC', { day:'2-digit', month:'short', year:'numeric' }) : 'Sin fecha';
-  const measureCount = (s.measures || []).length;
-  const flagCount = (s.flags || []).length;
-  const summaryParts = [dateTxt, stObj.label];
-  if (measureCount) summaryParts.push(measureCount + ' medida' + (measureCount > 1 ? 's' : ''));
-  if (flagCount) summaryParts.push(flagCount + ' marcador' + (flagCount > 1 ? 'es' : ''));
-  if (gpsAnswered(s.gps)) {
-    const al = gpsAlianza(s.gps), pr = gpsProgreso(s.gps);
-    summaryParts.push('GPS ' + (al != null ? 'A' + Math.round(al) : '') + (pr != null ? ' P' + Math.round(pr) : ''));
-  }
-  const summary = summaryParts.join(' · ');
-
   const gps = s.gps || blankGPS();
+  const nMed = (s.measures || []).length, nFlag = (s.flags || []).length;
+  const riesgo = (s.flags || []).some(k => (SESSION_FLAG_BY_KEY[k] || {}).risk);
+  const resumen = [];
+  if (nMed) resumen.push(nMed + ' medida' + (nMed > 1 ? 's' : ''));
+  if (nFlag) resumen.push(`<span class="${riesgo ? 'cierre-riesgo' : ''}">${nFlag} marcador${nFlag > 1 ? 'es' : ''}</span>`);
+  if (gpsAnswered(gps)) resumen.push('GPS ✓');
+  const abierto = cont.querySelector('details.cierre-mas');
+  const abrir = abierto ? abierto.open : (nMed > 0 || nFlag > 0);
 
   cont.innerHTML = `
-    <div class="meta-header" onclick="toggleSessionMeta()">
-      <div class="meta-header-left">
-        <span>Registro de sesión</span>
-        <span class="meta-header-summary">${summary}</span>
-      </div>
-      <span class="meta-chevron">▼</span>
+    <div class="cierre-titulo">Al cerrar la sesión</div>
+    <div class="cierre-campo">
+      <span class="cierre-lbl">Asistencia</span>
+      <div class="cierre-chips">${asistencia}</div>
     </div>
-    <div class="meta-body">
-      <div class="meta-grid">
+    <div class="cierre-fila">
+      <div class="cierre-campo">
+        <span class="cierre-lbl">Tarea entre sesiones</span>
+        <div class="cierre-chips">${tareas}</div>
+      </div>
+      <div class="cierre-campo">
+        <span class="cierre-lbl">Cómo fue la sesión</span>
+        <div class="cierre-chips">${valor}</div>
+      </div>
+    </div>
+    <details class="cierre-mas" ${abrir ? 'open' : ''}>
+      <summary>Medidas, marcadores de riesgo y GPS ${resumen.length ? '<span class="cierre-resumen">· ' + resumen.join(' · ') + '</span>' : ''}</summary>
+      <div class="cierre-mas-cuerpo">
         <div class="meta-field">
-          <label>Estado / asistencia</label>
-          <select onchange="setSessionField('status', this.value)">${statusOpts}</select>
+          <span class="cierre-lbl">Marcadores clínicos</span>
+          <div class="meta-flag-group">${flagBtns}</div>
         </div>
         <div class="meta-field">
-          <label>Tareas entre sesiones</label>
-          <div class="meta-pill-group">${taskBtns}</div>
+          <span class="cierre-lbl">Medidas breves</span>
+          <div id="meta-measures">${measureRows || '<span class="meta-empty">Sin medidas en esta sesión</span>'}</div>
+          <button type="button" class="ses-link" style="margin-top:4px;" onclick="addMeasure()">+ Añadir medida</button>
+          <datalist id="measure-names">${measureNamesDatalist()}</datalist>
         </div>
         <div class="meta-field">
-          <label>Valoración de la sesión (1-5)</label>
-          <div class="meta-rating-group">${ratingBtns}</div>
+          <span class="cierre-lbl">GPS de la sesión</span>
+          ${gpsAnswered(gps)
+            ? `<div class="cierre-gps">✓ Alianza <strong>${Math.round(gpsAlianza(gps) ?? 0)}</strong> · progreso <strong>${Math.round(gpsProgreso(gps) ?? 0)}</strong>
+                ${gps.llevo ? `<br><em>Me llevo:</em> ${escapeHTML(gps.llevo)}` : ''}
+                ${gps.semana ? `<br><em>Esta semana yo:</em> ${escapeHTML(gps.semana)}` : ''}
+              </div>`
+            : `<div class="cierre-gps">Todavía no. El paciente lo responde en la tablet al final de la sesión.</div>`}
+          <button type="button" class="btn small secondary eje-escribe" style="margin-top:6px;" onclick="startTestRunner('gps')">${gpsAnswered(gps) ? 'Volver a aplicar' : 'Aplicar el GPS ahora'} (modo paciente)</button>
         </div>
       </div>
-      <div class="meta-field" style="margin-top:8px;">
-        <label>Medidas breves</label>
-        <div id="meta-measures">${measureRows || '<span class="meta-empty">Sin medidas registradas</span>'}</div>
-        <button type="button" class="btn small ghost" style="margin-top:6px;" onclick="addMeasure()">+ Añadir medida</button>
-        <datalist id="measure-names">${measureNamesDatalist()}</datalist>
-      </div>
-      <div class="meta-field" style="margin-top:8px;">
-        <label>Marcadores clínicos</label>
-        <div class="meta-flag-group">${flagBtns}</div>
-      </div>
-      <div class="meta-field gps-block" style="margin-top:10px;">
-        <label>GPS de la sesión</label>
-        ${gpsAnswered(gps)
-          ? `<div style="font-size:11.5px; color:var(--ink-2); line-height:1.6;">
-              ✓ Registrado: alianza <strong>${Math.round(gpsAlianza(gps) ?? 0)}</strong> · progreso <strong>${Math.round(gpsProgreso(gps) ?? 0)}</strong>
-              ${gps.llevo ? `<br><em>Me llevo:</em> ${escapeHTML(gps.llevo)}` : ''}
-              ${gps.semana ? `<br><em>Esta semana yo:</em> ${escapeHTML(gps.semana)}` : ''}
-            </div>`
-          : `<div style="font-size:11px; color:var(--ink-3);">Sin GPS todavía. El paciente lo responde en la tablet al cierre de la sesión.</div>`}
-        <button type="button" class="btn small secondary eje-escribe" style="margin-top:6px;" onclick="startTestRunner('gps')">🖥 ${gpsAnswered(gps) ? 'Volver a aplicar' : 'Aplicar GPS ahora'} (modo paciente)</button>
-      </div>
-      <div class="meta-actions">
-        <button type="button" class="btn small ghost danger" onclick="deleteSession()">Eliminar sesión</button>
-      </div>
-    </div>`;
+    </details>`;
 }
 
 function toggleSessionMeta() {
@@ -10473,25 +10991,34 @@ function switchNoteSession(idx) {
   if (ta) currentSession().notes = ta.value;
   state.currentSessionIdx = idx;
   renderNotesView();
+  const main = document.getElementById('notes-main');
+  if (main) main.scrollTop = 0;
 }
 
 function addNoteSession() {
   const ta = document.getElementById('notes-textarea');
   if (ta) currentSession().notes = ta.value;
-  // Nueva sesión hereda la fecha de hoy para agilizar el registro
-  const today = new Date().toISOString().slice(0, 10);
-  state.sessions.push(blankSession({ date: today }));
+  // La sesión nueva lleva la fecha de hoy (hora local, no UTC) y queda arriba de la lista.
+  const d = new Date();
+  const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const prev = state.sessions[state.sessions.length - 1];
+  state.sessions.push(blankSession({ date: today, tipo: (prev && prev.tipo) || '' }));
   state.currentSessionIdx = state.sessions.length - 1;
   markDirty();
   renderNotesView();
-  toast('Sesión ' + state.sessions.length + ' añadida');
+  const main = document.getElementById('notes-main');
+  if (main) main.scrollTop = 0;
+  const t = document.getElementById('notes-textarea');
+  if (t && !isMobile()) t.focus();
 }
 
 function onNotesInput(value) {
   currentSession().notes = value;
-  const label = document.getElementById('notes-session-label');
-  if (label) label.textContent = 'Sesión ' + (state.currentSessionIdx + 1) + ' de ' + state.sessions.length + ' · ' + value.length.toLocaleString() + ' caracteres';
+  pintarContadorNotas();
   markDirty();
+  // La línea de vista previa de la lista se refresca sin rehacer todo
+  clearTimeout(onNotesInput._t);
+  onNotesInput._t = setTimeout(renderSesLista, 600);
 }
 
 function loadNotesFromFile() {
@@ -10501,20 +11028,125 @@ function loadNotesFromFile() {
 
 function onNotesFileLoaded(event) {
   const file = event.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = e => {
-    const text = e.target.result;
-    const ta = document.getElementById('notes-textarea');
-    if (ta) ta.value = text;
-    currentSession().notes = text;
-    markDirty();
-    renderNotesView();
-    toast('Cargado: ' + file.name + ' (' + text.length.toLocaleString() + ' caracteres)');
-  };
-  reader.readAsText(file);
   event.target.value = '';
+  if (file) cargarTranscripcion(file);
 }
+
+// ── Transcripciones: .txt/.md, .docx y subtítulos (.vtt/.srt) ──────────────
+// Todo se lee aquí, en el navegador: el archivo no sale de la computadora.
+async function cargarTranscripcion(file) {
+  const nombre = (file.name || '').toLowerCase();
+  let texto;
+  try {
+    if (nombre.endsWith('.docx')) texto = await textoDeDocx(file);
+    else if (nombre.endsWith('.doc') || nombre.endsWith('.pdf') || nombre.endsWith('.pages')) {
+      toast('Ese formato no se puede leer. Guárdalo como .docx o .txt y vuelve a subirlo.', 5000);
+      return;
+    } else {
+      texto = await file.text();
+      if (nombre.endsWith('.vtt') || nombre.endsWith('.srt') || /^WEBVTT/.test(texto) || /^\d+\s*\r?\n\d\d:\d\d:\d\d[,.]\d{3}\s*-->/.test(texto)) {
+        texto = limpiarSubtitulos(texto);
+      }
+    }
+  } catch (err) {
+    toast('No pude leer "' + file.name + '": ' + (err.message || err), 5000);
+    return;
+  }
+  texto = (texto || '').replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  if (!texto) { toast('El archivo "' + file.name + '" está vacío'); return; }
+  const s = currentSession();
+  const ta = document.getElementById('notes-textarea');
+  const previo = ((ta && ta.value) || s.notes || '').trim();
+  s.notes = previo ? previo + '\n\n— Transcripción (' + file.name + ') —\n' + texto : texto;
+  if (ta) ta.value = s.notes;
+  markDirty();
+  renderNotesView();
+  toast((previo ? 'Añadida al final de las notas: ' : 'Cargada: ') + file.name + ' (' + texto.length.toLocaleString() + ' caracteres)', 4000);
+}
+
+// Subtítulos de Zoom, Meet o Teams: fuera números, horas y etiquetas;
+// las líneas seguidas de la misma persona se juntan en un solo párrafo.
+function limpiarSubtitulos(txt) {
+  const lineas = txt.replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let quien = null;
+  for (let l of lineas) {
+    l = l.trim();
+    if (!l || /^WEBVTT/i.test(l) || /^(NOTE|STYLE|REGION)\b/.test(l) || /^\d+$/.test(l)) continue;
+    if (/\d\d:\d\d[:.,\d]*\s*-->\s*\d/.test(l)) continue;
+    let habla = null;
+    const v = l.match(/^<v\s+([^>]+)>(.*)$/i);                 // Teams: <v Nombre>texto</v>
+    if (v) { habla = v[1].trim(); l = v[2]; }
+    l = l.replace(/<\/?[^>]+>/g, '').trim();
+    if (!habla) {
+      const m = l.match(/^([^:]{1,40}):\s+(.+)$/);              // Zoom: Nombre: texto
+      if (m && !/\d\d:\d\d/.test(m[1])) { habla = m[1].trim(); l = m[2]; }
+    }
+    if (!l) continue;
+    if (habla && habla === quien && out.length) out[out.length - 1] += ' ' + l;
+    else if (habla) { out.push(habla + ': ' + l); quien = habla; }
+    else if (out.length && quien === '') out[out.length - 1] += ' ' + l;
+    else { out.push(l); quien = ''; }
+  }
+  return out.join('\n\n');
+}
+
+// .docx = un zip; se descomprime word/document.xml con lo que trae el navegador.
+async function textoDeDocx(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('no parece un .docx');
+  const total = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  for (let k = 0; k < total; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const metodo = dv.getUint16(p + 10, true);
+    const tam = dv.getUint32(p + 20, true);
+    const nLen = dv.getUint16(p + 28, true), xLen = dv.getUint16(p + 30, true), cLen = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const nombre = dec.decode(buf.subarray(p + 46, p + 46 + nLen));
+    if (nombre === 'word/document.xml') {
+      const ini = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+      const datos = buf.subarray(ini, ini + tam);
+      let xml;
+      if (metodo === 0) xml = dec.decode(datos);
+      else if (metodo === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('este navegador no puede abrir .docx; guárdalo como .txt');
+        const flujo = new Blob([datos]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        xml = await new Response(flujo).text();
+      } else throw new Error('compresión no reconocida');
+      return xml
+        .replace(/<w:tab\/>/g, '\t')
+        .replace(/<w:br[^>]*\/>/g, '\n')
+        .replace(/<\/w:p>/g, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+    }
+    p += 46 + nLen + xLen + cLen;
+  }
+  throw new Error('no encontré el texto dentro del .docx');
+}
+
+// Arrastrar un archivo sobre las notas
+(function soltarTranscripcion() {
+  const pane = document.getElementById('notes-editor-pane');
+  if (!pane) return;
+  const tieneArchivo = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  pane.addEventListener('dragover', e => { if (!tieneArchivo(e)) return; e.preventDefault(); pane.classList.add('soltar'); });
+  pane.addEventListener('dragleave', e => { if (!pane.contains(e.relatedTarget)) pane.classList.remove('soltar'); });
+  pane.addEventListener('drop', e => {
+    pane.classList.remove('soltar');
+    if (!tieneArchivo(e)) return;
+    e.preventDefault();
+    const f = e.dataTransfer.files[0];
+    if (f) cargarTranscripcion(f);
+  });
+})();
 
 // ── AI Analysis ────────────────────────────────────────────────────────────
 
@@ -10696,10 +11328,10 @@ ${s.notes}`;
     const secciones = {};
     ADVICE_SECTIONS.forEach(sec => { if (parsed[sec.key] && String(parsed[sec.key]).trim()) secciones[sec.key] = String(parsed[sec.key]).trim(); });
     if (!Object.keys(secciones).length) throw new Error('La IA no devolvió recomendaciones utilizables.');
-    s.advice = { date: new Date().toISOString(), secciones };
+    s.advice = Object.assign({}, s.advice || {}, { date: new Date().toISOString(), secciones });
     markDirty();
     renderNotesAdvice();
-    toast('Recomendaciones generadas ✓ (no se modificó la red)');
+    toast('Ideas listas ✓ (el mapa no cambió)');
   } catch (err) {
     if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
     toast('Error: ' + err.message);
@@ -10724,7 +11356,7 @@ function renderNotesAdvice() {
     </div>`).join('');
   cont.innerHTML = `<div class="adv-card">
     <div class="adv-head">
-      <span class="adv-title">💡 Asesoría clínica IA${dateStr ? ' · ' + dateStr : ''}</span>
+      <span class="adv-title">Ideas para la próxima sesión${dateStr ? ' · ' + dateStr : ''}</span>
       <button class="adv-clear" onclick="clearNotesAdvice()" title="Borrar recomendaciones">✕</button>
     </div>
     ${bloques}
@@ -10734,7 +11366,252 @@ function renderNotesAdvice() {
 
 function clearNotesAdvice() {
   const s = currentSession();
-  if (s) { s.advice = null; markDirty(); renderNotesAdvice(); }
+  if (!s || !s.advice) return;
+  // La propuesta de cambios al mapa vive en el mismo campo: se conserva.
+  s.advice = s.advice.mapa ? { mapa: s.advice.mapa } : null;
+  markDirty(); renderNotesAdvice();
+}
+
+// ── Actualizar el mapa con la sesión del día ──────────────────────────────
+// Dafne lee SOLO las notas de esta sesión junto con el mapa actual y propone
+// cambios puntuales. Nada se aplica solo: el terapeuta marca cuáles acepta.
+// Se guarda en la sesión (advice.mapa) para no perder la propuesta al salir.
+
+async function actualizarMapaIA() {
+  const ta = document.getElementById('notes-textarea');
+  if (ta) currentSession().notes = ta.value;
+  const s = currentSession();
+  if (!(s.notes || '').trim()) { toast('Escribe o pega primero las notas de esta sesión'); return; }
+  if (!state.nodes.length) { analyzeWithAI(); return; }
+  const pendiente = s.advice && s.advice.mapa && (s.advice.mapa.cambios || []).some(c => c.estado === 'pendiente');
+  if (pendiente && !confirm('Ya hay cambios propuestos para esta sesión sin revisar. ¿Pedir una propuesta nueva en su lugar?')) return;
+
+  const btn = document.getElementById('btn-actualizar');
+  const espera = document.getElementById('notes-advice-thinking');
+  const txtEspera = espera && espera.querySelector('div:last-child');
+  if (btn) btn.disabled = true;
+  if (txtEspera) txtEspera.textContent = 'Dafne está comparando esta sesión con el mapa…';
+  if (espera) espera.style.display = 'block';
+  try {
+    const nodos = state.nodes.map(n => {
+      const t = (NODE_TYPE_BY_KEY[n.type] || {}).label || n.type || '';
+      return `- id ${n.id} · «${nodePlain(n)}» · ${t}${n.role ? ' · ' + n.role : ''}${n.central ? ' · CENTRAL' : ''}: ${(n.desc || '').replace(/\s+/g, ' ').slice(0, 180)}`;
+    }).join('\n');
+    const byId = new Map(state.nodes.map(n => [n.id, nodePlain(n)]));
+    const flechas = state.edges.map(e => `- ${e.s} → ${e.t} (${byId.get(e.s)} → ${byId.get(e.t)}) · ${e.type || 'aumenta'} · fuerza ${e.w || 2}${e.hipotesis ? ' · hipótesis' : ''}${e.bidir ? ' · bidireccional' : ''}`).join('\n');
+    const prompt = `Eres Dafne, asistente clínica de EJE — Procesos de Cambio Humano, experta en Process-Based Therapy (PBT/EEMM) y análisis de red funcional (ARF).
+
+Tienes el mapa ARF actual de un caso y las notas de UNA sesión nueva. Propón solo los cambios al mapa que esta sesión justifica con claridad. Si la sesión no aporta nada nuevo al mapa, devuelve la lista vacía. No rehagas el mapa: cambios puntuales, como máximo 8, ordenados del más al menos importante. No propongas borrar nada.
+
+Tipos de cambio permitidos (usa exactamente estos nombres de campo):
+1. Proceso nuevo: {"tipo":"nodo_nuevo","ref":"N1","label":"nombre corto, en palabras del paciente si es posible","type":"pensamiento|emocion|sensacion|conducta|contexto|consecuencia|valor|fortaleza|moderador","role":"|predisponente|disparador|mantenedor|amplificador|protector|objetivo|resultado","central":false,"desc":"qué es en este paciente, 1-2 oraciones","razon":"qué de la sesión lo muestra"}
+2. Cambio en un proceso existente: {"tipo":"nodo_cambio","id":<id>,"campos":{"desc":"...","role":"...","central":true},"razon":"..."}  (incluye solo los campos que cambian)
+3. Relación nueva: {"tipo":"relacion_nueva","desde":<id o ref>,"hacia":<id o ref>,"edgeType":"aumenta|mantiene|refuerza|evita|inhibe|protege|modera","w":1|2|3,"hipotesis":false,"razon":"..."}  (w: 1 débil, 2 media, 3 fuerte; hipotesis=true si el paciente no lo dijo pero lo infieres)
+4. Cambio en una relación existente: {"tipo":"relacion_cambio","desde":<id>,"hacia":<id>,"w":1|2|3,"edgeType":"...","razon":"..."}
+
+Responde ÚNICAMENTE con un objeto JSON:
+{"resumen":"1-2 oraciones: qué aporta esta sesión al mapa","cambios":[ ... ]}
+
+=== MAPA ACTUAL: PROCESOS ===
+${nodos}
+
+=== MAPA ACTUAL: RELACIONES (desde → hacia) ===
+${flechas || '(sin relaciones)'}
+
+=== NOTAS DE LA SESIÓN ${state.currentSessionIdx + 1}${s.date ? ' (' + s.date + ')' : ''} ===
+${s.notes}`;
+
+    const raw = await callClaudeAPI({ max_tokens: 4000, messages: [{ role: 'user', content: prompt }] });
+    const rawJSON = extractFirstBalancedJSON(raw);
+    if (!rawJSON) throw new Error('Dafne no devolvió una respuesta con formato válido. Intenta de nuevo.');
+    const parsed = JSON.parse(sanitizeJSONString(rawJSON));
+    const cambios = validarCambiosMapa(parsed.cambios || []);
+    if (!s.advice) s.advice = {};
+    s.advice.mapa = { date: new Date().toISOString(), resumen: String(parsed.resumen || '').trim(), cambios };
+    markDirty();
+    renderNotesUpd();
+    const caja = document.getElementById('notes-upd');
+    if (caja) caja.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    toast(cambios.length ? cambios.length + ' cambio' + (cambios.length > 1 ? 's' : '') + ' propuesto' + (cambios.length > 1 ? 's' : '') + '. Revisa y marca los que aceptas.' : 'Esta sesión no cambia el mapa');
+  } catch (err) {
+    if (err instanceof ClaudeConfigError) showApiKeyModal(err.message);
+    else toast('No se pudo actualizar: ' + err.message, 6000);
+  } finally {
+    if (btn) btn.disabled = false;
+    if (espera) espera.style.display = 'none';
+    if (txtEspera) txtEspera.textContent = 'Dafne está leyendo el caso completo y preparando ideas…';
+  }
+}
+
+// Solo pasa lo que tiene sentido con el mapa actual (ids que existen, tipos conocidos).
+function validarCambiosMapa(lista) {
+  const ids = new Set(state.nodes.map(n => n.id));
+  const refs = new Set();
+  const out = [];
+  const w = v => [1, 2, 3].includes(Number(v)) ? Number(v) : 2;
+  const tipoArista = v => EDGE_TYPE_BY_KEY[v] ? v : 'aumenta';
+  const punta = v => (typeof v === 'number' || /^\d+$/.test(String(v))) ? (ids.has(Number(v)) ? Number(v) : null) : (refs.has(String(v)) ? String(v) : null);
+  (Array.isArray(lista) ? lista : []).slice(0, 10).forEach(c => {
+    if (!c || typeof c !== 'object') return;
+    const razon = String(c.razon || '').trim();
+    if (c.tipo === 'nodo_nuevo' && c.label) {
+      const ref = String(c.ref || ('N' + (refs.size + 1)));
+      refs.add(ref);
+      out.push({ tipo: 'nodo_nuevo', ref, label: String(c.label).trim().slice(0, 60),
+        type: NODE_TYPE_BY_KEY[c.type] ? c.type : 'pensamiento',
+        role: NODE_ROLE_BY_KEY[c.role] ? c.role : '', central: !!c.central,
+        desc: String(c.desc || '').trim(), razon, estado: 'pendiente' });
+    } else if (c.tipo === 'nodo_cambio' && ids.has(Number(c.id)) && c.campos && typeof c.campos === 'object') {
+      const campos = {};
+      if (typeof c.campos.desc === 'string' && c.campos.desc.trim()) campos.desc = c.campos.desc.trim();
+      if (typeof c.campos.label === 'string' && c.campos.label.trim()) campos.label = c.campos.label.trim().slice(0, 60);
+      if (typeof c.campos.role === 'string' && NODE_ROLE_BY_KEY[c.campos.role]) campos.role = c.campos.role;
+      if (typeof c.campos.central === 'boolean') campos.central = c.campos.central;
+      if (Object.keys(campos).length) out.push({ tipo: 'nodo_cambio', id: Number(c.id), campos, razon, estado: 'pendiente' });
+    } else if (c.tipo === 'relacion_nueva' || c.tipo === 'relacion_cambio') {
+      const desde = punta(c.desde), hacia = punta(c.hacia);
+      if (desde === null || hacia === null || desde === hacia) return;
+      const existe = typeof desde === 'number' && typeof hacia === 'number' &&
+        state.edges.find(e => (e.s === desde && e.t === hacia) || (e.s === hacia && e.t === desde));
+      if (c.tipo === 'relacion_cambio' && !existe) return;
+      out.push({ tipo: existe ? 'relacion_cambio' : 'relacion_nueva', desde, hacia,
+        w: w(c.w), edgeType: tipoArista(c.edgeType), hipotesis: !!c.hipotesis, razon, estado: 'pendiente' });
+    }
+  });
+  return out.slice(0, 8);
+}
+
+function nombreEnCambio(ref, cambios) {
+  if (typeof ref === 'number') { const n = state.nodes.find(x => x.id === ref); return n ? nodePlain(n) : '(proceso borrado)'; }
+  const nuevo = cambios.find(c => c.tipo === 'nodo_nuevo' && c.ref === ref);
+  return nuevo ? nuevo.label : ref;
+}
+
+function textoCambio(c, cambios) {
+  const q = t => '«' + escapeHTML(t) + '»';
+  if (c.tipo === 'nodo_nuevo') {
+    const t = (NODE_TYPE_BY_KEY[c.type] || {}).label || c.type;
+    return `<strong>Proceso nuevo:</strong> ${q(c.label)} <span class="upd-tag">${escapeHTML(t)}</span>${c.central ? ' <span class="upd-tag">★ central</span>' : ''}${c.desc ? `<div class="upd-desc">${escapeHTML(c.desc)}</div>` : ''}`;
+  }
+  if (c.tipo === 'nodo_cambio') {
+    const n = state.nodes.find(x => x.id === c.id);
+    const partes = [];
+    if (c.campos.label) partes.push('nombre → ' + q(c.campos.label));
+    if (c.campos.role !== undefined) partes.push('rol → ' + escapeHTML((NODE_ROLE_BY_KEY[c.campos.role] || {}).label || 'sin asignar'));
+    if (c.campos.central !== undefined) partes.push(c.campos.central ? 'marcarlo como central' : 'quitarle lo de central');
+    if (c.campos.desc) partes.push('nueva descripción');
+    return `<strong>Cambiar</strong> ${q(n ? nodePlain(n) : '(proceso borrado)')}: ${partes.join(', ')}${c.campos.desc ? `<div class="upd-desc">${escapeHTML(c.campos.desc)}</div>` : ''}`;
+  }
+  const a = q(nombreEnCambio(c.desde, cambios)), b = q(nombreEnCambio(c.hacia, cambios));
+  const tipo = escapeHTML(((EDGE_TYPE_BY_KEY[c.edgeType] || {}).label || c.edgeType).toLowerCase());
+  if (c.tipo === 'relacion_nueva') {
+    return `<strong>Flecha nueva:</strong> ${a} → ${b} <span class="upd-tag">${tipo} · ${FUERZA_TXT[c.w]}</span>${c.hipotesis ? ' <span class="upd-tag">hipótesis</span>' : ''}`;
+  }
+  const e = typeof c.desde === 'number' && state.edges.find(x => (x.s === c.desde && x.t === c.hacia) || (x.s === c.hacia && x.t === c.desde));
+  const antes = e ? FUERZA_TXT[e.w || 2] : '';
+  return `<strong>Ajustar la flecha</strong> ${a} → ${b}: <span class="upd-tag">${tipo} · ${antes && antes !== FUERZA_TXT[c.w] ? antes + ' → ' : ''}${FUERZA_TXT[c.w]}</span>`;
+}
+
+function renderNotesUpd() {
+  const cont = document.getElementById('notes-upd');
+  if (!cont) return;
+  const s = currentSession();
+  const m = s && s.advice && s.advice.mapa;
+  if (!m) { cont.style.display = 'none'; cont.innerHTML = ''; return; }
+  cont.style.display = '';
+  const fecha = m.date ? new Date(m.date).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' }) : '';
+  const pend = m.cambios.filter(c => c.estado === 'pendiente');
+  const hechos = m.cambios.filter(c => c.estado === 'aplicado').length;
+  if (!m.cambios.length) {
+    cont.innerHTML = `<div class="upd-card upd-cerrada"><span>Dafne revisó esta sesión${fecha ? ' el ' + fecha : ''}: no hay cambios para el mapa.${m.resumen ? ' ' + escapeHTML(m.resumen) : ''}</span>
+      <button class="adv-clear" onclick="borrarPropuestaMapa()" title="Quitar">✕</button></div>`;
+    return;
+  }
+  if (!pend.length) {
+    cont.innerHTML = `<div class="upd-card upd-cerrada"><span>✓ Mapa actualizado con esta sesión: aplicaste ${hechos} de ${m.cambios.length} cambio${m.cambios.length > 1 ? 's' : ''}.</span>
+      <button class="btn small ghost" onclick="switchTab('dafne')">Ver el mapa</button>
+      <button class="adv-clear" onclick="borrarPropuestaMapa()" title="Quitar">✕</button></div>`;
+    return;
+  }
+  const filas = m.cambios.map((c, i) => c.estado !== 'pendiente' ? '' : `
+    <label class="upd-fila">
+      <input type="checkbox" data-i="${i}" checked>
+      <span class="upd-txt">${textoCambio(c, m.cambios)}${c.razon ? `<span class="upd-razon">${escapeHTML(c.razon)}</span>` : ''}</span>
+    </label>`).join('');
+  cont.innerHTML = `<div class="upd-card">
+    <div class="upd-head"><strong>Cambios propuestos para el mapa</strong><span>${fecha}</span></div>
+    ${m.resumen ? `<p class="upd-resumen">${escapeHTML(m.resumen)}</p>` : ''}
+    <div class="upd-lista">${filas}</div>
+    <div class="upd-pie">
+      <span>Desmarca lo que no te convence. Nada cambia hasta que aplicas.</span>
+      <button class="btn small ghost" onclick="descartarPropuestaMapa()">Descartar todo</button>
+      <button class="btn small primary" onclick="aplicarPropuestaMapa()">Aplicar los marcados</button>
+    </div>
+  </div>`;
+}
+
+function aplicarPropuestaMapa() {
+  const s = currentSession();
+  const m = s && s.advice && s.advice.mapa;
+  if (!m) return;
+  const marcados = new Set([...document.querySelectorAll('#notes-upd input[type=checkbox][data-i]')].filter(x => x.checked).map(x => Number(x.dataset.i)));
+  if (!marcados.size) { toast('No marcaste ningún cambio'); return; }
+  const refAId = {};
+  let aplicados = 0, saltados = 0;
+  // Primero los procesos (las flechas nuevas pueden apuntar a ellos)
+  m.cambios.forEach((c, i) => {
+    if (c.estado !== 'pendiente' || !marcados.has(i)) return;
+    if (c.tipo === 'nodo_nuevo') {
+      const id = state.nextNodeId++;
+      const lugar = lugarLibreNodo();
+      state.nodes.push({ id, label: c.label, dim: dimDeTipo(c.type) || 'cognicion', process: '', type: c.type, role: c.role || '',
+        evidence: c.razon ? 'Sesión ' + (state.currentSessionIdx + 1) + ': ' + c.razon : '', measures: '',
+        confidence: 3, impact: 3, accessibility: 3, risk: 2, xp: lugar.xp, yp: lugar.yp,
+        desc: c.desc || '', fn: '', central: !!c.central, kernels: [] });
+      refAId[c.ref] = id; c.estado = 'aplicado'; c.nodoId = id; aplicados++;
+    } else if (c.tipo === 'nodo_cambio') {
+      const n = state.nodes.find(x => x.id === c.id);
+      if (!n) { c.estado = 'descartado'; saltados++; return; }
+      Object.assign(n, c.campos);
+      c.estado = 'aplicado'; aplicados++;
+    }
+  });
+  m.cambios.forEach((c, i) => {
+    if (c.estado !== 'pendiente' || (c.tipo !== 'relacion_nueva' && c.tipo !== 'relacion_cambio')) return;
+    if (!marcados.has(i)) return;
+    const id = v => typeof v === 'number' ? v : (refAId[v] !== undefined ? refAId[v] : null);
+    const a = id(c.desde), b = id(c.hacia);
+    if (a === null || b === null || !state.nodes.some(n => n.id === a) || !state.nodes.some(n => n.id === b)) { c.estado = 'descartado'; saltados++; return; }
+    const e = state.edges.find(x => (x.s === a && x.t === b) || (x.s === b && x.t === a));
+    if (e) { e.w = c.w; e.type = c.edgeType; }
+    else state.edges.push({ s: a, t: b, w: c.w, bidir: false, hipotesis: !!c.hipotesis, type: c.edgeType,
+      evidence: c.razon ? 'Sesión ' + (state.currentSessionIdx + 1) + ': ' + c.razon : '', confidence: 3 });
+    c.estado = 'aplicado'; aplicados++;
+  });
+  m.cambios.forEach((c, i) => { if (c.estado === 'pendiente' && !marcados.has(i)) c.estado = 'descartado'; });
+  if (typeof detectCycles === 'function') detectCycles();
+  markDirty();
+  renderAll();
+  renderNotesUpd();
+  toast(aplicados + ' cambio' + (aplicados !== 1 ? 's' : '') + ' aplicado' + (aplicados !== 1 ? 's' : '') + ' al mapa' + (saltados ? ' (' + saltados + ' no se pudo: su proceso no se aplicó)' : '') + ' ✓', 4500);
+}
+
+function descartarPropuestaMapa() {
+  const s = currentSession();
+  const m = s && s.advice && s.advice.mapa;
+  if (!m) return;
+  m.cambios.forEach(c => { if (c.estado === 'pendiente') c.estado = 'descartado'; });
+  markDirty();
+  renderNotesUpd();
+}
+
+function borrarPropuestaMapa() {
+  const s = currentSession();
+  if (!s || !s.advice) return;
+  delete s.advice.mapa;
+  if (!s.advice.secciones) s.advice = null;
+  markDirty();
+  renderNotesUpd();
 }
 
 function setAIState(st) {
@@ -11357,6 +12234,7 @@ function closeMobileHint() {
 
 // Node info bottom sheet
 function openNodeSheet(n) {
+  return; // el editor del proceso se abre directo (rediseño dic 2026)
   const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   if (!isTouch) return; // solo en tablet/touch
   const dim = DIMS.find(d => d.key === n.dim) || { label: n.dim, color: '#8AA898' };
@@ -11413,6 +12291,7 @@ function revealPanel(side) {
 // tablet los paneles arrancan ocultos: con ambos abiertos el lienzo se queda
 // con ~39% del ancho y el diagrama no se puede leer.
 (function restorePanelPrefs() {
+  return; // Rediseño dic 2026: ya no hay paneles ocultables; el editor aparece al elegir un proceso.
   try {
     const view = document.getElementById('view-dafne');
     const raw = localStorage.getItem('dafne_panels_hidden');
@@ -11429,7 +12308,7 @@ function revealPanel(side) {
 
 function canvasZoomIn()    { applyZoom(zoom * 1.25); }
 function canvasZoomOut()   { applyZoom(zoom * 0.8); }
-function canvasZoomReset() { zoom = 1; panX = 0; panY = 0; drawNet(); }
+function canvasZoomReset() { zoom = 1; panX = 0; panY = 0; ajustarVista(); drawNet(); }
 function applyZoom(newZoom) {
   zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newZoom));
   drawNet();
@@ -11642,6 +12521,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
     <button class="more-sheet-item" role="menuitem" onclick="closeMoreSheet(); saveCaseAs();"><span class="nav-icon" data-icono="descargar"></span>Descargar una copia del caso</button>
     <div class="more-sheet-grupo">Dafne</div>
     <button class="more-sheet-item" role="menuitem" onclick="switchTab('config'); closeMoreSheet();"><span class="nav-icon" data-icono="ajustes"></span>Configuración</button>
+    <button class="more-sheet-item" role="menuitem" onclick="switchTab('kernels'); closeMoreSheet();"><span class="nav-icon" data-icono="kernels"></span>Biblioteca de kernels</button>
     <button class="more-sheet-item" role="menuitem" onclick="switchTab('io'); closeMoreSheet();"><span class="nav-icon" data-icono="archivos"></span>Archivos</button>
     <button class="more-sheet-item" role="menuitem" onclick="switchTab('help'); closeMoreSheet();"><span class="nav-icon" data-icono="ayuda"></span>Ayuda</button>
     <div class="more-sheet-grupo" id="more-sheet-cuenta-titulo">Cuenta</div>
