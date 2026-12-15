@@ -105,7 +105,7 @@ db.tareas = guardadoMock.tareas || (esc === 'sinpartes' ? [] : [
   { id: 't2', estado: 'pendiente', instrucciones: 'Una fila por día, aunque sea una sola actividad.', vence: '2026-10-27', terapeuta: 'David Landázuri', parte_id: 'pt2', material: M.registro_actividad, respuestas: null },
   { id: 't3', estado: 'entregada', instrucciones: null, vence: null, terapeuta: 'David Landázuri', parte_id: 'pt1', entregada_en: '2026-09-20T15:00:00Z', material: M.matriz_hacia_lejos, respuestas: { lejos_hago: 'Quedarme en el celular', movimiento: 'Salir a caminar' } },
 ]);
-const ciclo = (piloto) => [
+const pasos = (piloto) => [
   { nombre: 'Alguien importante no me responde', descripcion: 'Pasan unos minutos u horas sin respuesta de una persona que me importa.' },
   piloto ? { nombre: 'El piloto automático: «si no estoy, me dejan»', descripcion: 'El nombre que le pusiste a ese pensamiento que llega solo.' }
     : { nombre: 'Pienso: «me van a dejar»', descripcion: 'La mente salta a la peor conclusión.' },
@@ -114,13 +114,15 @@ const ciclo = (piloto) => [
   { nombre: 'Alivio corto, y después más miedo', descripcion: 'Baja un momento y vuelve más fuerte.' }];
 db.mapas = esc === 'sinpartes' ? [] : [
   { id: 'm2', terapeuta: 'David Landázuri', compartido_en: '2026-10-20T21:00:00Z', visto: esc !== 'parte',
-    nota: 'Así quedó el ciclo que dibujamos hoy. Le pusiste nombre: el piloto automático.',
-    contenido: { ciclo: ciclo(true),
-      protege: [{ nombre: 'Esperar diez minutos y anotar qué pasó', descripcion: 'Lo lograste dos de cuatro veces.' }, { nombre: 'Caminar' }, { nombre: 'Hablar con mi hermana' }],
-      rumbo: [{ nombre: 'Relaciones tranquilas, sin miedo constante' }, { nombre: 'Cuidarme a mí también' }] } },
+    nota: 'Así quedó el bucle que dibujamos hoy. Le pusiste nombre: el piloto automático.',
+    // Forma nueva (15 dic): enlace al paso siguiente y qué paso frena cada cosa.
+    // Entre el paso 2 y el 3 no hay flecha: era una hipótesis del terapeuta.
+    contenido: { version: 2,
+      ciclo: pasos(true).map((x, i) => ({ ...x, enlace: ['normal', null, 'normal', 'frena', 'normal'][i] })),
+      protege: [{ nombre: 'Esperar diez minutos y anotar qué pasó', descripcion: 'Lo lograste dos de cuatro veces.', paso: 3 }, { nombre: 'Caminar', paso: 2 }, { nombre: 'Hablar con mi hermana', paso: null }] } },
   { id: 'm1', terapeuta: 'David Landázuri', compartido_en: '2026-09-24T20:00:00Z', visto: true,
     nota: 'Un primer dibujo de lo que te pasa cuando alguien no te responde.',
-    contenido: { ciclo: ciclo(false), protege: [{ nombre: 'Hablar con mi hermana' }], rumbo: [{ nombre: 'Relaciones tranquilas, sin miedo constante' }] } },
+    contenido: { ciclo: pasos(false), protege: [{ nombre: 'Hablar con mi hermana' }], rumbo: [{ nombre: 'Relaciones tranquilas, sin miedo constante' }] } },
 ];
 const persistir = () => sessionStorage.setItem('mockdb', JSON.stringify({ claves: db.diario_claves, entradas: db.diario_entradas, acuerdos: db.acuerdos_hechos, tareas: db.tareas }));
 window.__db = db;

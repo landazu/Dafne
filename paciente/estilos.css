@@ -345,23 +345,31 @@ button.dia { border: 1px solid var(--borde-fuerte); background: var(--superficie
 .portada-botones .boton-mapa { grid-column: 1 / -1; min-height: 54px; flex-direction: row; gap: 10px; background: var(--oliva-tinte); border-color: var(--oliva-tinte); }
 .portada-botones .boton-mapa .insignia { width: auto; }
 .ciclo { list-style: none; margin: 8px 0 0; padding: 0 0 0 22px; position: relative; display: grid; gap: 22px; }
-.ciclo::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 18px; border-left: 2px dashed var(--oliva); }
+.ciclo::before { content: ''; position: absolute; left: 6px; top: 18px; bottom: 18px; border-left: 2px solid var(--oliva); opacity: 0.5; }
 .paso-ciclo { position: relative; }
 .paso-ciclo::before { content: ''; position: absolute; left: -21px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--oliva); }
 .paso-ciclo + .paso-ciclo::after { content: '↓'; position: absolute; left: 50%; top: -20px; color: var(--oliva); font-size: 0.95rem; }
+/* Notación (15 dic): guiones = frena; sin flecha = esa relación no se compartió. */
+.paso-ciclo.flecha-frena::after { content: '⇣'; color: var(--pizarra); font-size: 1.1rem; top: -22px; }
+.paso-ciclo.sin-flecha::after { content: none; }
 .ciclo details, .mapa-lista details { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--r-md); padding: 10px 14px; box-shadow: var(--sombra); }
 .ciclo summary, .mapa-lista summary { cursor: pointer; font-family: var(--serif); font-size: 1.05rem; color: var(--tinta); }
 .ciclo details p, .mapa-lista details p { margin: 8px 0 0; color: var(--tinta-2); }
 .vuelta { margin: 10px 0 0 22px; color: var(--oliva-titulo); font-weight: 600; font-size: 0.95rem; }
 .mapa-lista { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
 .mapa-lista.protege details { border-left: 4px solid var(--oliva); }
-.mapa-lista.rumbo details { border-left: 4px solid var(--pizarra); }
+.mapa-lista.frenos details { border-left: 3px dashed var(--pizarra); }
+.mapa-lista .etiqueta-pequena { margin: 6px 0 0; }
+.leyenda-mapa { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--t-xs); }
+.muestra-guiones { display: inline-block; width: 26px; border-top: 2px dashed var(--pizarra); }
 
-/* Vista diagrama: el ciclo como círculo. Los pasos van encima de los arcos. */
+/* Vista diagrama: el bucle como círculo. Los pasos van encima de los arcos. */
 .selector-vista { margin: 6px 0 4px; }
 .diagrama-ciclo { position: relative; width: 100%; max-width: 440px; aspect-ratio: 1; margin: 6px auto 0; color: var(--oliva); }
 .diagrama-ciclo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .diagrama-ciclo .arco { stroke: currentColor; stroke-width: 0.9; stroke-linecap: round; }
+.diagrama-ciclo .arco.frena { stroke: var(--pizarra); stroke-dasharray: 2.6 1.8; stroke-linecap: butt; }
+.diagrama-ciclo marker#tope path { stroke: var(--pizarra); }
 .centro-ciclo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; color: var(--oliva-titulo); font-size: 0.8rem; line-height: 1.1; }
 .centro-ciclo span { display: block; font-size: 1.8rem; }
 .nodo-diagrama {
@@ -376,6 +384,7 @@ button.dia { border: 1px solid var(--borde-fuerte); background: var(--superficie
 .etiquetas-mapa button { min-height: 40px; padding: 6px 12px; border-radius: var(--r-pill); font: inherit; font-size: 0.92rem; cursor: pointer; color: var(--tinta); }
 .etiquetas-mapa.protege button { background: var(--oliva-tinte); border: 1.5px solid var(--oliva); }
 .etiquetas-mapa.rumbo button { background: var(--pizarra-tinte); border: 1.5px solid var(--pizarra); }
+.etiquetas-mapa.frenos button { background: var(--superficie); border: 1.5px dashed var(--pizarra); }
 
 /* ── Recursos ─────────────────────────────────────────────────────────── */
 .ficha-pasos { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 8px; }

@@ -833,7 +833,8 @@ export function crearChat(ctx) {
   function contextoClinico() {
     const m = estado.mapas?.[0]?.contenido;
     const limpio = (xs) => (Array.isArray(xs) ? xs.map((x) => ({ nombre: x.nombre, descripcion: x.descripcion || '' })) : []);
-    const mapa = m ? { ciclo: limpio(m.ciclo), protege: limpio(m.protege), rumbo: limpio(m.rumbo) } : null;
+    // Solo el bucle y lo que lo frena (David, 15 dic); el "rumbo" de mapas viejos ya no viaja.
+    const mapa = m ? { bucle: limpio(m.ciclo), frenos: limpio(m.protege) } : null;
     const acuerdos = estado.partes?.[0]?.acuerdos || [];
     return mapa || acuerdos.length ? { mapa, acuerdos } : null;
   }

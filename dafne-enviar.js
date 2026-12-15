@@ -117,7 +117,7 @@
 
       '<section class="enviar-seccion" id="enviar-mapa"><div class="enviar-cab"><h3>Mi mapa (ARF para el paciente)</h3>' +
       '<button class="nube-btn mini" id="enviar-mapa-nuevo">＋ Compartir un mapa</button></div>' +
-      '<p class="enviar-sub">No se envía la red completa: se arma una versión para el paciente con su ciclo, lo que lo ayuda y hacia dónde va, en palabras sencillas. Cada mapa es una foto fija; si cambia, compartes uno nuevo y el paciente ve qué cambió.</p>' +
+      '<p class="enviar-sub">No se envía la red completa: se comparte solo su bucle principal y lo que lo frena, en palabras sencillas y sin tus hipótesis. Cada mapa es una foto fija; si cambia, compartes uno nuevo y el paciente ve qué cambió.</p>' +
       '<div id="enviar-mapas"><p class="enviar-sub">Cargando…</p></div></section>' +
 
       '<section class="enviar-seccion"><div class="enviar-cab"><h3>Evaluaciones</h3>' +
@@ -850,62 +850,97 @@
 
 
   // ── Compartir el mapa (ARF) con el paciente ───────────────────────────────
-  // db/25_mapa_compartido.sql: el terapeuta arma una versión para el paciente (el
-  // ciclo principal, lo que lo protege y hacia dónde va) y la COMPARTE. Es una
-  // foto fija: no se edita; si cambia, se comparte otra, y el paciente ve qué
-  // cambió. Lo que no se comparte (hipótesis, la red completa) nunca sale.
+  // db/25_mapa_compartido.sql: el terapeuta arma una versión para el paciente y
+  // la COMPARTE. Es una foto fija: no se edita; si cambia, se comparte otra, y
+  // el paciente ve qué cambió.
+  //
+  // Qué se comparte (decisión de David, 15 dic 2026): SOLO el bucle principal
+  // (el del plan de tratamiento) y lo que lo frena. Nada de hipótesis: una
+  // relación marcada como hipótesis no se dibuja ni da pie a un freno. Al
+  // paciente nunca se le dice "ciclo": es su bucle.
+  //
+  // Forma (versión 2). Las claves de la base siguen siendo las de db/25 para no
+  // tocar la validación: "ciclo" = los pasos del bucle, en orden; cada paso
+  // lleva "enlace" hacia el siguiente ('normal', 'frena' o null = sin flecha);
+  // "protege" = lo que frena el bucle, cada uno con "paso" (el índice del paso
+  // que frena). Ya no se manda "rumbo".
 
   var SISTEMA_MAPA = [
     'Eres un asistente de un psicoterapeuta de EJE — Procesos de Cambio Humano.',
     'Conviertes partes del mapa clínico de un paciente (su red funcional) en la versión que él o ella leerá en su app, con palabras sencillas y suyas.',
-    'Recibes tres listas: "ciclo" (lo que pasa paso a paso y se repite), "protege" (lo que lo ayuda) y "rumbo" (hacia dónde va). Cada elemento trae una etiqueta clínica, una descripción y su función.',
+    'Recibes dos listas: "ciclo" (los pasos de su bucle: lo que pasa, paso a paso, y se repite) y "protege" (lo que frena ese bucle: lo corta o lo suaviza). Cada elemento trae una etiqueta clínica, una descripción y su función.',
     'Para cada elemento devuelve:',
     '- "nombre": una frase corta (hasta 8 palabras) en primera persona, como la diría la persona ("Pienso que me van a dejar", "Me enojo y reclamo"). Si recibes frases suyas de la sesión, úsalas.',
     '- "descripcion": 1 o 2 frases en segunda persona ("tú"), cálidas y sin juicio, que expliquen qué pasa y por qué tiene sentido, sin jerga clínica, sin diagnosticar y sin culpar.',
+    'Si necesitas nombrar lo que se repite, di "bucle", nunca "ciclo".',
     'Mantén el mismo orden y la misma cantidad de elementos en cada lista. Deja códigos como [PERSONA_1] exactamente como aparecen.',
-    'Devuelve únicamente un JSON válido, sin texto antes ni después: {"ciclo":[{"nombre":"...","descripcion":"..."}],"protege":[...],"rumbo":[...]}',
+    'Devuelve únicamente un JSON válido, sin texto antes ni después: {"ciclo":[{"nombre":"...","descripcion":"..."}],"protege":[...]}',
   ].join('\n');
 
-  var M = { ciclo: [], protege: [], rumbo: [], nota: '' };
+  var M = { ciclo: [], protege: [], nota: '' };
 
   function limpiarEtiqueta(n) { return String(n.label || '').replace(/\n/g, ' ').trim(); }
 
-  // Punto de partida a partir del ARF: ciclo principal en orden, protectores y
-  // objetivos/valores. Los nombres son los clínicos: el terapeuta (o la IA) los
-  // pasa a las palabras del paciente.
+  // Una relación "frena" si su tipo es de signo negativo (inhibe, protege).
+  function relFrena(e) {
+    var t = (typeof EDGE_TYPE_BY_KEY !== 'undefined') && EDGE_TYPE_BY_KEY[e.type || 'aumenta'];
+    return !!(t && t.sign === 'negative');
+  }
+
+  // Cómo se dibuja la flecha de un paso del bucle al siguiente.
+  function enlaceEntre(a, b) {
+    var es = ((state.edges) || []).filter(function (e) { return (e.s === a && e.t === b) || (e.bidir && e.s === b && e.t === a); });
+    if (!es.length) return { enlace: null, motivo: 'sin' };
+    var vis = es.filter(function (e) { return !e.hipotesis; });
+    if (!vis.length) return { enlace: null, motivo: 'hipotesis' };
+    return { enlace: vis.some(relFrena) ? 'frena' : 'normal', motivo: '' };
+  }
+
+  // Punto de partida a partir del ARF: el bucle principal en orden y lo que lo
+  // frena. Los nombres son los clínicos: el terapeuta (o la IA) los pasa a las
+  // palabras del paciente.
   function mapaDesdeArf() {
     var nodes = (typeof state !== 'undefined' && state.nodes) || [];
-    var ciclo = ((typeof state !== 'undefined' && state.mainCycle) || []);
-    var enCiclo = {}; ciclo.forEach(function (id) { enCiclo[id] = true; });
+    var bucle = ((typeof state !== 'undefined' && state.mainCycle) || []).filter(function (id) { return nodes.some(function (x) { return x.id === id; }); });
     var item = function (n) {
       return { nodoLocal: n.id, nombre: limpiarEtiqueta(n), descripcion: '', ficha: { etiqueta: limpiarEtiqueta(n), descripcion: n.desc || '', funcion: n.fn || '' } };
     };
-    var m = { ciclo: [], protege: [], rumbo: [], nota: '' };
-    ciclo.forEach(function (id) { var n = nodes.filter(function (x) { return x.id === id; })[0]; if (n) m.ciclo.push(item(n)); });
-    // Valores y objetivos van a "hacia dónde vas"; el resto de los protectores, a "lo que te ayuda".
+    var nodo = function (id) { return nodes.filter(function (x) { return x.id === id; })[0]; };
+    var m = { ciclo: [], protege: [], nota: '' };
+    bucle.forEach(function (id, i) {
+      var x = item(nodo(id));
+      var r = bucle.length > 1 ? enlaceEntre(id, bucle[(i + 1) % bucle.length]) : { enlace: null, motivo: 'sin' };
+      x.enlace = r.enlace; x.motivo = r.motivo;
+      m.ciclo.push(x);
+    });
+    var posicion = {}; bucle.forEach(function (id, i) { posicion[id] = i; });
     var usados = {};
-    nodes.forEach(function (n) {
-      if (enCiclo[n.id]) return;
-      if (n.type === 'valor' || n.role === 'objetivo') { m.rumbo.push(item(n)); usados[n.id] = true; }
+    ((state.edges) || []).forEach(function (e) {
+      if (e.hipotesis || !relFrena(e)) return;
+      var desde = null, hacia = null;
+      if (posicion[e.t] != null && posicion[e.s] == null) { desde = e.s; hacia = e.t; }
+      else if (e.bidir && posicion[e.s] != null && posicion[e.t] == null) { desde = e.t; hacia = e.s; }
+      if (desde == null || usados[desde]) return;
+      var n = nodo(desde); if (!n) return;
+      var x = item(n); x.paso = posicion[hacia];
+      m.protege.push(x); usados[desde] = true;
     });
-    nodes.forEach(function (n) {
-      if (enCiclo[n.id] || usados[n.id]) return;
-      if (n.role === 'protector' || n.type === 'fortaleza') { m.protege.push(item(n)); usados[n.id] = true; }
-    });
-    (((state.formulation || {}).objectives) || []).forEach(function (o) {
-      if (!String(o.text || '').trim()) return;
-      m.rumbo.push({ nodoLocal: o.nodeId && nodes.some(function (x) { return x.id === o.nodeId; }) ? o.nodeId : null, nombre: String(o.text).trim().slice(0, 120),
-        descripcion: o.indicator ? 'Lo notarás en: ' + o.indicator : '', ficha: { etiqueta: String(o.text).trim(), descripcion: o.indicator || '', funcion: 'objetivo' } });
-    });
-    ['ciclo', 'protege', 'rumbo'].forEach(function (k) { m[k] = m[k].slice(0, 8); });
+    m.ciclo = m.ciclo.slice(0, 8);
+    m.protege = m.protege.slice(0, 8);
     return m;
   }
 
   var GRUPOS = [
-    ['ciclo', 'Tu ciclo', 'Lo que pasa, paso a paso, y cómo vuelve a empezar. En orden. Conviene entre 3 y 6 pasos.'],
-    ['protege', 'Lo que te ayuda', 'Recursos y fortalezas que ya tiene.'],
-    ['rumbo', 'Hacia dónde vas', 'Objetivos y valores, con sus palabras.'],
+    ['ciclo', 'Su bucle', 'El bucle principal, el del plan de tratamiento, en orden. Viene del Mapa: para cambiar sus pasos, cámbialo allá. Aquí solo lo pasas a sus palabras.'],
+    ['protege', 'Lo que frena su bucle', 'Lo que corta o suaviza el bucle (relaciones que frenan, sin hipótesis). Cada uno dice qué paso frena.'],
   ];
+
+  var MOTIVO_ENLACE = {
+    normal: 'flecha normal',
+    frena: 'línea de guiones: frena',
+    hipotesis: 'sin flecha: esa relación es una hipótesis y el paciente no la ve',
+    sin: 'sin flecha: no hay relación en el Mapa',
+  };
 
   async function cargarMapas(pac) {
     var cont = $('enviar-mapas'); if (!cont) return;
@@ -939,30 +974,44 @@
   function leerMapaDom() {
     GRUPOS.forEach(function (g) {
       M[g[0]].forEach(function (x, i) {
-        var n = $('mp-' + g[0] + '-n-' + i), d = $('mp-' + g[0] + '-d-' + i);
+        var n = $('mp-' + g[0] + '-n-' + i), d = $('mp-' + g[0] + '-d-' + i), s = $('mp-' + g[0] + '-p-' + i);
         if (n) x.nombre = n.value; if (d) x.descripcion = d.value;
+        if (s) x.paso = s.value === '' ? null : Number(s.value);
       });
     });
     var nota = $('mp-nota'); if (nota) M.nota = nota.value;
   }
 
+  // Nombre corto de un paso del bucle (lo escrito o, si falta, el clínico).
+  function nombrePaso(i) { var x = M.ciclo[i]; return x ? ((x.nombre || '').trim() || 'Paso ' + (i + 1)) : ''; }
+
   function pintarMapa(pac) {
     var p = A.panel();
     var grupo = function (g) {
-      var k = g[0], items = M[k];
+      var k = g[0], items = M[k], esBucle = k === 'ciclo';
       return '<div class="mp-grupo"><h4>' + esc(g[1]) + '</h4><p class="nube-sub">' + esc(g[2]) + '</p>' +
         (items.length ? items.map(function (x, i) {
+          var extra = '';
+          if (esBucle && items.length > 1) {
+            extra = '<p class="nube-meta">→ ' + esc(nombrePaso((i + 1) % items.length)) + ' · ' + esc(MOTIVO_ENLACE[x.enlace || x.motivo || 'sin']) + '</p>';
+          } else if (!esBucle) {
+            extra = '<label class="nube-meta" for="mp-protege-p-' + i + '">Frena el paso</label> <select id="mp-protege-p-' + i + '">' +
+              '<option value="">(ninguno en particular)</option>' +
+              M.ciclo.map(function (_, j) { return '<option value="' + j + '"' + (x.paso === j ? ' selected' : '') + '>' + (j + 1) + '. ' + esc(nombrePaso(j)) + '</option>'; }).join('') +
+              '</select>';
+          }
           return '<div class="mp-item"><div class="mp-cab">' +
             '<input type="text" id="mp-' + k + '-n-' + i + '" maxlength="120" placeholder="Nombre, en sus palabras" value="' + esc(x.nombre) + '">' +
-            '<button type="button" class="nube-btn mini sec" data-mp="sube" data-k="' + k + '" data-i="' + i + '" title="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-            '<button type="button" class="nube-btn mini sec" data-mp="baja" data-k="' + k + '" data-i="' + i + '" title="Bajar"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button>' +
-            '<button type="button" class="nube-btn mini sec" data-mp="quita" data-k="' + k + '" data-i="' + i + '" title="Quitar">✕</button></div>' +
-            '<textarea id="mp-' + k + '-d-' + i + '" rows="2" maxlength="1000" placeholder="Descripción corta, en segunda persona">' + esc(x.descripcion) + '</textarea></div>';
-        }).join('') : '<p class="nube-sub"><em>Vacío</em></p>') +
-        (items.length < 8 ? '<button type="button" class="nube-btn mini sec" data-mp="agrega" data-k="' + k + '">＋ Agregar</button>' : '') + '</div>';
+            (esBucle ? '' :
+              '<button type="button" class="nube-btn mini sec" data-mp="sube" data-k="' + k + '" data-i="' + i + '" title="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+              '<button type="button" class="nube-btn mini sec" data-mp="baja" data-k="' + k + '" data-i="' + i + '" title="Bajar"' + (i === items.length - 1 ? ' disabled' : '') + '>↓</button>' +
+              '<button type="button" class="nube-btn mini sec" data-mp="quita" data-k="' + k + '" data-i="' + i + '" title="Quitar">✕</button>') + '</div>' +
+            '<textarea id="mp-' + k + '-d-' + i + '" rows="2" maxlength="1000" placeholder="Descripción corta, en segunda persona">' + esc(x.descripcion) + '</textarea>' + extra + '</div>';
+        }).join('') : '<p class="nube-sub"><em>' + (esBucle ? 'Sin bucle principal' : 'Nada frena este bucle en el Mapa (sin contar hipótesis). Puedes agregar algo a mano.') + '</em></p>') +
+        (!esBucle && items.length < 8 ? '<button type="button" class="nube-btn mini sec" data-mp="agrega" data-k="' + k + '">＋ Agregar</button>' : '') + '</div>';
     };
-    p.innerHTML = '<div class="nube-panel-card"><h3>Compartir un mapa con ' + esc(pac.nombre) + '</h3>' +
-      '<p class="nube-sub">Partimos de tu ARF. Pasa cada elemento a las palabras del paciente: lo que se comparte es <strong>solo esto</strong>, no la red ni tus hipótesis.</p>' +
+    p.innerHTML = '<div class="nube-panel-card"><h3>Compartir el mapa con ' + esc(pac.nombre) + '</h3>' +
+      '<p class="nube-sub">Partimos de tu ARF. Se comparte <strong>solo su bucle principal y lo que lo frena</strong>, en sus palabras: ni la red completa ni tus hipótesis.</p>' +
       '<div class="nube-barra" style="justify-content:flex-start"><button type="button" class="nube-btn mini" id="mp-ia">✨ Redactar con palabras sencillas</button>' +
       '<button type="button" class="nube-btn mini sec" id="mp-prev">Vista previa</button></div>' +
       '<details class="enviar-priv"><summary>Opciones de la IA y privacidad</summary>' +
@@ -971,7 +1020,7 @@
       '<label class="nube-chk"><input type="checkbox" id="mp-frases"> Usar frases de la última sesión para sus palabras (más lento)</label></details>' +
       GRUPOS.map(grupo).join('') +
       '<label for="mp-nota">Unas palabras tuyas para el paciente (opcional)</label>' +
-      '<textarea id="mp-nota" rows="2" maxlength="1000" placeholder="Ej.: Lo armamos juntos hoy. Mira cómo se te ve el ciclo y qué te ayuda."></textarea>' +
+      '<textarea id="mp-nota" rows="2" maxlength="1000" placeholder="Ej.: Lo armamos juntos hoy. Mira cómo se repite tu bucle y qué lo frena."></textarea>' +
       '<div id="mp-vista" style="display:none"></div>' +
       '<div id="nube-msg" class="nube-msg" role="alert"></div>' +
       '<div class="nube-barra"><button class="nube-btn mini" id="mp-compartir">Compartir con el paciente</button><button class="nube-btn mini sec" id="nube-x">Cancelar</button></div></div>';
@@ -982,7 +1031,7 @@
       b.onclick = function () {
         leerMapaDom();
         var k = b.dataset.k, i = Number(b.dataset.i), l = M[k], a = b.dataset.mp;
-        if (a === 'agrega') l.push({ nodoLocal: null, nombre: '', descripcion: '', ficha: null });
+        if (a === 'agrega') l.push({ nodoLocal: null, nombre: '', descripcion: '', ficha: null, paso: null });
         else if (a === 'quita') l.splice(i, 1);
         else if (a === 'sube' && i > 0) { var t = l[i - 1]; l[i - 1] = l[i]; l[i] = t; }
         else if (a === 'baja' && i < l.length - 1) { var u = l[i + 1]; l[i + 1] = l[i]; l[i] = u; }
@@ -997,15 +1046,17 @@
 
   function vistaMapa() {
     var v = $('mp-vista'); v.style.display = '';
-    var lista = function (k, titulo, ordenada) {
-      var it = M[k].filter(function (x) { return (x.nombre || '').trim(); });
-      if (!it.length) return '';
-      return '<h4>' + esc(titulo) + '</h4><' + (ordenada ? 'ol' : 'ul') + '>' + it.map(function (x) {
-        return '<li><strong>' + esc(x.nombre) + '</strong>' + (x.descripcion ? '<br><span class="nube-meta">' + esc(x.descripcion) + '</span>' : '') + '</li>';
-      }).join('') + '</' + (ordenada ? 'ol' : 'ul') + '>' + (ordenada ? '<p class="nube-meta">↺ y vuelve a empezar</p>' : '');
-    };
-    v.innerHTML = '<div class="enviar-firmado"><p class="enviar-preg">Así lo verá el paciente</p>' + (M.nota ? '<p><em>' + esc(M.nota) + '</em></p>' : '') +
-      lista('ciclo', 'Tu ciclo', true) + lista('protege', 'Lo que te ayuda', false) + lista('rumbo', 'Hacia dónde vas', false) + '</div>';
+    var n = M.ciclo.length;
+    var bucle = '<h4>Tu bucle</h4><ol>' + M.ciclo.map(function (x, i) {
+      var fl = n > 1 && x.enlace ? '<br><span class="nube-meta">' + (x.enlace === 'frena' ? '⇣ frena ' : '↓ lleva a ') + esc(nombrePaso((i + 1) % n)) + '</span>' : '';
+      return '<li><strong>' + esc(x.nombre) + '</strong>' + (x.descripcion ? '<br><span class="nube-meta">' + esc(x.descripcion) + '</span>' : '') + fl + '</li>';
+    }).join('') + '</ol><p class="nube-meta">↺ y vuelve a empezar</p>';
+    var fr = M.protege.filter(function (x) { return (x.nombre || '').trim(); });
+    var frenos = fr.length ? '<h4>Lo que frena tu bucle</h4><ul>' + fr.map(function (x) {
+      return '<li><strong>' + esc(x.nombre) + '</strong>' + (x.paso != null && M.ciclo[x.paso] ? ' <span class="nube-meta">⇢ frena «' + esc(nombrePaso(x.paso)) + '»</span>' : '') +
+        (x.descripcion ? '<br><span class="nube-meta">' + esc(x.descripcion) + '</span>' : '') + '</li>';
+    }).join('') + '</ul>' : '';
+    v.innerHTML = '<div class="enviar-firmado"><p class="enviar-preg">Así lo verá el paciente</p>' + (M.nota ? '<p><em>' + esc(M.nota) + '</em></p>' : '') + bucle + frenos + '</div>';
   }
 
   function mapaAbrirNuevo(pac) { M = mapaDesdeArf(); pintarMapa(pac); }
@@ -1013,6 +1064,7 @@
   async function abrirMapa(pac) {
     var tieneArf = typeof state !== 'undefined' && (state.nodes || []).length;
     if (!tieneArf) return alert('Este caso todavía no tiene red (ARF). Arma la red antes de compartir un mapa.');
+    if (!((state.mainCycle || []).length)) return alert('Primero elige el bucle principal en el Mapa (Mapa → Elegir bucle). Es lo que se comparte con el paciente.');
     mapaAbrirNuevo(pac);
   }
 
@@ -1055,12 +1107,12 @@
   async function compartirMapa(pac, btn) {
     leerMapaDom(); A.mensaje('', '');
     var cont = {}, aviso = '';
-    for (var g = 0; g < GRUPOS.length; g++) {
-      var k = GRUPOS[g][0];
-      cont[k] = M[k].filter(function (x) { return (x.nombre || '').trim(); });
-    }
-    if (!cont.ciclo.length) return A.mensaje('error', 'El ciclo necesita al menos un paso con nombre.');
-    if (cont.ciclo.length > 6) aviso = '\n\nOjo: un ciclo de más de 6 pasos puede ser difícil de leer.';
+    // Los pasos del bucle no se filtran: cada flecha apunta al paso siguiente.
+    if (!M.ciclo.length) return A.mensaje('error', 'Falta el bucle principal: elígelo en el Mapa.');
+    if (M.ciclo.some(function (x) { return !(x.nombre || '').trim(); })) return A.mensaje('error', 'Cada paso del bucle necesita un nombre.');
+    cont.ciclo = M.ciclo;
+    cont.protege = M.protege.filter(function (x) { return (x.nombre || '').trim(); });
+    if (cont.ciclo.length > 6) aviso = '\n\nOjo: un bucle de más de 6 pasos puede ser difícil de leer.';
     if (!confirm('Vas a compartir este mapa con ' + pac.nombre + '.\n\nSe verá como una foto fija en su app: no se puede editar (si cambia, compartes uno nuevo) y le llegará un aviso por correo. Podrás retirarlo después.' + aviso + '\n\n¿Compartir?')) return;
     A.ocupado(btn, true, 'Compartiendo…');
     try {
@@ -1073,11 +1125,13 @@
         if (nd.error) throw nd.error;
         (nd.data || []).forEach(function (n) { ids[n.id_local] = n.id; });
       }
-      var contenido = {};
+      var contenido = { version: 2 };
       GRUPOS.forEach(function (g) {
         contenido[g[0]] = cont[g[0]].map(function (x) {
           var o = { nombre: x.nombre.trim().slice(0, 120), descripcion: (x.descripcion || '').trim().slice(0, 1000) };
           if (x.nodoLocal != null && ids[x.nodoLocal]) o.nodo_id = ids[x.nodoLocal];
+          if (g[0] === 'ciclo') o.enlace = cont.ciclo.length > 1 && (x.enlace === 'frena' || x.enlace === 'normal') ? x.enlace : null;
+          else o.paso = (x.paso != null && x.paso >= 0 && x.paso < cont.ciclo.length) ? x.paso : null;
           return o;
         });
       });

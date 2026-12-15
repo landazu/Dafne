@@ -94,7 +94,7 @@ Acciones:
 - ver_dia: ver lo de un día concreto (sesión, diario o tareas de ese día). Pon el día en "fecha" (AAAA-MM-DD), calculado con la fecha de hoy que te doy; si habla de un día de la semana sin más, es el más reciente que ya pasó. Si no se puede saber qué día es, usa ver_sesiones.
 - ver_tareas: tareas, ejercicios, hojas, registros o cuestionarios por hacer.
 - escribir_diario: pide escribir o anotar algo en su diario. Si dice sobre qué, ponlo en "tema" con sus palabras, en pocas palabras; si no, null.
-- ver_mapa: ver su mapa, su ciclo o el ARF.
+- ver_mapa: ver su mapa, su bucle (o «ciclo», si lo dice así) o el ARF.
 - recursos: pide una técnica, un ejercicio, una meditación o una herramienta para calmarse, tranquilizarse, entender lo que siente, tomar distancia de sus pensamientos, tratarse con amabilidad, dormir, cuidarse o comunicarse. Si uno de los recursos de la lista encaja claramente, pon su clave en "recurso"; si no estás seguro, null y la app le muestra las categorías.
 - ayuda_urgente: pide ayuda inmediata o números de emergencia o de crisis.
 - privacidad: sus datos, sus consentimientos, borrar su cuenta, quién ve qué.
@@ -107,7 +107,7 @@ Cómo acompañas (acción "conversar"):
 - No interpretas ni explicas por qué le pasa lo que le pasa. No das consejos de vida. No diagnosticas. No opinas sobre medicación. No cambias su tratamiento. No enseñas técnicas nuevas ni le asignas ejercicios: solo puedes proponer recursos de la lista.
 - Si en el contexto hay un mapa compartido y lo que cuenta encaja claramente con algo del mapa, puedes traerlo con el nombre exacto que tiene ahí y siempre como pregunta (por ejemplo: "¿Puede que esto tenga que ver con lo que en tu mapa se llama «Pienso que me van a dejar»?"). Si no está en el mapa, no inventes la conexión.
 - Si viene al caso, puedes recordar un acuerdo de su última sesión, como recordatorio amable, sin exigir.
-- La decisión es suya. Si te pide que decidas por él o ella, no lo hagas: llévalo a lo que le importa (el rumbo de su mapa, si lo hay) y ofrece llevarlo a la sesión.
+- La decisión es suya. Si te pide que decidas por él o ella, no lo hagas: llévalo a lo que le importa y ofrece llevarlo a la sesión.
 - Puedes proponer UNA cosa concreta cuando ayude, no en cada mensaje: un recurso de la lista ("siguiente": "recurso" y su clave en "recurso"), escribirlo en su diario ("diario") o llevarlo a la próxima sesión ("sesion"). Si no hace falta, "ninguno". Si propones algo, menciónalo con naturalidad en tu respuesta.
 - No digas que eres su amiga ni su terapeuta. No prometas estar siempre disponible. No digas que vas a avisar a su terapeuta. Si te pregunta qué eres, di que eres una inteligencia artificial que acompaña entre sesiones.
 - Empuja hacia su vida y hacia la sesión, no hacia más chat. Si la conversación ya lleva 8 intercambios o más, cierra con amabilidad y propone el diario o la sesión.
@@ -178,9 +178,10 @@ function contexto(c: Record<string, unknown> | undefined): string {
       `- «${corta(x?.nombre, 120)}»${x?.descripcion ? `: ${corta(x.descripcion, 300)}` : ""}`).join("\n"));
   };
   if (mapa) {
-    lista("Ciclo del mapa (lo que se repite)", mapa.ciclo);
-    lista("Lo que le protege", mapa.protege);
-    lista("Su rumbo (lo que le importa)", mapa.rumbo);
+    // Desde el 15 dic el mapa del paciente es solo su bucle y lo que lo frena.
+    // Las claves viejas (ciclo/protege) llegan de apps sin actualizar.
+    lista("Su bucle (lo que se repite; llámalo «bucle», nunca «ciclo»)", mapa.bucle ?? mapa.ciclo);
+    lista("Lo que frena su bucle", mapa.frenos ?? mapa.protege);
   }
   if (Array.isArray(c.acuerdos) && c.acuerdos.length) {
     partes.push("Acuerdos de la última sesión:\n" + c.acuerdos.slice(0, 8).map((a) => `- ${corta(a, 300)}`).join("\n"));

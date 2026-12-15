@@ -1,13 +1,23 @@
 // Mi mapa: la versión para el paciente de su ARF (decisión de David, 22 oct).
 //
 // No es la red completa: es lo que el terapeuta compartió (db/25), con las
-// palabras del paciente. El ciclo principal (lo que pasa y cómo se repite), lo
-// que lo protege y hacia dónde va. Cada mapa es una foto fija: si el
-// terapeuta comparte uno nuevo, el paciente ve qué cambió desde el anterior.
+// palabras del paciente. Desde el 15 dic (David): SOLO su bucle principal, el
+// del plan de tratamiento, y lo que lo frena. Nunca hipótesis (el terapeuta no
+// las manda). Al paciente no se le dice "ciclo": es su bucle.
 //
-// De cada parte del ciclo se puede ir al diario a escribir sobre ella.
+// Notación (la misma de Dafne terapeuta): flecha normal = lleva al paso
+// siguiente; línea de GUIONES = frena. Si entre dos pasos no hay flecha, es que
+// esa relación no se compartió. Los mapas viejos (sin `version`) se dibujan con
+// todas las flechas normales; su "rumbo" ya no se muestra.
 //
-// Dos vistas (David, 22 oct): DIAGRAMA, el ciclo como círculo que se repite
+// En la base las claves siguen siendo las de db/25: `ciclo` = pasos del bucle
+// (cada uno con `enlace` al siguiente: 'normal', 'frena' o null) y `protege` =
+// lo que lo frena (cada uno con `paso`, el índice del paso que frena).
+//
+// Cada mapa es una foto fija: si el terapeuta comparte uno nuevo, el paciente
+// ve qué cambió. De cada parte se puede ir al diario a escribir sobre ella.
+//
+// Dos vistas (David, 22 oct): DIAGRAMA, el bucle como círculo que se repite
 // (lo que mejor transmite que no termina), y LISTA, para leer con calma. La
 // app recuerda la que eligió el paciente, solo en este teléfono.
 
@@ -15,10 +25,14 @@ const CLAVE_VISTA = 'dafne-mapa-vista';
 const leerVista = () => { try { return localStorage.getItem(CLAVE_VISTA) || 'diagrama'; } catch { return 'diagrama'; } };
 const guardarVista = (v) => { try { localStorage.setItem(CLAVE_VISTA, v); } catch { /* sin almacenamiento: solo esta vez */ } };
 
-// El ciclo en un círculo: pasos en el borde, empezando arriba y en el sentido
-// del reloj, y arcos con flecha de cada paso al siguiente (el último vuelve
-// al primero). Coordenadas en % de un cuadrado.
-function diagramaCiclo(ciclo, esc) {
+// Flecha de un paso al siguiente: 'normal', 'frena' o null (no se dibuja).
+const enlaceDe = (c, x) => (c.version >= 2 ? (x.enlace === 'frena' || x.enlace === 'normal' ? x.enlace : null) : 'normal');
+
+// El bucle en un círculo: pasos en el borde, empezando arriba y en el sentido
+// del reloj, y arcos de cada paso al siguiente (el último vuelve al primero).
+// Coordenadas en % de un cuadrado.
+function diagramaBucle(c, esc) {
+  const ciclo = c.ciclo || [];
   const n = ciclo.length;
   const R = 38;
   const pos = (grados) => {
@@ -27,10 +41,12 @@ function diagramaCiclo(ciclo, esc) {
   };
   const angulo = (i) => -90 + (i * 360) / n;
   const hueco = Math.min((360 / n) * 0.3, 26);
-  const arcos = n < 2 ? `<circle cx="50" cy="50" r="${R}" class="arco" fill="none"/>` : ciclo.map((_, i) => {
+  const arcos = n < 2 ? `<circle cx="50" cy="50" r="${R}" class="arco" fill="none"/>` : ciclo.map((x, i) => {
+    const enlace = enlaceDe(c, x);
+    if (!enlace) return '';
     const [x1, y1] = pos(angulo(i) + hueco);
     const [x2, y2] = pos(angulo(i + 1) - hueco);
-    return `<path class="arco" d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" marker-end="url(#punta)"/>`;
+    return `<path class="arco${enlace === 'frena' ? ' frena' : ''}" d="M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${R} ${R} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}" fill="none" marker-end="url(#${enlace === 'frena' ? 'tope' : 'punta'})"/>`;
   }).join('');
   const ancho = n <= 4 ? 38 : n <= 6 ? 30 : 26;
   const nodos = ciclo.map((x, i) => {
@@ -42,10 +58,12 @@ function diagramaCiclo(ciclo, esc) {
   return `<div class="diagrama-ciclo">
     <svg viewBox="0 0 100 100" aria-hidden="true">
       <defs><marker id="punta" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-        <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+        <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        <marker id="tope" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+        <path d="M5,0 L5,10" stroke="currentColor" stroke-width="2.4"/></marker></defs>
       ${arcos}
     </svg>
-    <div class="centro-ciclo" aria-hidden="true"><span>↻</span>tu ciclo</div>
+    <div class="centro-ciclo" aria-hidden="true"><span>↻</span>tu bucle</div>
     ${nodos}
   </div>`;
 }
@@ -60,7 +78,7 @@ export function crearMapa(ctx) {
   }
   const nuevo = () => !!(estado.mapas[0] && !estado.mapas[0].visto);
   const fecha = (iso) => new Date(iso).toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
-  const nombres = (m) => ['ciclo', 'protege', 'rumbo'].flatMap((k) => (m.contenido[k] || []).map((x) => x.nombre));
+  const nombres = (m) => ['ciclo', 'protege'].flatMap((k) => (m.contenido[k] || []).map((x) => x.nombre));
 
   function pantalla(i = 0) {
     const m = estado.mapas[i];
@@ -91,42 +109,46 @@ export function crearMapa(ctx) {
         </section>`;
       }
     }
-    const nodo = (x, j, clase) => `
+    const bucle = c.ciclo || [];
+    const frenos = c.protege || [];
+    const frenaA = (x) => (Number.isInteger(x.paso) && bucle[x.paso] ? bucle[x.paso].nombre : '');
+    const loFrenan = (j) => frenos.filter((f) => f.paso === j).map((f) => f.nombre);
+    const hayGuiones = frenos.length > 0 || bucle.some((x) => enlaceDe(c, x) === 'frena');
+    const leyenda = hayGuiones ? '<p class="suave leyenda-mapa"><span class="muestra-guiones" aria-hidden="true"></span> La línea de guiones muestra lo que frena.</p>' : '';
+    const nodo = (x, j, clase, extra = '') => `
       <li class="${clase}"><details>
         <summary>${esc(x.nombre)}</summary>
+        ${extra}
         ${x.descripcion ? `<p>${esc(x.descripcion)}</p>` : ''}
         <button class="enlace" type="button" data-escribir="${esc(x.nombre)}">Escribir sobre esto en mi diario</button>
       </details></li>`;
     const vista = leerVista();
 
+    // En la lista, la flecha que llega a cada paso es la del paso anterior.
+    const flechaHacia = (j) => (j === 0 ? '' : ({ normal: ' flecha-normal', frena: ' flecha-frena' }[enlaceDe(c, bucle[j - 1])] || ' sin-flecha'));
     const enLista = `
-      <section aria-labelledby="m-ciclo">
-        <h2 id="m-ciclo" class="subtitulo">Tu ciclo</h2>
+      <section aria-labelledby="m-bucle">
+        <h2 id="m-bucle" class="subtitulo">Tu bucle</h2>
         <p class="suave">Lo que pasa, paso a paso, y cómo vuelve a empezar. Toca cada parte para leer más.</p>
-        <ol class="ciclo">${(c.ciclo || []).map((x, j) => nodo(x, j, 'paso-ciclo')).join('')}</ol>
+        <ol class="ciclo">${bucle.map((x, j) => nodo(x, j, 'paso-ciclo' + flechaHacia(j))).join('')}</ol>
         <p class="vuelta" aria-hidden="true">↺ y vuelve a empezar</p>
       </section>
-      ${c.protege?.length ? `<section aria-labelledby="m-protege">
-        <h2 id="m-protege" class="subtitulo">Lo que te ayuda</h2>
-        <ul class="mapa-lista protege">${c.protege.map((x, j) => nodo(x, j, '')).join('')}</ul>
+      ${frenos.length ? `<section aria-labelledby="m-frenos">
+        <h2 id="m-frenos" class="subtitulo">Lo que frena tu bucle</h2>
+        <ul class="mapa-lista frenos">${frenos.map((x, j) => nodo(x, j, '', frenaA(x) ? `<p class="etiqueta-pequena">Frena: «${esc(frenaA(x))}»</p>` : '')).join('')}</ul>
       </section>` : ''}
-      ${c.rumbo?.length ? `<section aria-labelledby="m-rumbo">
-        <h2 id="m-rumbo" class="subtitulo">Hacia dónde vas</h2>
-        <ul class="mapa-lista rumbo">${c.rumbo.map((x, j) => nodo(x, j, '')).join('')}</ul>
-      </section>` : ''}`;
+      ${leyenda}`;
 
-    const etiquetas = (clave, titulo) => (c[clave]?.length ? `
-      <p class="sub">${titulo}</p>
-      <div class="etiquetas-mapa ${clave}">${c[clave].map((x, j) =>
-        `<button type="button" data-sel="${clave}:${j}" aria-pressed="false">${esc(x.nombre)}</button>`).join('')}</div>` : '');
     const enDiagrama = `
-      <section aria-label="Tu ciclo">
-        ${diagramaCiclo(c.ciclo || [], esc)}
+      <section aria-label="Tu bucle">
+        ${diagramaBucle(c, esc)}
         <div id="m-detalle" class="tarjeta detalle-mapa" aria-live="polite">
           <p class="suave">Toca un paso del círculo para leer más.</p>
         </div>
-        ${etiquetas('protege', 'Lo que te ayuda')}
-        ${etiquetas('rumbo', 'Hacia dónde vas')}
+        ${frenos.length ? `<p class="sub">Lo que frena tu bucle</p>
+          <div class="etiquetas-mapa frenos">${frenos.map((x, j) =>
+            `<button type="button" data-sel="protege:${j}" aria-pressed="false">${esc(x.nombre)}</button>`).join('')}</div>` : ''}
+        ${leyenda}
       </section>`;
 
     pintar(`
@@ -163,8 +185,10 @@ export function crearMapa(ctx) {
       const x = c[clave][Number(j)];
       document.querySelectorAll('[data-sel]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
       const caja = document.getElementById('m-detalle');
-      caja.innerHTML = `<p class="etiqueta-pequena">${clave === 'ciclo' ? `Paso ${Number(j) + 1} de ${c.ciclo.length}` : clave === 'protege' ? 'Lo que te ayuda' : 'Hacia dónde vas'}</p>
+      const frenan = clave === 'ciclo' ? loFrenan(Number(j)) : [];
+      caja.innerHTML = `<p class="etiqueta-pequena">${clave === 'ciclo' ? `Paso ${Number(j) + 1} de ${bucle.length}` : frenaA(x) ? `Frena: «${esc(frenaA(x))}»` : 'Lo que frena tu bucle'}</p>
         <h3>${esc(x.nombre)}</h3>${x.descripcion ? `<p>${esc(x.descripcion)}</p>` : ''}
+        ${frenan.length ? `<p class="suave">Lo frena: ${frenan.map((f) => `«${esc(f)}»`).join(', ')}</p>` : ''}
         <button class="enlace" type="button" id="m-escribir">Escribir sobre esto en mi diario</button>`;
       document.getElementById('m-escribir').addEventListener('click', () => escribir(x.nombre));
     }));
