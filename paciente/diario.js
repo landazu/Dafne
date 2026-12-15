@@ -130,13 +130,17 @@ export function crearDiario(ctx) {
       ${cabecera(volver())}
       <main>
         <h1 tabindex="-1">Tu código de recuperación</h1>
-        ${codigo ? bloqueCodigo(codigo) : '<p>Tu código no está guardado en este teléfono.</p>'}
+        ${codigo ? bloqueCodigo(codigo) : `
+          <p>Tu código no está en este teléfono. Se guardó en el teléfono o navegador donde escribiste por primera vez en tu diario: ábrelo ahí y entra aquí mismo para verlo.</p>
+          <p>Si ya no tienes ese teléfono, puedes escribir tu código o empezar un diario nuevo.</p>
+          <button class="boton" id="abrir-diario" type="button">Abrir mi diario</button>`}
         <div data-aviso hidden></div>
         ${codigo ? `<button class="boton" id="listo" type="button">${codigoConfirmado() ? 'Volver' : 'Listo'}</button>` : ''}
       </main>
       ${barraCrisis}`);
     enlazarVolver(destino);
     if (codigo) enlazarCodigo(codigo, destino);
+    else document.getElementById('abrir-diario').addEventListener('click', abrir);
   }
 
   function pantallaRecuperar(ver) {

@@ -501,6 +501,7 @@ export function crearChat(ctx) {
           <li><button type="button" data-menu="tareas">Mis tareas</button></li>
           <li><button type="button" data-menu="diario">Mi diario</button></li>
           <li><button type="button" data-menu="escribir">Escribir en mi diario</button></li>
+          <li><button type="button" data-menu="codigo">Mi código del diario</button></li>
         </ul>
         <p class="etiqueta-pequena">Ayuda</p>
         <ul class="menu-lista">
@@ -525,7 +526,7 @@ export function crearChat(ctx) {
       if (que === 'escribir') { interrumpir(); return correr(elegirDiario); }
       if (que === 'tutorial') { interrumpir(); return correr(async () => { await comoFunciona(); await queHayAqui(); }); }
       ({
-        mapa: irAMapa, sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, privacidad: pantallaPrivacidad,
+        mapa: irAMapa, sesiones: pantallaSesiones, tareas: tareas.pantallaLista, diario: diario.abrir, codigo: () => diario.pantallaCodigo(volverAlChat), privacidad: pantallaPrivacidad,
         urgente: () => pantallaCrisis({ manual: true, alContinuar: volverAlChat }),
       })[que]();
     }));
