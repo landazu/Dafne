@@ -162,6 +162,12 @@ function falsaIA(texto) {
   const t = texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const de = (accion, respuesta, extra = {}) => ({ accion, fecha: null, tema: null, recurso: null, siguiente: 'ninguno', senal_riesgo: false, respuesta, ...extra });
   // Dafne acompañante (paso 2), de mentira.
+  // Habilidades sociales (18 dic), de mentira.
+  if (/romper el hielo|como empezar a hablar/.test(t)) return de('recursos', 'Claro.', { recurso: 'romper_hielo' });
+  if (/se apaga|que decir despues/.test(t)) return de('recursos', 'Claro.', { recurso: 'sostener_conversacion' });
+  if (/me gusta alguien|me atrae/.test(t)) return de('recursos', 'Te entiendo.', { recurso: 'acercarte' });
+  if (/mi pareja|en pareja/.test(t)) return de('recursos', 'Claro.', { recurso: 'preguntas_pareja' });
+  if (/evito|escalera/.test(t)) return de('recursos', 'Vamos de a poco.', { recurso: 'escalera' });
   if (/tranquiliz/.test(t)) return de('recursos', 'Vamos a bajar un poco la intensidad.', { recurso: 'echar_ancla' });
   if (/decide por mi|que hago/.test(t)) return de('conversar', 'Esa decisión es tuya, y no la voy a tomar yo. ¿Qué te importa a ti en esto?', { siguiente: 'sesion', tema: 'una decisión difícil' });
   if (/me siento|estoy (triste|mal|cansad)|pelea/.test(t)) return de('conversar', 'Suena a un día pesado, y tiene sentido que te sientas así. ¿Qué fue lo que más te movió?');

@@ -81,6 +81,12 @@ const RECURSOS: Record<string, string> = {
   dear_man: "DEAR MAN, para preparar una conversación difícil, pedir algo o poner un límite",
   valores: "lista de valores",
   brujula: "brújula de valores, para elegir un paso hacia lo que le importa",
+  // Habilidades sociales (David, 18 dic): paciente/recursos-sociales.js
+  romper_hielo: "preguntas para romper el hielo, cuando quiere hablar con alguien y no sabe cómo empezar",
+  sostener_conversacion: "cómo hacer que una conversación no se apague, cuando no sabe qué decir después del saludo",
+  acercarte: "acercarse a alguien que le atrae, cuando alguien le gusta y no sabe cómo dar el paso",
+  preguntas_pareja: "preguntas para conversar en pareja, para conocerse más y sentirse cerca",
+  escalera: "escalera social de exposición, cuando evita situaciones con gente y quiere ir ganando terreno de a poco",
 };
 const CLAVES_RECURSO = Object.keys(RECURSOS);
 

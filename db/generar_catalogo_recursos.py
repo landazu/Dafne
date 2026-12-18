@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Genera el INSERT del catálogo de tareas de tipo 'recurso' a partir de
-paciente/recursos.js y paciente/meditaciones.js (las 24 claves de RECURSOS).
+paciente/recursos.js, paciente/meditaciones.js y paciente/recursos-sociales.js
+(las claves de RECURSOS; 29 al 18 dic 2026).
 
 Uso, desde la carpeta del proyecto:
     python3 db/generar_catalogo_recursos.py > db/NN_catalogo_recursos.sql
 Cuando la sesión del paciente agrega recursos nuevos, se vuelve a correr y la
 migración resultante (idempotente: on conflict do update) los suma al catálogo.
+Con claves como argumentos, solo genera esas (para sumar las nuevas sin
+reescribir las demás):
+    python3 db/generar_catalogo_recursos.py romper_hielo escalera > db/NN_….sql
 El 'enfoque' es una etiqueta para el terapeuta: se edita en ENFOQUE de abajo.
 """
 import re, sys
@@ -18,6 +22,9 @@ ENFOQUE = {
     'respiracion': 'Regulación', 'cuadrada': 'Regulación', 'relajacion': 'Regulación',
     'autocuidado': 'Cuidado', 'nutre': 'Cuidado', 'sueno': 'CBT · Sueño',
     'espacio_respiracion': 'Mindfulness (MBCT)', 'echar_ancla': 'Mindfulness (ACT)',
+    'romper_hielo': 'Habilidades sociales', 'sostener_conversacion': 'Habilidades sociales',
+    'acercarte': 'Habilidades sociales', 'preguntas_pareja': 'Pareja',
+    'escalera': 'Exposición (CBT)',
 }
 
 def bloques(ruta):
@@ -32,7 +39,13 @@ def bloques(ruta):
         out.append((m.group(1), campo('titulo'), campo('intro') or campo('para')))
     return out
 
-recursos = bloques('paciente/recursos.js') + bloques('paciente/meditaciones.js')
+recursos = bloques('paciente/recursos.js') + bloques('paciente/meditaciones.js') + bloques('paciente/recursos-sociales.js')
+solo = set(sys.argv[1:])
+if solo:
+    faltan = solo - {r[0] for r in recursos}
+    if faltan:
+        sys.exit('Claves que no existen en la app: ' + ', '.join(sorted(faltan)))
+    recursos = [r for r in recursos if r[0] in solo]
 if not recursos:
     sys.exit('No se encontró ningún recurso')
 campos = ('[{"tipo":"texto","clave":"reflexion","pregunta":"¿Qué notaste al practicarlo?",'

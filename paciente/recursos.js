@@ -29,6 +29,8 @@
 
 import { ilustracion, icono } from './ui.js';
 import { MEDITACIONES, htmlAudio, enlazarAudio, minutos } from './meditaciones.js';
+import { RECURSOS_SOCIALES, htmlHielo, enlazarHielo, htmlPareja, enlazarPareja,
+  htmlEscalera, enlazarEscalera } from './recursos-sociales.js';
 import { htmlRueda, enlazarRueda, htmlHojas, enlazarHojas,
   htmlRespiracion, enlazarRespiracion, htmlGuiada, enlazarGuiada } from './recursos-vivos.js';
 import { htmlCuerpo, enlazarCuerpo, htmlCuadrada, enlazarCuadrada, htmlAnclaje, enlazarAnclaje,
@@ -43,12 +45,12 @@ export const GRUPOS = [
   { clave: 'distancia', titulo: 'Para tomar distancia de tus pensamientos', icono: 'hoja', desc: 'Metáforas y ejercicios para no engancharte con lo que piensas.' },
   { clave: 'amabilidad', titulo: 'Para tratarte con amabilidad', icono: 'corazon', desc: 'Para cuando te tratas con dureza.' },
   { clave: 'cuidado', titulo: 'Para cuidarte en el día a día', icono: 'taza', desc: 'Sueño, autocuidado y lo que te hace bien.' },
-  { clave: 'relaciones', titulo: 'Para tus relaciones', icono: 'dialogo', desc: 'Para pedir algo o poner un límite sin quemar el vínculo.' },
+  { clave: 'relaciones', titulo: 'Para tus relaciones', icono: 'dialogo', desc: 'Para conectar con otras personas, pedir algo o poner un límite sin quemar el vínculo.' },
   { clave: 'rumbo', titulo: 'Para recordar hacia dónde vas', icono: 'brujula', desc: 'Tus valores y un paso pequeño hacia ellos.' },
 ];
 
 const TIPOS = {
-  audio: 'Audio',
+  audio: 'Audio', hielo: 'Interactivo', pareja: 'Interactivo', escalera: 'Interactivo',
   metafora: 'Metáfora', guiada: 'Ejercicio guiado', respiracion: 'Ejercicio guiado', cuadrada: 'Ejercicio guiado',
   anclaje: 'Ejercicio guiado', relajacion: 'Ejercicio guiado', rueda: 'Interactivo', hojas: 'Interactivo',
   cuerpo: 'Interactivo', pausa: 'Interactivo', autocuidado: 'Interactivo', brujula: 'Interactivo', sueno: 'Interactivo', diario: 'Diario',
@@ -265,15 +267,28 @@ export const RECURSOS = [
 
   // ── Meditaciones guiadas (7 nov) · meditaciones.js ──────────────────────
   ...MEDITACIONES,
+
+  // ── Habilidades sociales (18 dic) · recursos-sociales.js ────────────────
+  ...RECURSOS_SOCIALES,
 ];
 
 // Pantallas: la lista (por grupos) y cada recurso. Las marcas de la lista de
 // valores son del momento: no se guardan (para registrar, el diario).
-export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir, escribirCon }) {
+export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInicio, planDeCrisis, escribir, escribirCon, pacienteId }) {
   // `volver`: adónde lleva "Volver" (por defecto, la lista; desde la pantalla de
   // crisis, de vuelta a ella).
   const abrirRecurso = (clave, volver) => pantallaFicha(RECURSOS.find((r) => r.clave === clave), volver);
   const titulos = Object.fromEntries(RECURSOS.map((r) => [r.clave, r.titulo]));
+  // La escalera social se guarda SOLO en este teléfono (decisión de David, 18 dic),
+  // una por paciente. Si el navegador no deja guardar, sigue sin guardar.
+  const guardadoEscalera = () => {
+    const llave = `dafne.escalera.${pacienteId?.() || 'yo'}`;
+    return {
+      cargar: () => { try { return JSON.parse(localStorage.getItem(llave) || 'null'); } catch { return null; } },
+      guardar: (e) => { try { localStorage.setItem(llave, JSON.stringify(e)); } catch { /* sin guardar */ } },
+    };
+  };
+
   // Los interactivos de recursos-practicas.js: cómo se pinta y cómo se enlaza.
   const PRACTICAS = {
     cuerpo: [htmlCuerpo, () => enlazarCuerpo(esc, { abrirRecurso, escribir, titulos })],
@@ -284,6 +299,9 @@ export function crearRecursos({ pintar, esc, cabecera, barraCrisis, volverAlInic
     autocuidado: [htmlAutocuidado, enlazarAutocuidado],
     brujula: [htmlBrujula, () => enlazarBrujula(esc, { escribir, abrirRecurso })],
     sueno: [htmlSueno, enlazarSueno],
+    hielo: [htmlHielo, () => enlazarHielo(esc, { escribir })],
+    pareja: [htmlPareja, () => enlazarPareja(esc, { escribir })],
+    escalera: [htmlEscalera, () => enlazarEscalera(esc, { escribir, abrirRecurso, ...guardadoEscalera() })],
   };
 
   // Entrada: una tarjeta por categoría, con cuántos recursos tiene.
